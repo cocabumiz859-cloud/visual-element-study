@@ -1,5 +1,5 @@
 {
- "description_ko": "1~48번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
+ "description_ko": "1~64번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
  "note_ko": "x4plus_anime_6B 모델은 애니풍 이미지에 사용. 업스케일은 없던 디테일을 AI가 새로 그려 넣는 방식이라 원본과 미세하게 다를 수 있음.",
  "pairs": [
   {
@@ -1009,6 +1009,342 @@
     ]
    },
    "side_by_side_preview": "images/side-by-side/048.jpg"
+  },
+  {
+   "id": 49,
+   "num": "049",
+   "subject_ko": "애니 눈 익스트림 클로즈업",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/049.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/049.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/049.jpg"
+  },
+  {
+   "id": 50,
+   "num": "050",
+   "subject_ko": "폐허의 빛줄기 앞 탐정",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/050.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/050.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/050.jpg"
+  },
+  {
+   "id": 51,
+   "num": "051",
+   "subject_ko": "네온 거리의 3D 로봇 라이더",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/051.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/051.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/051.jpg"
+  },
+  {
+   "id": 52,
+   "num": "052",
+   "subject_ko": "촛불 아래 클레이 개구리와 곰",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/052.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/052.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/052.jpg"
+  },
+  {
+   "id": 53,
+   "num": "053",
+   "subject_ko": "위에서 내려다본 바이올리니스트",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/053.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/053.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/053.jpg"
+  },
+  {
+   "id": 54,
+   "num": "054",
+   "subject_ko": "아래에서 올려다본 바로크 인물",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/054.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/054.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/054.jpg"
+  },
+  {
+   "id": 55,
+   "num": "055",
+   "subject_ko": "기울어진 아르누보 초상",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/055.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/055.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/055.jpg"
+  },
+  {
+   "id": 56,
+   "num": "056",
+   "subject_ko": "어깨 너머의 왜곡된 인물",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/056.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/056.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/056.jpg"
+  },
+  {
+   "id": 57,
+   "num": "057",
+   "subject_ko": "측면의 입체주의 기타리스트",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/057.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/057.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/057.jpg"
+  },
+  {
+   "id": 58,
+   "num": "058",
+   "subject_ko": "역광 속 초현실 풍경",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/058.jpg",
+    "width": 1280,
+    "height": 720
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/058.jpg",
+    "width": 5120,
+    "height": 2880,
+    "source_png_size": [
+     5120,
+     2880
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/058.jpg"
+  },
+  {
+   "id": 59,
+   "num": "059",
+   "subject_ko": "보색 배경의 팝아트 초상",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/059.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/059.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/059.jpg"
+  },
+  {
+   "id": 60,
+   "num": "060",
+   "subject_ko": "단순화한 매크로 벌과 꽃",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/060.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/060.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/060.jpg"
+  },
+  {
+   "id": 61,
+   "num": "061",
+   "subject_ko": "골든아워 빛에 담긴 금세공사의 눈과 금박",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/061.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/061.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/061.jpg"
+  },
+  {
+   "id": 62,
+   "num": "062",
+   "subject_ko": "블루아워 운하 가의 여인, 유화 스케치",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/062.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/062.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/062.jpg"
+  },
+  {
+   "id": 63,
+   "num": "063",
+   "subject_ko": "아래에서 올려다본 기린, 세피아 정밀 수채화",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/063.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/063.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/063.jpg"
+  },
+  {
+   "id": 64,
+   "num": "064",
+   "subject_ko": "하이앵글로 내려다본 모닥불 옆 여행자들",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/064.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/064.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/064.jpg"
   }
  ]
 }
