@@ -1,5 +1,5 @@
 {
- "description_ko": "1~14번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
+ "description_ko": "1~30번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
  "note_ko": "x4plus_anime_6B 모델은 애니풍 이미지에 사용. 업스케일은 없던 디테일을 AI가 새로 그려 넣는 방식이라 원본과 미세하게 다를 수 있음.",
  "pairs": [
   {
@@ -295,6 +295,342 @@
     ]
    },
    "side_by_side_preview": "images/side-by-side/014.jpg"
+  },
+  {
+   "id": 15,
+   "num": "015",
+   "subject_ko": "식물 문양의 아르누보 초상",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/015.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/015.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/015.jpg"
+  },
+  {
+   "id": 16,
+   "num": "016",
+   "subject_ko": "왜곡된 얼굴 매크로",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/016.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/016.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/016.jpg"
+  },
+  {
+   "id": 17,
+   "num": "017",
+   "subject_ko": "기타를 연주하는 입체주의 인물",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/017.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/017.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/017.jpg"
+  },
+  {
+   "id": 18,
+   "num": "018",
+   "subject_ko": "손 앞에 배가 떠 있는 여인",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/018.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/018.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/018.jpg"
+  },
+  {
+   "id": 19,
+   "num": "019",
+   "subject_ko": "네온 사인 앞의 팝아트 초상",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/019.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/019.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/019.jpg"
+  },
+  {
+   "id": 20,
+   "num": "020",
+   "subject_ko": "여백 속의 풍화된 등잔",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/020.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/020.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/020.jpg"
+  },
+  {
+   "id": 21,
+   "num": "021",
+   "subject_ko": "타일 바닥 위 카툰 비율의 비닐 피규어",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/021.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/021.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/021.jpg"
+  },
+  {
+   "id": 22,
+   "num": "022",
+   "subject_ko": "하늘 아래 실루엣의 기마상",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/022.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/022.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/022.jpg"
+  },
+  {
+   "id": 23,
+   "num": "023",
+   "subject_ko": "기울어진 구도의 수채 애니 초상",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/023.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/023.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/023.jpg"
+  },
+  {
+   "id": 24,
+   "num": "024",
+   "subject_ko": "어깨 너머로 본 낡은 배",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/024.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/024.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/024.jpg"
+  },
+  {
+   "id": 25,
+   "num": "025",
+   "subject_ko": "금빛 측면 프로필의 장인",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/025.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/025.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/025.jpg"
+  },
+  {
+   "id": 26,
+   "num": "026",
+   "subject_ko": "광각으로 본 라벤더빛 성당의 무용수",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/026.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/026.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/026.jpg"
+  },
+  {
+   "id": 27,
+   "num": "027",
+   "subject_ko": "세피아 잉크 셀 채색 초상",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/027.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/027.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/027.jpg"
+  },
+  {
+   "id": 28,
+   "num": "028",
+   "subject_ko": "매크로로 본 매미와 꽃",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/028.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/028.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/028.jpg"
+  },
+  {
+   "id": 29,
+   "num": "029",
+   "subject_ko": "골든아워 해바라기 밭의 애니 인물",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/029.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/029.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/029.jpg"
+  },
+  {
+   "id": 30,
+   "num": "030",
+   "subject_ko": "블루아워 옥상의 탐정",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/030.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/030.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/030.jpg"
   }
  ]
 }
