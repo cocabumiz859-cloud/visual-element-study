@@ -1,5 +1,5 @@
 {
- "description_ko": "1~30번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
+ "description_ko": "1~48번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
  "note_ko": "x4plus_anime_6B 모델은 애니풍 이미지에 사용. 업스케일은 없던 디테일을 AI가 새로 그려 넣는 방식이라 원본과 미세하게 다를 수 있음.",
  "pairs": [
   {
@@ -631,6 +631,384 @@
     ]
    },
    "side_by_side_preview": "images/side-by-side/030.jpg"
+  },
+  {
+   "id": 31,
+   "num": "031",
+   "subject_ko": "대칭 구도의 3D 신전 홀",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/031.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/031.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/031.jpg"
+  },
+  {
+   "id": 32,
+   "num": "032",
+   "subject_ko": "여백 속 아래서 비춘 클레이 여우",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/032.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/032.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/032.jpg"
+  },
+  {
+   "id": 33,
+   "num": "033",
+   "subject_ko": "옆빛을 받은 단색 해안 절벽",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/033.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/033.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/033.jpg"
+  },
+  {
+   "id": 34,
+   "num": "034",
+   "subject_ko": "빛줄기 아래 전신의 바로크 연주자",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/034.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/034.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/034.jpg"
+  },
+  {
+   "id": 35,
+   "num": "035",
+   "subject_ko": "네온이 스민 아르누보 여인",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/035.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/035.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/035.jpg"
+  },
+  {
+   "id": 36,
+   "num": "036",
+   "subject_ko": "촛불에 비친 파스텔 표현주의 얼굴",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/036.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/036.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/036.jpg"
+  },
+  {
+   "id": 37,
+   "num": "037",
+   "subject_ko": "렘브란트 광의 네온 입체주의 눈",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/037.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/037.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/037.jpg"
+  },
+  {
+   "id": 38,
+   "num": "038",
+   "subject_ko": "광택 나는 토기빛 사슴",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/038.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/038.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/038.jpg"
+  },
+  {
+   "id": 39,
+   "num": "039",
+   "subject_ko": "아래에서 올려다본 보석색 팝아트 가수",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/039.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/039.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/039.jpg"
+  },
+  {
+   "id": 40,
+   "num": "040",
+   "subject_ko": "하이앵글로 본 이분할 조명 벡터 인물",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/040.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/040.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/040.jpg"
+  },
+  {
+   "id": 41,
+   "num": "041",
+   "subject_ko": "린넨 위에서 잠든 고양이",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/041.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/041.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/041.jpg"
+  },
+  {
+   "id": 42,
+   "num": "042",
+   "subject_ko": "광택 도자기 꽃병과 은수저",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/042.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/042.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/042.jpg"
+  },
+  {
+   "id": 43,
+   "num": "043",
+   "subject_ko": "연꽃과 빨간 잉어",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/043.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/043.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/043.jpg"
+  },
+  {
+   "id": 44,
+   "num": "044",
+   "subject_ko": "넓은 마당의 파스텔 자전거",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/044.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/044.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/044.jpg"
+  },
+  {
+   "id": 45,
+   "num": "045",
+   "subject_ko": "광활한 협곡의 카툰 인물",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/045.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/045.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/045.jpg"
+  },
+  {
+   "id": 46,
+   "num": "046",
+   "subject_ko": "블루아워의 등산객",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/046.jpg",
+    "width": 864,
+    "height": 1152
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/046.jpg",
+    "width": 3456,
+    "height": 4608,
+    "source_png_size": [
+     3456,
+     4608
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/046.jpg"
+  },
+  {
+   "id": 47,
+   "num": "047",
+   "subject_ko": "보석 색 의상의 애니 풍 인물",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/047.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/047.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/047.jpg"
+  },
+  {
+   "id": 48,
+   "num": "048",
+   "subject_ko": "아래에서 비춘 가부키 얼굴",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/048.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/048.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/048.jpg"
   }
  ]
 }
