@@ -1,5 +1,5 @@
 {
- "description_ko": "1~64번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
+ "description_ko": "1~81번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
  "note_ko": "x4plus_anime_6B 모델은 애니풍 이미지에 사용. 업스케일은 없던 디테일을 AI가 새로 그려 넣는 방식이라 원본과 미세하게 다를 수 있음.",
  "pairs": [
   {
@@ -1345,6 +1345,363 @@
     ]
    },
    "side_by_side_preview": "images/side-by-side/064.jpg"
+  },
+  {
+   "id": 65,
+   "num": "065",
+   "subject_ko": "식탁 위에서 잠든 고양이, 따뜻한 연필 소묘",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/065.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/065.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/065.jpg"
+  },
+  {
+   "id": 66,
+   "num": "066",
+   "subject_ko": "비에 젖은 기마상, 쿨톤 목탄화",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/066.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/066.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/066.jpg"
+  },
+  {
+   "id": 67,
+   "num": "067",
+   "subject_ko": "네온 골목을 가르는 자전거 배달원, 잉크 선화",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/067.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/067.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/067.jpg"
+  },
+  {
+   "id": 68,
+   "num": "068",
+   "subject_ko": "촛불 아래 어깨 너머로 본 다도",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/068.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/068.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/068.jpg"
+  },
+  {
+   "id": 69,
+   "num": "069",
+   "subject_ko": "렘브란트 조명 옆모습의 단색 애니 학생",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/069.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/069.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/069.jpg"
+  },
+  {
+   "id": 70,
+   "num": "070",
+   "subject_ko": "타버린 복도의 소방관, 흑백 코믹북",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/070.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/070.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/070.jpg"
+  },
+  {
+   "id": 71,
+   "num": "071",
+   "subject_ko": "빨간 강조색만 남은 3D 애니 얼굴 초상",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/071.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/071.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/071.jpg"
+  },
+  {
+   "id": 72,
+   "num": "072",
+   "subject_ko": "낡은 파스텔 점토 여우의 매크로",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/072.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/072.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/072.jpg"
+  },
+  {
+   "id": 73,
+   "num": "073",
+   "subject_ko": "네온 빗길의 색소폰 연주자, 인상주의",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/073.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/073.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/073.jpg"
+  },
+  {
+   "id": 74,
+   "num": "074",
+   "subject_ko": "아치 문 역광의 드레이퍼리 인물, 바로크",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/074.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/074.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/074.jpg"
+  },
+  {
+   "id": 75,
+   "num": "075",
+   "subject_ko": "중앙 대칭 아르누보 초상, 주얼톤",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/075.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/075.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/075.jpg"
+  },
+  {
+   "id": 76,
+   "num": "076",
+   "subject_ko": "창백한 여백 속 고립된 표현주의 인물",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/076.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/076.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/076.jpg"
+  },
+  {
+   "id": 77,
+   "num": "077",
+   "subject_ko": "광활한 저키 풍경 속 작은 입체주의 기수",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/077.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/077.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/077.jpg"
+  },
+  {
+   "id": 78,
+   "num": "078",
+   "subject_ko": "어항 머리를 한 전신 인물, 점묘 초현실",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/078.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/078.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/078.jpg"
+  },
+  {
+   "id": 79,
+   "num": "079",
+   "subject_ko": "원색 팝아트로 그린 햄버거와 소다를 든 사람",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/079.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/079.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/079.jpg"
+  },
+  {
+   "id": 80,
+   "num": "080",
+   "subject_ko": "하드 라이트가 가른 삼색 벡터 얼굴 클로즈업",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/080.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/080.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/080.jpg"
+  },
+  {
+   "id": 81,
+   "num": "081",
+   "subject_ko": "네온 골목에서 옆모습으로 선 젊은 남자",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/081.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/081.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/081.jpg"
   }
  ]
 }
