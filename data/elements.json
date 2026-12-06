@@ -1,0 +1,637 @@
+[
+ {
+  "key": "style",
+  "label_ko": "화풍",
+  "group_ko": "화풍·매체",
+  "options": [
+   {
+    "index": 0,
+    "name_ko": "실사 사진",
+    "keyword_en": "photorealistic photography",
+    "effect_ko": "실제 카메라로 찍은 듯한 현실감으로, 피부·재질·공간을 있는 그대로 보여 준다."
+   },
+   {
+    "index": 1,
+    "name_ko": "유화",
+    "keyword_en": "oil painting",
+    "effect_ko": "두툼한 유채 질감과 깊은 색층으로 고전적이고 무게 있는 회화 느낌을 낸다."
+   },
+   {
+    "index": 2,
+    "name_ko": "수채화",
+    "keyword_en": "watercolor",
+    "effect_ko": "투명한 물감이 번지고 겹치며 가볍고 서정적인, 조금은 즉흥적인 분위기를 만든다."
+   },
+   {
+    "index": 3,
+    "name_ko": "과슈",
+    "keyword_en": "gouache painting",
+    "effect_ko": "불투명하고 매트한 색면으로 포스터처럼 또렷하면서도 손맛이 남는 느낌을 준다."
+   },
+   {
+    "index": 4,
+    "name_ko": "연필 소묘",
+    "keyword_en": "pencil drawing",
+    "effect_ko": "흑연의 선과 해칭으로 형태와 명암을 드러내, 관찰하고 공부하는 듯한 인상을 강조한다."
+   },
+   {
+    "index": 5,
+    "name_ko": "목탄화",
+    "keyword_en": "charcoal drawing",
+    "effect_ko": "거친 검정 가루의 강렬한 명암으로 드라마틱하고 거친 손맛을 낸다."
+   },
+   {
+    "index": 6,
+    "name_ko": "잉크 선화",
+    "keyword_en": "ink line art",
+    "effect_ko": "명확한 흑백 선만으로 형태를 정리해, 그래픽적이고 단정한 인상을 준다."
+   },
+   {
+    "index": 7,
+    "name_ko": "우키요에 목판화",
+    "keyword_en": "ukiyo-e woodblock print",
+    "effect_ko": "평면적 색면, 굵은 윤곽, 장식적 패턴으로 에도 판화의 평면미를 보여 준다."
+   },
+   {
+    "index": 8,
+    "name_ko": "셀 애니메이션",
+    "keyword_en": "anime cel shading, animation still",
+    "effect_ko": "또렷한 선과 단계적 채색으로 일본 애니메이션 컷의 선명하고 스타일화된 느낌을 낸다."
+   },
+   {
+    "index": 9,
+    "name_ko": "미국 코믹북",
+    "keyword_en": "comic book style, graphic novel",
+    "effect_ko": "굵은 잉크 선, 강한 명암, 망점 질감으로 만화의 에너지와 서사감을 강조한다."
+   },
+   {
+    "index": 10,
+    "name_ko": "3D CGI",
+    "keyword_en": "3D render, octane render",
+    "effect_ko": "매끈한 표면과 정확한 원근·반사로 디지털 조각이나 영화 CG의 인위적 완전함을 보여 준다."
+   },
+   {
+    "index": 11,
+    "name_ko": "클레이메이션",
+    "keyword_en": "claymation, stop-motion",
+    "effect_ko": "점토의 손자국이 보이는 촉감으로 따뜻하고 장난기 있는 수작업 느낌을 준다."
+   },
+   {
+    "index": 12,
+    "name_ko": "인상주의",
+    "keyword_en": "Impressionism, impressionist painting",
+    "effect_ko": "짧은 붓터치로 빛의 순간과 공기감을 우선하고, 윤곽은 풀어 분위기 중심으로 보이게 한다."
+   },
+   {
+    "index": 13,
+    "name_ko": "바로크 회화",
+    "keyword_en": "Baroque painting",
+    "effect_ko": "극적인 명암과 풍부한 옷주름, 운동감으로 장엄하고 연극적인 고전 회화 느낌을 만든다."
+   },
+   {
+    "index": 14,
+    "name_ko": "아르누보",
+    "keyword_en": "Art Nouveau",
+    "effect_ko": "흐르는 곡선과 장식적 식물 문양으로 세기말의 우아한 장식미를 보여 준다."
+   },
+   {
+    "index": 15,
+    "name_ko": "표현주의",
+    "keyword_en": "Expressionism, expressionist painting",
+    "effect_ko": "왜곡된 형태와 강렬한 색으로 외형보다 감정과 심리를 과장해 드러낸다."
+   },
+   {
+    "index": 16,
+    "name_ko": "입체주의",
+    "keyword_en": "Cubism, cubist painting",
+    "effect_ko": "여러 시점을 한 화면에 분해·재조립해 낯설고 지적인, 분석적인 느낌을 준다."
+   },
+   {
+    "index": 17,
+    "name_ko": "초현실주의",
+    "keyword_en": "Surrealism, surrealist painting",
+    "effect_ko": "현실의 논리 대신 꿈처럼 이질적인 조합으로 기이하고 무의식적인 분위기를 만든다."
+   },
+   {
+    "index": 18,
+    "name_ko": "팝아트",
+    "keyword_en": "Pop Art",
+    "effect_ko": "선명한 원색, 반복, 인쇄 질감으로 대중문화의 경쾌하고 인공적인 느낌을 강조한다."
+   },
+   {
+    "index": 19,
+    "name_ko": "미니멀 벡터",
+    "keyword_en": "minimalist vector illustration, flat design",
+    "effect_ko": "단순한 도형과 제한된 색면으로 깔끔하고 현대적인, 정보가 정제된 느낌을 준다."
+   }
+  ]
+ },
+ {
+  "key": "lighting",
+  "label_ko": "조명",
+  "group_ko": "조명",
+  "options": [
+   {
+    "index": 0,
+    "name_ko": "렘브란트 조명",
+    "keyword_en": "Rembrandt lighting",
+    "effect_ko": "그림자 쪽 볼에 작은 광삼각이 생겨, 회화적이고 무게 있는 초상 분위기를 만든다."
+   },
+   {
+    "index": 1,
+    "name_ko": "버터플라이 조명",
+    "keyword_en": "butterfly lighting, Paramount lighting",
+    "effect_ko": "코 바로 아래 나비 모양 그림자로 대칭적이고 매끈하며 화장한 듯한 아름다움을 준다."
+   },
+   {
+    "index": 2,
+    "name_ko": "루프 조명",
+    "keyword_en": "loop lighting",
+    "effect_ko": "코 옆 작은 고리 그림자만 남아, 자연스럽고 무난하며 일상적인 초상 느낌을 낸다."
+   },
+   {
+    "index": 3,
+    "name_ko": "스플릿 조명",
+    "keyword_en": "split lighting",
+    "effect_ko": "얼굴을 정확히 반으로 갈라 대립, 심문, 위협이나 이중성을 강조한다."
+   },
+   {
+    "index": 4,
+    "name_ko": "림 라이트",
+    "keyword_en": "rim light, kicker light",
+    "effect_ko": "윤곽만 빛으로 감싸 배경에서 분리하고, 드라마틱한 실루엣감을 더한다."
+   },
+   {
+    "index": 5,
+    "name_ko": "역광 실루엣",
+    "keyword_en": "backlit silhouette, contre-jour",
+    "effect_ko": "피사체를 어둡게 남기고 뒤 빛만 살려, 익명성과 신비, 형태 중심의 인상을 준다."
+   },
+   {
+    "index": 6,
+    "name_ko": "삼점 조명",
+    "keyword_en": "three-point lighting",
+    "effect_ko": "키·필·백 라이트의 균형으로 또렷하고 전문적이며 표준적인 촬영 느낌을 만든다."
+   },
+   {
+    "index": 7,
+    "name_ko": "하이키",
+    "keyword_en": "high-key lighting",
+    "effect_ko": "그림자를 거의 없앤 밝은 조명으로 경쾌하고 낙관적이며 깨끗한 분위기를 낸다."
+   },
+   {
+    "index": 8,
+    "name_ko": "로우키",
+    "keyword_en": "low-key lighting",
+    "effect_ko": "어두운 바탕에 적은 빛만 남겨, 긴장감과 비밀, 진지한 드라마를 만든다."
+   },
+   {
+    "index": 9,
+    "name_ko": "키아로스쿠로",
+    "keyword_en": "chiaroscuro",
+    "effect_ko": "강한 명암 대비로 입체감과 연극적 긴장, 바로크식 깊이를 드러낸다."
+   },
+   {
+    "index": 10,
+    "name_ko": "소프트 라이트",
+    "keyword_en": "soft diffused light",
+    "effect_ko": "그림자가 부드럽게 번져 온화하고 다정하며 로맨틱하거나 그리운 느낌을 준다."
+   },
+   {
+    "index": 11,
+    "name_ko": "하드 라이트",
+    "keyword_en": "hard light, harsh sunlight",
+    "effect_ko": "날카로운 그림자 경계로 긴장, 거칠음, 직설적인 강도를 강조한다."
+   },
+   {
+    "index": 12,
+    "name_ko": "골든아워",
+    "keyword_en": "golden hour",
+    "effect_ko": "낮고 따뜻한 햇빛이 피부를 금빛으로 감싸, 서정적이고 영화적인 온기를 만든다."
+   },
+   {
+    "index": 13,
+    "name_ko": "블루아워",
+    "keyword_en": "blue hour",
+    "effect_ko": "해 진 뒤의 차가운 푸른빛으로 고요하고 쓸쓸하며 약간 초현실적인 분위기를 낸다."
+   },
+   {
+    "index": 14,
+    "name_ko": "탑 라이트",
+    "keyword_en": "overhead lighting, top light",
+    "effect_ko": "위에서 내려오는 빛으로 눈 밑이 꺼져 위압적이거나 고립된, 때로 신성한 느낌을 준다."
+   },
+   {
+    "index": 15,
+    "name_ko": "언더 라이팅",
+    "keyword_en": "underlighting, uplighting",
+    "effect_ko": "아래에서 올라오는 부자연스러운 빛으로 불안하고 기괴하거나 공포스러운 인상을 만든다."
+   },
+   {
+    "index": 16,
+    "name_ko": "측면광",
+    "keyword_en": "side lighting",
+    "effect_ko": "옆에서 비춰 질감과 굴곡을 드러내고, 모호함이나 갈등, 조각 같은 입체감을 준다."
+   },
+   {
+    "index": 17,
+    "name_ko": "볼류메트릭 라이트",
+    "keyword_en": "volumetric lighting, god rays",
+    "effect_ko": "공기 속 빛줄기가 보여 장엄하고 신비롭거나 영적인 공간감을 만든다."
+   },
+   {
+    "index": 18,
+    "name_ko": "네온 조명",
+    "keyword_en": "neon lighting, colored gel lighting",
+    "effect_ko": "채도 높은 유색광이 피부에 물들어, 도시적이고 인공적이며 밤의 활기를 낸다."
+   },
+   {
+    "index": 19,
+    "name_ko": "촛불·실용광",
+    "keyword_en": "candlelight, practical lighting",
+    "effect_ko": "화면 속 작은 광원이 흔들리듯 비춰, 친밀하고 낡은, 이야기 속의 온기를 만든다."
+   }
+  ]
+ },
+ {
+  "key": "composition",
+  "label_ko": "구도",
+  "group_ko": "구도·카메라",
+  "options": [
+   {
+    "index": 0,
+    "name_ko": "익스트림 와이드",
+    "keyword_en": "extreme wide shot, extreme long shot",
+    "effect_ko": "인물을 환경 속에 아주 작게 놓아 거리감, 고립, 장소의 스케일을 강조한다."
+   },
+   {
+    "index": 1,
+    "name_ko": "풀샷",
+    "keyword_en": "full shot, full body shot",
+    "effect_ko": "머리부터 발끝까지 담아 자세와 의상, 인물과 공간의 관계를 균형 있게 보여 준다."
+   },
+   {
+    "index": 2,
+    "name_ko": "미디엄 샷",
+    "keyword_en": "medium shot",
+    "effect_ko": "허리 위로 잘라 표정과 몸짓을 함께 읽게 해, 대화나 일상의 거리감을 만든다."
+   },
+   {
+    "index": 3,
+    "name_ko": "클로즈업",
+    "keyword_en": "close-up",
+    "effect_ko": "얼굴이나 핵심을 크게 담아 감정과 심리를 밀착해서 느끼게 한다."
+   },
+   {
+    "index": 4,
+    "name_ko": "익스트림 클로즈업",
+    "keyword_en": "extreme close-up",
+    "effect_ko": "눈, 입, 손 등 한 부분만 채워 강렬한 강조와 촉각적 긴장감을 준다."
+   },
+   {
+    "index": 5,
+    "name_ko": "아이레벨",
+    "keyword_en": "eye-level shot",
+    "effect_ko": "눈높이의 중립적 시선으로 일상에서 마주보는 듯한 평등한 인상을 준다."
+   },
+   {
+    "index": 6,
+    "name_ko": "로우앵글",
+    "keyword_en": "low angle shot",
+    "effect_ko": "아래에서 올려다봐 인물을 크고 위압적이거나 영웅적으로 보이게 한다."
+   },
+   {
+    "index": 7,
+    "name_ko": "하이앵글",
+    "keyword_en": "high angle shot",
+    "effect_ko": "위에서 내려다봐 작아 보이거나 연약하고 노출된 느낌을 만든다."
+   },
+   {
+    "index": 8,
+    "name_ko": "버드아이",
+    "keyword_en": "bird's-eye view, overhead top-down",
+    "effect_ko": "거의 수직으로 내려다봐 배치와 패턴을 드러내고, 관찰자처럼 거리를 둔다."
+   },
+   {
+    "index": 9,
+    "name_ko": "웜즈아이",
+    "keyword_en": "worm's-eye view",
+    "effect_ko": "땅바닥에서 치켜 올려 극단적인 위엄이나 압도감을 만든다."
+   },
+   {
+    "index": 10,
+    "name_ko": "더치앵글",
+    "keyword_en": "Dutch angle, tilted angle",
+    "effect_ko": "화면을 기울여 불안, 혼란, 균형이 깨진 심리를 시각화한다."
+   },
+   {
+    "index": 11,
+    "name_ko": "오버 더 숄더",
+    "keyword_en": "over-the-shoulder shot",
+    "effect_ko": "어깨 너머로 바라봐 관계와 시점, 살짝 엿보는 듯한 거리감을 만든다."
+   },
+   {
+    "index": 12,
+    "name_ko": "측면 프로필",
+    "keyword_en": "profile view",
+    "effect_ko": "옆모습만 보여 관찰적이고 고전적이며, 감정에 덜 개입하는 거리를 둔다."
+   },
+   {
+    "index": 13,
+    "name_ko": "광각 24mm",
+    "keyword_en": "24mm wide-angle lens",
+    "effect_ko": "공간을 넓히고 가장자리가 살짝 왜곡되어, 현장감과 약간의 과장된 원근을 준다."
+   },
+   {
+    "index": 14,
+    "name_ko": "85mm 인물 렌즈",
+    "keyword_en": "85mm portrait lens",
+    "effect_ko": "배경을 압축하고 얼굴을 자연스럽게 돋보이게 해, 전형적인 초상의 단정함을 만든다."
+   },
+   {
+    "index": 15,
+    "name_ko": "매크로",
+    "keyword_en": "macro lens",
+    "effect_ko": "아주 가까운 거리에서 피부·옷감·질감을 확대해 초현실적인 디테일감을 준다."
+   },
+   {
+    "index": 16,
+    "name_ko": "얕은 심도",
+    "keyword_en": "shallow depth of field, bokeh",
+    "effect_ko": "배경을 부드럽게 흐려 주제를 분리하고, 영화적이고 부드러운 집중을 만든다."
+   },
+   {
+    "index": 17,
+    "name_ko": "삼분할",
+    "keyword_en": "rule of thirds",
+    "effect_ko": "주제를 교차점에 놓아 안정적이면서도 동적인, 시선이 흐르는 구도를 만든다."
+   },
+   {
+    "index": 18,
+    "name_ko": "중앙 대칭",
+    "keyword_en": "centered symmetrical composition",
+    "effect_ko": "정중앙 대칭으로 정적이고 의식적이며, 위엄이나 안정, 초점을 극대화한다."
+   },
+   {
+    "index": 19,
+    "name_ko": "여백 고립",
+    "keyword_en": "negative space composition",
+    "effect_ko": "넓은 빈 공간에 작게 놓아 고독, 고요, 여운과 숨 쉴 자리를 만든다."
+   }
+  ]
+ },
+ {
+  "key": "color",
+  "label_ko": "색감",
+  "group_ko": "색감",
+  "options": [
+   {
+    "index": 0,
+    "name_ko": "웜톤",
+    "keyword_en": "warm color palette",
+    "effect_ko": "빨강·주황·노랑이 주도해 친밀하고 활기차며 다가오는 온기를 준다."
+   },
+   {
+    "index": 1,
+    "name_ko": "쿨톤",
+    "keyword_en": "cool color palette",
+    "effect_ko": "파랑·청록·보랏빛이 주도해 차갑고 차분하며 거리감이나 우수 어린 느낌을 낸다."
+   },
+   {
+    "index": 2,
+    "name_ko": "보색 대비",
+    "keyword_en": "complementary colors, orange and teal",
+    "effect_ko": "반대색이 맞붙어 진동하듯 강하고, 시선이 한곳으로 모이는 드라마를 만든다."
+   },
+   {
+    "index": 3,
+    "name_ko": "유사색",
+    "keyword_en": "analogous color palette",
+    "effect_ko": "이웃한 색끼리 어울려 조화롭고 평온하며 통일된 분위기를 만든다."
+   },
+   {
+    "index": 4,
+    "name_ko": "단색",
+    "keyword_en": "monochromatic palette",
+    "effect_ko": "한 색의 명도와 채도만 바꿔, 정제되고 집중된, 감정적으로 일관된 느낌을 준다."
+   },
+   {
+    "index": 5,
+    "name_ko": "흑백",
+    "keyword_en": "black and white",
+    "effect_ko": "색을 걷어 내 형태, 명암, 질감이 전면에 나와 순수하고 고전적인 인상을 준다."
+   },
+   {
+    "index": 6,
+    "name_ko": "선택 강조색",
+    "keyword_en": "muted palette with a single accent color",
+    "effect_ko": "거의 무채색 속에 한 색만 남겨, 그 대상이 이야기의 중심으로 떠오른다."
+   },
+   {
+    "index": 7,
+    "name_ko": "파스텔",
+    "keyword_en": "pastel color palette",
+    "effect_ko": "흰빛이 섞인 연한 색으로 부드럽고 몽환적이며 순하고 그리운 느낌을 낸다."
+   },
+   {
+    "index": 8,
+    "name_ko": "네온 팔레트",
+    "keyword_en": "neon color palette",
+    "effect_ko": "형광처럼 높은 채도로 인공적이고 강렬하며 밤의 클럽·도시 에너지를 준다."
+   },
+   {
+    "index": 9,
+    "name_ko": "어스톤",
+    "keyword_en": "earth tones",
+    "effect_ko": "흙·모래·올리브·갈색으로 자연스럽고 소박하며 안정적인 땅의 느낌을 만든다."
+   },
+   {
+    "index": 10,
+    "name_ko": "주얼톤",
+    "keyword_en": "jewel tones",
+    "effect_ko": "에메랄드·사파이어·루비처럼 깊고 진한 색으로 화려하고 호화로운 인상을 준다."
+   },
+   {
+    "index": 11,
+    "name_ko": "저채도",
+    "keyword_en": "muted desaturated colors",
+    "effect_ko": "색을 죽여 차분한 현실감, 때로는 우울하거나 빈티지한 느낌을 낸다."
+   },
+   {
+    "index": 12,
+    "name_ko": "고채도",
+    "keyword_en": "vivid saturated colors",
+    "effect_ko": "색을 끝까지 밀어 생생하고 에너지 넘치며, 조금은 비현실적으로 튀는 느낌을 준다."
+   },
+   {
+    "index": 13,
+    "name_ko": "틸 앤 오렌지",
+    "keyword_en": "teal and orange cinematic grade",
+    "effect_ko": "피부는 따뜻하고 그림자는 청록으로, 현대 영화의 전형적인 분리감과 세련됨을 만든다."
+   },
+   {
+    "index": 14,
+    "name_ko": "원색",
+    "keyword_en": "primary colors",
+    "effect_ko": "빨강·노랑·파랑의 또렷한 조합으로 단순하고 대담하며 포스터처럼 강한 인상을 준다."
+   },
+   {
+    "index": 15,
+    "name_ko": "삼색 조화",
+    "keyword_en": "triadic color scheme",
+    "effect_ko": "색상환을 삼등분한 세 색이 균형을 이뤄, 다양하면서도 계획된 활기를 보여 준다."
+   },
+   {
+    "index": 16,
+    "name_ko": "골드 브론즈",
+    "keyword_en": "gold and bronze palette",
+    "effect_ko": "금속성 금·청동빛으로 고급스럽고 고전적이며 기념비적인 무게를 준다."
+   },
+   {
+    "index": 17,
+    "name_ko": "핑크 라벤더",
+    "keyword_en": "pink and lavender dreamy palette",
+    "effect_ko": "분홍과 연보랏빛으로 몽환적이고 부드러우며 살짝 초현실적인 감성을 만든다."
+   },
+   {
+    "index": 18,
+    "name_ko": "세피아",
+    "keyword_en": "sepia tone",
+    "effect_ko": "갈색 단색조로 오래된 사진처럼 향수와 시간의 두께를 느끼게 한다."
+   },
+   {
+    "index": 19,
+    "name_ko": "바랜 필름",
+    "keyword_en": "faded film look, faded vintage colors",
+    "effect_ko": "하이라이트가 흐려지고 대비가 낮아, 기억이나 낡은 필름의 아련함을 만든다."
+   }
+  ]
+ },
+ {
+  "key": "rendering",
+  "label_ko": "그림체",
+  "group_ko": "그림체·렌더링",
+  "options": [
+   {
+    "index": 0,
+    "name_ko": "굵은 아웃라인",
+    "keyword_en": "bold outlines, heavy contour lines",
+    "effect_ko": "형태를 두꺼운 선으로 가두어 그래픽적이고 또렷하며 만화적인 읽기 쉬움을 준다."
+   },
+   {
+    "index": 1,
+    "name_ko": "무윤곽 채색",
+    "keyword_en": "painterly, no lineart, soft edges",
+    "effect_ko": "선 없이 색과 명암만으로 형태를 만들어, 회화적이고 부드러운 일체감을 낸다."
+   },
+   {
+    "index": 2,
+    "name_ko": "셀 채색",
+    "keyword_en": "cel shading, hard shadow shapes",
+    "effect_ko": "그림자를 단계 없는 색면으로 잘라, 깔끔하고 그래픽적이며 애니메이션다운 느낌을 준다."
+   },
+   {
+    "index": 3,
+    "name_ko": "부드러운 블렌딩",
+    "keyword_en": "soft blended shading, airbrush",
+    "effect_ko": "명암이 천천히 이어져 매끈하고 이상화된, 조금은 몽환적인 피부를 만든다."
+   },
+   {
+    "index": 4,
+    "name_ko": "크로스해칭",
+    "keyword_en": "cross-hatching",
+    "effect_ko": "교차하는 선으로 명암을 쌓아, 판화·소묘의 밀도 있는 손맛과 고전미를 보여 준다."
+   },
+   {
+    "index": 5,
+    "name_ko": "점묘",
+    "keyword_en": "pointillism, stippling",
+    "effect_ko": "점의 밀도로 형태를 만들어, 진동하는 빛과 공들인, 분석적인 표면을 준다."
+   },
+   {
+    "index": 6,
+    "name_ko": "임파스토",
+    "keyword_en": "impasto, visible brushstrokes",
+    "effect_ko": "물감이 두껍게 일어나 만질 수 있을 듯한 물질감과 힘 있는 손동작을 드러낸다."
+   },
+   {
+    "index": 7,
+    "name_ko": "스푸마토",
+    "keyword_en": "sfumato, smoky soft transitions",
+    "effect_ko": "윤곽이 연기처럼 녹아, 레오나르도식의 신비롭고 부드러운 깊이감을 만든다."
+   },
+   {
+    "index": 8,
+    "name_ko": "하드 엣지",
+    "keyword_en": "hard-edged shapes, sharp cut edges",
+    "effect_ko": "경계가 칼같이 끊어져 현대적이고 단호하며, 포스터처럼 명확한 인상을 준다."
+   },
+   {
+    "index": 9,
+    "name_ko": "느슨한 스케치",
+    "keyword_en": "loose sketchy linework",
+    "effect_ko": "선이 탐색하듯 겹쳐, 생생하고 즉흥적이며 아직 완성 전의 활기를 남긴다."
+   },
+   {
+    "index": 10,
+    "name_ko": "초정밀 묘사",
+    "keyword_en": "ultra detailed, intricate detail",
+    "effect_ko": "모든 주름과 실밥을 그려 넣어 경이롭고 밀도 높은, 오래 들여다보게 하는 느낌을 준다."
+   },
+   {
+    "index": 11,
+    "name_ko": "생략과 단순화",
+    "keyword_en": "simplified stylized forms, reduced detail",
+    "effect_ko": "불필요한 디테일을 덜어 본질만 남기고, 상징적이고 읽기 쉬운 형태를 만든다."
+   },
+   {
+    "index": 12,
+    "name_ko": "매트 질감",
+    "keyword_en": "matte surface, non-reflective",
+    "effect_ko": "빛이 흡수되어 차분하고 촉감이 건조하며, 소프트한 고급스러움을 준다."
+   },
+   {
+    "index": 13,
+    "name_ko": "글로시 반사",
+    "keyword_en": "glossy reflective surface",
+    "effect_ko": "하이라이트와 반사가 또렷해 매끈하고 인공적이며 세련되거나 차갑게 보인다."
+   },
+   {
+    "index": 14,
+    "name_ko": "필름 그레인",
+    "keyword_en": "film grain",
+    "effect_ko": "미세한 입자가 떠, 아날로그 사진·영화의 숨결과 거칠고 정감 있는 현실감을 더한다."
+   },
+   {
+    "index": 15,
+    "name_ko": "하프톤",
+    "keyword_en": "halftone dots",
+    "effect_ko": "인쇄용 망점이 보여 팝아트·잡지·만화의 기계적 인쇄 느낌을 낸다."
+   },
+   {
+    "index": 16,
+    "name_ko": "카툰 과장 비율",
+    "keyword_en": "exaggerated cartoon proportions",
+    "effect_ko": "머리·손·표정을 키워 유머와 캐릭터성, 읽기 쉬운 연기를 강조한다."
+   },
+   {
+    "index": 17,
+    "name_ko": "사실적 비율",
+    "keyword_en": "realistic anatomy and proportions",
+    "effect_ko": "실제 인체 비율을 지켜 신뢰감과 무게, 다큐멘터리적인 설득력을 준다."
+   },
+   {
+    "index": 18,
+    "name_ko": "애니메 얼굴 비율",
+    "keyword_en": "anime large-eye facial proportions",
+    "effect_ko": "큰 눈과 작아진 코·입으로 감정 전달을 극대화한 일본 애니메이션 얼굴 규칙을 보여 준다."
+   },
+   {
+    "index": 19,
+    "name_ko": "거친 웨더링",
+    "keyword_en": "rough weathered texture",
+    "effect_ko": "긁힘, 닳음, 불균일한 표면으로 시간, 사용감, 거친 현실의 흔적을 남긴다."
+   }
+  ]
+ }
+]

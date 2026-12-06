@@ -1,0 +1,216 @@
+{
+ "description_ko": "1~10번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
+ "note_ko": "x4plus_anime_6B 모델은 애니풍 이미지에 사용. 업스케일은 없던 디테일을 AI가 새로 그려 넣는 방식이라 원본과 미세하게 다를 수 있음.",
+ "pairs": [
+  {
+   "id": 1,
+   "num": "001",
+   "subject_ko": "협곡 절벽 위의 여행자",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/001.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/001.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/001.jpg"
+  },
+  {
+   "id": 2,
+   "num": "002",
+   "subject_ko": "눈 덮인 마당에 선 여성",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/002.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/002.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/002.jpg"
+  },
+  {
+   "id": 3,
+   "num": "003",
+   "subject_ko": "부두 위의 여우",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/003.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/003.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/003.jpg"
+  },
+  {
+   "id": 4,
+   "num": "004",
+   "subject_ko": "여성 얼굴 클로즈업",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/004.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/004.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/004.jpg"
+  },
+  {
+   "id": 5,
+   "num": "005",
+   "subject_ko": "사자 눈 익스트림 클로즈업",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/005.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/005.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/005.jpg"
+  },
+  {
+   "id": 6,
+   "num": "006",
+   "subject_ko": "물가의 왜가리 실루엣",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/006.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/006.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/006.jpg"
+  },
+  {
+   "id": 7,
+   "num": "007",
+   "subject_ko": "색소폰을 부는 연주자",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/007.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/007.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/007.jpg"
+  },
+  {
+   "id": 8,
+   "num": "008",
+   "subject_ko": "연못 다리를 건너는 기모노 여성",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/008.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/008.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/008.jpg"
+  },
+  {
+   "id": 9,
+   "num": "009",
+   "subject_ko": "빗속 횡단보도의 여학생",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/009.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/009.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/009.jpg"
+  },
+  {
+   "id": 10,
+   "num": "010",
+   "subject_ko": "절벽 위의 탐험가",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/010.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/010.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/010.jpg"
+  }
+ ]
+}

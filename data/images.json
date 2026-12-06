@@ -1,0 +1,5202 @@
+[
+ {
+  "id": 1,
+  "num": "001",
+  "batch": 0,
+  "index_in_batch": 1,
+  "subject_ko": "협곡 절벽 위의 여행자",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/001.jpg",
+  "upscale4x": "images/upscale4x/001.jpg",
+  "tag_indices": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 0,
+    "name_ko": "실사 사진",
+    "keyword_en": "photorealistic photography"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 0,
+    "name_ko": "렘브란트 조명",
+    "keyword_en": "Rembrandt lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 0,
+    "name_ko": "익스트림 와이드",
+    "keyword_en": "extreme wide shot, extreme long shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 0,
+    "name_ko": "웜톤",
+    "keyword_en": "warm color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 0,
+    "name_ko": "굵은 아웃라인",
+    "keyword_en": "bold outlines, heavy contour lines"
+   }
+  },
+  "prompt_en": "Photorealistic photography of a vast sandstone desert canyon at late afternoon, extreme wide shot, extreme long shot, a lone traveler standing on a rocky ledge in the lower mid-ground, large enough that the face still reads. Rembrandt lighting: a warm key light from forty-five degrees leaving a small triangle of light on the shadowed cheek. Warm color palette of amber, sandstone, and golden sunlight. Graphic bold outlines and heavy contour lines traced around the figure, cliffs, and shadows, like a photographic illustration. Photoreal textures of skin, cloth, and rock. No text, no watermark.",
+  "note_ko": "광활한 협곡(익스트림 와이드) 안에서도 얼굴의 렘브란트 빛과, 사진 위에 얹힌 굵은 윤곽선을 볼 것."
+ },
+ {
+  "id": 2,
+  "num": "002",
+  "batch": 0,
+  "index_in_batch": 2,
+  "subject_ko": "눈 덮인 마당에 선 여성",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/002.jpg",
+  "upscale4x": "images/upscale4x/002.jpg",
+  "tag_indices": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 1,
+    "name_ko": "유화",
+    "keyword_en": "oil painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 1,
+    "name_ko": "버터플라이 조명",
+    "keyword_en": "butterfly lighting, Paramount lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 1,
+    "name_ko": "풀샷",
+    "keyword_en": "full shot, full body shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 1,
+    "name_ko": "쿨톤",
+    "keyword_en": "cool color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 1,
+    "name_ko": "무윤곽 채색",
+    "keyword_en": "painterly, no lineart, soft edges"
+   }
+  },
+  "prompt_en": "Oil painting, full shot, full body, of a young woman standing in a snowy courtyard at dusk, facing the camera, boots in shallow snow. Butterfly lighting, Paramount lighting: a cool key light from directly in front and above, a butterfly-shaped shadow under the nose, both cheeks evenly lit. Cool color palette of icy blues, slate, and pale violet. Painterly, no lineart, soft edges, visible oil-paint color layers and blended strokes, no outlines. Classical fine-art oil painting. No text, no watermark.",
+  "note_ko": "전신을 담은 유화에서 코 밑 나비 그림자(버터플라이 조명), 차가운 청보라 색, 윤곽선 없는 부드러운 붓터치를 볼 것."
+ },
+ {
+  "id": 3,
+  "num": "003",
+  "batch": 0,
+  "index_in_batch": 3,
+  "subject_ko": "부두 위의 여우",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/003.jpg",
+  "upscale4x": "images/upscale4x/003.jpg",
+  "tag_indices": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 2,
+    "name_ko": "수채화",
+    "keyword_en": "watercolor"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 2,
+    "name_ko": "루프 조명",
+    "keyword_en": "loop lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 2,
+    "name_ko": "미디엄 샷",
+    "keyword_en": "medium shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 2,
+    "name_ko": "보색 대비",
+    "keyword_en": "complementary colors, orange and teal"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 2,
+    "name_ko": "셀 채색",
+    "keyword_en": "cel shading, hard shadow shapes"
+   }
+  },
+  "prompt_en": "Watercolor on rough paper, medium shot of a red fox sitting on a wooden dock, body facing left but the head turned to look at the viewer so the face is clearly visible. Complementary colors: rusty orange fox, teal sea and sky. Loop lighting on the face: a small distinct loop-shaped shadow from the nose onto one cheek. CRITICAL cel shading: the fox is built from a few FLAT watercolor color flats with razor-sharp shadow edges, like an anime cel painted in watercolor — a single hard shadow shape on the muzzle, chest, and flank, no gradual fur rendering, no photoreal hair. Paper texture and pigment blooms stay inside those hard shapes. No text, no watermark.",
+  "note_ko": "주황 여우와 청록 바다의 보색, 코에서 볼로 이어지는 루프 그림자, 수채 질감 안에 나뉜 셀 채색풍 그림자 면을 볼 것."
+ },
+ {
+  "id": 4,
+  "num": "004",
+  "batch": 0,
+  "index_in_batch": 4,
+  "subject_ko": "여성 얼굴 클로즈업",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/004.jpg",
+  "upscale4x": "images/upscale4x/004.jpg",
+  "tag_indices": [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 3,
+    "name_ko": "과슈",
+    "keyword_en": "gouache painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 3,
+    "name_ko": "스플릿 조명",
+    "keyword_en": "split lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 3,
+    "name_ko": "클로즈업",
+    "keyword_en": "close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 3,
+    "name_ko": "유사색",
+    "keyword_en": "analogous color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 3,
+    "name_ko": "부드러운 블렌딩",
+    "keyword_en": "soft blended shading, airbrush"
+   }
+  },
+  "prompt_en": "Gouache painting, close-up of a woman's face, three-quarter view, filling most of the frame. CRITICAL split lighting: the left half of the face is fully lit, the right half is in deep shadow, a clean vertical divide down the center of the forehead, nose, and chin, like a face split in two, not a diagonal band of shadow. Analogous color palette of deep reds, warm oranges, and muted corals only, no complementary accents. Soft blended shading, airbrush-like transitions within each half of the gouache, matte opaque gouache paint, visible paper tooth. No text, no watermark.",
+  "note_ko": "얼굴을 좌우로 가르는 스플릿 조명, 빨강-주황만으로 이루어진 유사색, 불투명 과슈의 부드러운 블렌딩을 볼 것."
+ },
+ {
+  "id": 5,
+  "num": "005",
+  "batch": 0,
+  "index_in_batch": 5,
+  "subject_ko": "사자 눈 익스트림 클로즈업",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/005.jpg",
+  "upscale4x": "images/upscale4x/005.jpg",
+  "tag_indices": [
+   4,
+   4,
+   4,
+   4,
+   4
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 4,
+    "name_ko": "연필 소묘",
+    "keyword_en": "pencil drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 4,
+    "name_ko": "림 라이트",
+    "keyword_en": "rim light, kicker light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 4,
+    "name_ko": "익스트림 클로즈업",
+    "keyword_en": "extreme close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 4,
+    "name_ko": "단색",
+    "keyword_en": "monochromatic palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 4,
+    "name_ko": "크로스해칭",
+    "keyword_en": "cross-hatching"
+   }
+  },
+  "prompt_en": "Pencil drawing, graphite on paper, extreme close-up of an old lion's eye and the bridge of the muzzle, filling the entire frame. CRITICAL: cross-hatching is the only shading method — visible overlapping hatch and cross-hatch lines build every tone, not smooth photoreal blending. CRITICAL: rim light, kicker light — a bright white rim of light traces the upper eyelid, the eyelashes, and the edge of the fur, separating the head from a distinctly darker background; the far side of the face falls off into shadow. Monochromatic palette, only graphite greys, no color. Observational study. No text, no watermark.",
+  "note_ko": "눈을 가득 채운 익스트림 클로즈업에서, 머리 윤곽을 분리하는 림 라이트와 명암을 쌓는 크로스해칭을 볼 것."
+ },
+ {
+  "id": 6,
+  "num": "006",
+  "batch": 0,
+  "index_in_batch": 6,
+  "subject_ko": "물가의 왜가리 실루엣",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/006.jpg",
+  "upscale4x": "images/upscale4x/006.jpg",
+  "tag_indices": [
+   5,
+   5,
+   5,
+   5,
+   5
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 5,
+    "name_ko": "목탄화",
+    "keyword_en": "charcoal drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 5,
+    "name_ko": "역광 실루엣",
+    "keyword_en": "backlit silhouette, contre-jour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 5,
+    "name_ko": "아이레벨",
+    "keyword_en": "eye-level shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 5,
+    "name_ko": "흑백",
+    "keyword_en": "black and white"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 5,
+    "name_ko": "점묘",
+    "keyword_en": "pointillism, stippling"
+   }
+  },
+  "prompt_en": "Charcoal drawing, eye-level shot of a great blue heron standing in shallow water. CRITICAL: backlit silhouette, contre-jour — the bird is a near-solid black silhouette, almost no internal detail on the body, only a thin bright halo of light around the outline. Black and white, no color. The charcoal is rendered entirely with pointillism and stippling: dense dots and charcoal stipple build the solid silhouette and the shimmering water, no smooth smudging, no pencil-like detail in the bird. Bright sky behind the bird. No text, no watermark.",
+  "note_ko": "속이 거의 보이지 않는 역광 실루엣과, 목탄 점묘로 쌓아 올린 흑백 톤, 눈높이 구도를 볼 것."
+ },
+ {
+  "id": 7,
+  "num": "007",
+  "batch": 0,
+  "index_in_batch": 7,
+  "subject_ko": "색소폰을 부는 연주자",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/007.jpg",
+  "upscale4x": "images/upscale4x/007.jpg",
+  "tag_indices": [
+   6,
+   6,
+   6,
+   6,
+   6
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 6,
+    "name_ko": "잉크 선화",
+    "keyword_en": "ink line art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 6,
+    "name_ko": "삼점 조명",
+    "keyword_en": "three-point lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 6,
+    "name_ko": "로우앵글",
+    "keyword_en": "low angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 6,
+    "name_ko": "선택 강조색",
+    "keyword_en": "muted palette with a single accent color"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 6,
+    "name_ko": "임파스토",
+    "keyword_en": "impasto, visible brushstrokes"
+   }
+  },
+  "prompt_en": "Ink line art of a jazz saxophonist, low angle shot looking up, heroic stance. Three-point lighting clearly designed with a key light, a fill light, and a bright rim back light, modeled through line weight and sparse tone. Muted palette with a single accent color: almost all greys and ink black, but a vivid red necktie and saxophone keys painted in thick impasto, visible brushstrokes and raised oil-like paint, contrasting with the clean ink contours. Graphic clear linework plus tactile paint on the accent only. No text, no watermark.",
+  "note_ko": "아래에서 올려다본 로우앵글, 키·필·림이 드러나는 삼점 조명, 무채색 잉크 선 위에만 두껍게 올린 붉은 악센트(임파스토)를 볼 것."
+ },
+ {
+  "id": 8,
+  "num": "008",
+  "batch": 0,
+  "index_in_batch": 8,
+  "subject_ko": "연못 다리를 건너는 기모노 여성",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/008.jpg",
+  "upscale4x": "images/upscale4x/008.jpg",
+  "tag_indices": [
+   7,
+   7,
+   7,
+   7,
+   7
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 7,
+    "name_ko": "우키요에 목판화",
+    "keyword_en": "ukiyo-e woodblock print"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 7,
+    "name_ko": "하이키",
+    "keyword_en": "high-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 7,
+    "name_ko": "하이앵글",
+    "keyword_en": "high angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 7,
+    "name_ko": "파스텔",
+    "keyword_en": "pastel color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 7,
+    "name_ko": "스푸마토",
+    "keyword_en": "sfumato, smoky soft transitions"
+   }
+  },
+  "prompt_en": "Ukiyo-e woodblock print, Edo-period style: bold black outlines, flat unshaded color planes, visible woodgrain and slight misregistration, decorative textile patterns on the kimono. High angle shot looking down on a woman in a kimono crossing a curved wooden bridge over a pond with koi. High-key lighting: bright, airy, very little heavy shadow, pale paper-like light, no deep chiaroscuro. Pastel color palette of blush pink, mint, lavender, and cream. ONLY the mist, distant trees, and far water dissolve with sfumato, smoky soft transitions; the figure, bridge, and nearby koi stay flat and hard-edged. No text, no calligraphy, no seals, no watermark.",
+  "note_ko": "우키요에의 굵은 윤곽과 평면 색면, 밝은 하이키와 파스텔, 먼 나무와 안개만 스푸마토처럼 번지는 대비를 볼 것."
+ },
+ {
+  "id": 9,
+  "num": "009",
+  "batch": 0,
+  "index_in_batch": 9,
+  "subject_ko": "빗속 횡단보도의 여학생",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/009.jpg",
+  "upscale4x": "images/upscale4x/009.jpg",
+  "tag_indices": [
+   8,
+   8,
+   8,
+   8,
+   8
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 8,
+    "name_ko": "셀 애니메이션",
+    "keyword_en": "anime cel shading, animation still"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 8,
+    "name_ko": "로우키",
+    "keyword_en": "low-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 8,
+    "name_ko": "버드아이",
+    "keyword_en": "bird's-eye view, overhead top-down"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 8,
+    "name_ko": "네온 팔레트",
+    "keyword_en": "neon color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 8,
+    "name_ko": "하드 엣지",
+    "keyword_en": "hard-edged shapes, sharp cut edges"
+   }
+  },
+  "prompt_en": "Anime cel shading, Japanese animation still, clearly an anime frame with visible lineart and flat cel-colored shadows. Bird's-eye view, overhead top-down, but close enough that the girl's face, hair, and school uniform read clearly — we see cel-shaded hair highlights and hard shadow shapes on her coat. She stands alone in the middle of a rain-soaked city crosswalk at night. Low-key lighting: mostly deep black, only neon signs and puddle reflections as light sources. Neon color palette of magenta, electric cyan, and acid green. Hard-edged shapes, sharp cut edges, crisp cel shadows, no soft painterly gradients, no photoreal asphalt. No text, no subtitles, no watermark.",
+  "note_ko": "바로 위에서 내려다본 버드아이, 어두운 로우키 속 마젠타·시안·그린 네온, 셀 채색의 칼같은 그림자 경계를 볼 것."
+ },
+ {
+  "id": 10,
+  "num": "010",
+  "batch": 0,
+  "index_in_batch": 10,
+  "subject_ko": "절벽 위의 탐험가",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/010.jpg",
+  "upscale4x": "images/upscale4x/010.jpg",
+  "tag_indices": [
+   9,
+   9,
+   9,
+   9,
+   9
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 9,
+    "name_ko": "미국 코믹북",
+    "keyword_en": "comic book style, graphic novel"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 9,
+    "name_ko": "키아로스쿠로",
+    "keyword_en": "chiaroscuro"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 9,
+    "name_ko": "웜즈아이",
+    "keyword_en": "worm's-eye view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 9,
+    "name_ko": "어스톤",
+    "keyword_en": "earth tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 9,
+    "name_ko": "느슨한 스케치",
+    "keyword_en": "loose sketchy linework"
+   }
+  },
+  "prompt_en": "Comic book style, graphic novel illustration, worm's-eye view looking straight up at a rugged explorer standing on a cliff edge, the sky huge above him, boots and legs looming. Chiaroscuro: violent contrast, face and folds carved by light and plunging into black. Earth tones: ochre, rust, olive, and umber, no bright primaries. Loose sketchy linework, unfinished energy, visible construction lines, not a tight inked finish. No speech balloons, no captions, no text, no watermark.",
+  "note_ko": "발밑에서 올려다본 웜즈아이, 강렬한 키아로스쿠로, 흙빛 어스톤, 덜 닫힌 느슨한 스케치 선을 볼 것."
+ },
+ {
+  "id": 11,
+  "num": "011",
+  "batch": 0,
+  "index_in_batch": 11,
+  "subject_ko": "비단 위의 보석 스카라베",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/011.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   10,
+   10,
+   10,
+   10,
+   10
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 10,
+    "name_ko": "3D CGI",
+    "keyword_en": "3D render, octane render"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 10,
+    "name_ko": "소프트 라이트",
+    "keyword_en": "soft diffused light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 10,
+    "name_ko": "더치앵글",
+    "keyword_en": "Dutch angle, tilted angle"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 10,
+    "name_ko": "주얼톤",
+    "keyword_en": "jewel tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 10,
+    "name_ko": "초정밀 묘사",
+    "keyword_en": "ultra detailed, intricate detail"
+   }
+  },
+  "prompt_en": "Octane 3D render of an ornate jeweled scarab beetle on purple and teal silk inside a gilt glass display case. Soft diffused studio light, no hard shadows. Jewel tones: emerald, sapphire, ruby, amethyst. Ultra detailed filigree, gem refraction, silk threads. Photoreal CGI. The camera is Dutch-angled: the whole image is tilted about 26 degrees, so the base and walls of the display case run on a clear diagonal, nothing level with the frame edges. No text, no watermark.",
+  "note_ko": "진열함 가장자리가 기울어진 더치앵글, 에메랄드·사파이어·루비의 주얼톤, 부드러운 조명 아래 초정밀 CGI 반사를 볼 것. (생성본이 수평이라 26도 롤을 적용해 더치앵글이 읽히게 함.)"
+ },
+ {
+  "id": 12,
+  "num": "012",
+  "batch": 0,
+  "index_in_batch": 12,
+  "subject_ko": "들판의 점토 여우와 토끼",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/012.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   11,
+   11,
+   11,
+   11,
+   11
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 11,
+    "name_ko": "클레이메이션",
+    "keyword_en": "claymation, stop-motion"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 11,
+    "name_ko": "하드 라이트",
+    "keyword_en": "hard light, harsh sunlight"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 11,
+    "name_ko": "오버 더 숄더",
+    "keyword_en": "over-the-shoulder shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 11,
+    "name_ko": "저채도",
+    "keyword_en": "muted desaturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 11,
+    "name_ko": "생략과 단순화",
+    "keyword_en": "simplified stylized forms, reduced detail"
+   }
+  },
+  "prompt_en": "Claymation, stop-motion still, over-the-shoulder shot from behind a small handmade clay fox looking toward a clay rabbit in a dusty field. Hard light, harsh sunlight: sharp dark shadows of ears and figures on the ground, clear sun direction. Muted desaturated colors, dusty faded clay pigments, little saturation. Simplified stylized forms, reduced detail, chunky charming clay bodies with visible fingerprints but not hyper-detailed. No text, no watermark.",
+  "note_ko": "여우 어깨 너머로 본 오버 더 숄더, 딱딱한 햇빛의 또렷한 그림자, 저채도 점토의 단순한 형태를 볼 것."
+ },
+ {
+  "id": 13,
+  "num": "013",
+  "batch": 0,
+  "index_in_batch": 13,
+  "subject_ko": "양귀비 밭의 여성 옆모습",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/013.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   12,
+   12,
+   12,
+   12,
+   12
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 12,
+    "name_ko": "인상주의",
+    "keyword_en": "Impressionism, impressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 12,
+    "name_ko": "골든아워",
+    "keyword_en": "golden hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 12,
+    "name_ko": "측면 프로필",
+    "keyword_en": "profile view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 12,
+    "name_ko": "고채도",
+    "keyword_en": "vivid saturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 12,
+    "name_ko": "매트 질감",
+    "keyword_en": "matte surface, non-reflective"
+   }
+  },
+  "prompt_en": "Impressionism, impressionist painting, profile view of a woman in a straw hat facing left, standing in a poppy field. Golden hour sunlight, low warm sun kissing the cheek and hat brim, long warm shadows. Vivid saturated colors: blazing oranges, fresh greens, luminous yellows. Matte surface, non-reflective: dry chalky-matte paint, no varnish shine and no specular highlights, short broken brushstrokes, soft outlines. No text, no watermark.",
+  "note_ko": "옆모습 프로필과 골든아워의 낮은 태양, 고채도 인상파 붓터치, 광택 없는 매트한 화면을 볼 것."
+ },
+ {
+  "id": 14,
+  "num": "014",
+  "batch": 0,
+  "index_in_batch": 14,
+  "subject_ko": "궁전 홀의 기병 장교",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/014.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   13,
+   13,
+   13,
+   13,
+   13
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 13,
+    "name_ko": "바로크 회화",
+    "keyword_en": "Baroque painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 13,
+    "name_ko": "블루아워",
+    "keyword_en": "blue hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 13,
+    "name_ko": "광각 24mm",
+    "keyword_en": "24mm wide-angle lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 13,
+    "name_ko": "틸 앤 오렌지",
+    "keyword_en": "teal and orange cinematic grade"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 13,
+    "name_ko": "글로시 반사",
+    "keyword_en": "glossy reflective surface"
+   }
+  },
+  "prompt_en": "Baroque painting of a cavalry officer in a palatial hall, 24mm wide-angle lens, exaggerated near-far perspective, a gloved hand large in the foreground, the ornate hall receding behind. Blue hour light through tall windows, cool twilight mixed with warm lamps. Teal and orange cinematic color grade. Glossy reflective surface: polished armor, silk, and marble with clear specular highlights and reflections. Dramatic movement, rich drapery, theatrical Baroque grandeur. No text, no watermark.",
+  "note_ko": "손이 크게 다가오는 24mm 광각, 창밖의 블루아워와 따뜻한 틸-오렌지, 갑옷·대리석의 글로시 반사를 볼 것."
+ },
+ {
+  "id": 15,
+  "num": "015",
+  "batch": 0,
+  "index_in_batch": 15,
+  "subject_ko": "식물 문양의 아르누보 초상",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/015.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   14,
+   14,
+   14,
+   14,
+   14
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 14,
+    "name_ko": "아르누보",
+    "keyword_en": "Art Nouveau"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 14,
+    "name_ko": "탑 라이트",
+    "keyword_en": "overhead lighting, top light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 14,
+    "name_ko": "85mm 인물 렌즈",
+    "keyword_en": "85mm portrait lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 14,
+    "name_ko": "원색",
+    "keyword_en": "primary colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 14,
+    "name_ko": "필름 그레인",
+    "keyword_en": "film grain"
+   }
+  },
+  "prompt_en": "Art Nouveau portrait, 85mm portrait lens, head and shoulders of a woman with flowing sinuous hair and swirling botanical ornaments around her. Overhead lighting, top light: light falls from above, highlighting the hair parting and brow, with gentle shadows in the eye sockets. Primary colors: clear red, yellow, and blue in the dress, flowers, and background design, elegant not childish. Film grain over the whole image, as if a poster photographed on film. Curving lines, decorative plant motifs. No text, no letters, no watermark.",
+  "note_ko": "85mm 초상 구도, 가르마를 비추는 탑 라이트, 빨강·노랑·파랑 원색의 아르누보 곡선과 필름 그레인을 볼 것."
+ },
+ {
+  "id": 16,
+  "num": "016",
+  "batch": 0,
+  "index_in_batch": 16,
+  "subject_ko": "왜곡된 얼굴 매크로",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/016.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   15,
+   15,
+   15,
+   15,
+   15
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 15,
+    "name_ko": "표현주의",
+    "keyword_en": "Expressionism, expressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 15,
+    "name_ko": "언더 라이팅",
+    "keyword_en": "underlighting, uplighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 15,
+    "name_ko": "매크로",
+    "keyword_en": "macro lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 15,
+    "name_ko": "삼색 조화",
+    "keyword_en": "triadic color scheme"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 15,
+    "name_ko": "하프톤",
+    "keyword_en": "halftone dots"
+   }
+  },
+  "prompt_en": "Expressionism, expressionist painting, macro lens, extremely tight on a distorted human face, just the mouth, nose, and one eye filling the frame, emotionally raw and anguished. Underlighting, uplighting from below, carving the face with unnatural upward shadows, theatrical and uneasy. Triadic color scheme of red, yellow, and blue, unmixed and clashing. The paint surface is broken into halftone dots, visible printing rosettes and stippled halftone texture. No text, no watermark.",
+  "note_ko": "얼굴을 가득 채운 매크로, 아래에서 올라오는 언더 라이팅, 적·황·청 삼색과 하프톤 망점을 볼 것."
+ },
+ {
+  "id": 17,
+  "num": "017",
+  "batch": 0,
+  "index_in_batch": 17,
+  "subject_ko": "기타를 연주하는 입체주의 인물",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/017.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   16,
+   16,
+   16,
+   16,
+   16
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 16,
+    "name_ko": "입체주의",
+    "keyword_en": "Cubism, cubist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 16,
+    "name_ko": "측면광",
+    "keyword_en": "side lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 16,
+    "name_ko": "얕은 심도",
+    "keyword_en": "shallow depth of field, bokeh"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 16,
+    "name_ko": "골드 브론즈",
+    "keyword_en": "gold and bronze palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 16,
+    "name_ko": "카툰 과장 비율",
+    "keyword_en": "exaggerated cartoon proportions"
+   }
+  },
+  "prompt_en": "Cubism, cubist painting of a seated guitarist, exaggerated cartoon proportions: huge hands, oversized head, tiny feet. Strong side lighting from the left, each faceted geometric plane clearly lit or shaded to show volume. Gold and bronze color palette, metallic ochres and dark umbers. Shallow depth of field, bokeh: the figure's front planes are sharp, background cubist shapes melt into soft circular bokeh. No text, no watermark.",
+  "note_ko": "측면광이 입체주의 면을 나누고, 골드-브론즈 색, 큰 손과 머리의 카툰 과장, 배경의 얕은 심도 보케를 볼 것."
+ },
+ {
+  "id": 18,
+  "num": "018",
+  "batch": 0,
+  "index_in_batch": 18,
+  "subject_ko": "손 앞에 배가 떠 있는 여인",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/018.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   17,
+   17,
+   17,
+   17,
+   17
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 17,
+    "name_ko": "초현실주의",
+    "keyword_en": "Surrealism, surrealist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 17,
+    "name_ko": "볼류메트릭 라이트",
+    "keyword_en": "volumetric lighting, god rays"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 17,
+    "name_ko": "삼분할",
+    "keyword_en": "rule of thirds"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 17,
+    "name_ko": "핑크 라벤더",
+    "keyword_en": "pink and lavender dreamy palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 17,
+    "name_ko": "사실적 비율",
+    "keyword_en": "realistic anatomy and proportions"
+   }
+  },
+  "prompt_en": "Surrealism, surrealist painting, a woman with realistic anatomy and proportions standing in a shallow lagoon, a full-rigged sailing ship resting on the calm water that fills her upturned palms. Rule of thirds: she stands on the right third, a vast sky occupies the left. Volumetric lighting, god rays pouring through breaks in pink clouds. Pink and lavender dreamy color palette. Painterly but anatomically realistic figure, Magritte-like clarity. No text, no watermark.",
+  "note_ko": "삼분할로 오른쪽에 놓인 인물, 구름을 뚫는 볼류메트릭 광선, 핑크-라벤더, 사실적 비율의 초현실 장면을 볼 것."
+ },
+ {
+  "id": 19,
+  "num": "019",
+  "batch": 0,
+  "index_in_batch": 19,
+  "subject_ko": "네온 사인 앞의 팝아트 초상",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/019.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   18,
+   18,
+   18,
+   19,
+   18
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 18,
+    "name_ko": "팝아트",
+    "keyword_en": "Pop Art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 18,
+    "name_ko": "네온 조명",
+    "keyword_en": "neon lighting, colored gel lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 18,
+    "name_ko": "중앙 대칭",
+    "keyword_en": "centered symmetrical composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 19,
+    "name_ko": "바랜 필름",
+    "keyword_en": "faded film look, faded vintage colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 18,
+    "name_ko": "애니메 얼굴 비율",
+    "keyword_en": "anime large-eye facial proportions"
+   }
+  },
+  "prompt_en": "Pop Art portrait, centered symmetrical composition, a young woman's face dead-center, mirrored background of repeating neon signs and Ben-Day dots. Neon lighting, colored gel lighting: magenta and cyan neon tubes lighting her face from both sides. Anime large-eye facial proportions: oversized glossy anime eyes, small nose and mouth, on an otherwise pop-art graphic face. Color grade is a faded film look, faded vintage colors: the neons are still readable as neon but slightly washed, like a 1970s print left in the sun. No typography, no words, no logos, no watermark.",
+  "note_ko": "세피아는 네온과 충돌해 색감을 바랜 필름으로 바꿈. 중앙 대칭, 마젠타·시안 네온 조명, 애니메처럼 큰 눈을 볼 것."
+ },
+ {
+  "id": 20,
+  "num": "020",
+  "batch": 0,
+  "index_in_batch": 20,
+  "subject_ko": "여백 속의 풍화된 등잔",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/020.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   19,
+   19,
+   19,
+   19,
+   19
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 19,
+    "name_ko": "미니멀 벡터",
+    "keyword_en": "minimalist vector illustration, flat design"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 19,
+    "name_ko": "촛불·실용광",
+    "keyword_en": "candlelight, practical lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 19,
+    "name_ko": "여백 고립",
+    "keyword_en": "negative space composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 19,
+    "name_ko": "바랜 필름",
+    "keyword_en": "faded film look, faded vintage colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 19,
+    "name_ko": "거친 웨더링",
+    "keyword_en": "rough weathered texture"
+   }
+  },
+  "prompt_en": "Minimalist vector illustration, flat design, limited flat color shapes, no photorealism, no realistic glass refraction, no 3D rendering. A single weathered kerosene lantern placed in the lower left of the frame, negative space composition: most of the image is empty flat faded wall. Candlelight, practical lighting: the lantern is the only light source, a simple warm circular glow and a flat graphic shadow. Faded film look, faded vintage colors: dusty rose, dull mustard, pale olive. Rough weathered texture: rust patches, scratches, and peeling paint suggested with simple distressed vector marks and rough edges, not photoreal rust. Clean geometric lantern silhouette. No text, no watermark.",
+  "note_ko": "화면 대부분을 비운 여백, 등잔만이 내는 촛불, 바랜 빈티지 색, 플랫 벡터 위에 얹힌 거친 웨더링을 볼 것."
+ },
+ {
+  "id": 21,
+  "num": "021",
+  "batch": 1,
+  "index_in_batch": 1,
+  "subject_ko": "타일 바닥 위 카툰 비율의 비닐 피규어",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/021.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   0,
+   4,
+   8,
+   12,
+   16
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 0,
+    "name_ko": "실사 사진",
+    "keyword_en": "photorealistic photography"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 4,
+    "name_ko": "림 라이트",
+    "keyword_en": "rim light, kicker light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 8,
+    "name_ko": "버드아이",
+    "keyword_en": "bird's-eye view, overhead top-down"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 12,
+    "name_ko": "고채도",
+    "keyword_en": "vivid saturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 16,
+    "name_ko": "카툰 과장 비율",
+    "keyword_en": "exaggerated cartoon proportions"
+   }
+  },
+  "prompt_en": "Photorealistic photography of a designer vinyl art toy, a collectible stylized figure with exaggerated cartoon proportions: oversized round head, tiny body, short arms and legs, standing on a vivid tiled floor. Shot from a strict bird's-eye view, overhead top-down. Strong rim light and kicker light: a bright glowing outline around the head and jacket, light wrapping from behind and the sides, a halo edge separate from the floor. Vivid saturated colors: crimson jacket, lemon-yellow sneakers, electric teal and cobalt and scarlet tiles. Real camera, real plastic and fabric texture. Clearly a toy or art figure, not a real child.",
+  "note_ko": "실사 사진인데 머리와 몸이 카툰 피규어처럼 과장되고, 버드아이로 본 윤곽을 림 라이트가 후광처럼 떼어 놓으며 타일 색이 매우 고채도다."
+ },
+ {
+  "id": 22,
+  "num": "022",
+  "batch": 1,
+  "index_in_batch": 2,
+  "subject_ko": "하늘 아래 실루엣의 기마상",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/022.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   1,
+   5,
+   9,
+   13,
+   17
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 1,
+    "name_ko": "유화",
+    "keyword_en": "oil painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 5,
+    "name_ko": "역광 실루엣",
+    "keyword_en": "backlit silhouette, contre-jour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 9,
+    "name_ko": "웜즈아이",
+    "keyword_en": "worm's-eye view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 13,
+    "name_ko": "틸 앤 오렌지",
+    "keyword_en": "teal and orange cinematic grade"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 17,
+    "name_ko": "사실적 비율",
+    "keyword_en": "realistic anatomy and proportions"
+   }
+  },
+  "prompt_en": "Oil painting of a horse and rider seen from a dramatic worm's-eye view, looking straight up from the ground. The figures are a backlit silhouette, contre-jour, dark shapes against a blazing sky, only a thin edge of light describing realistic anatomy and proportions of horse and rider. Teal and orange cinematic color grade: the sky splits into deep teal upper air and molten orange glow near the horizon. Visible oil-paint texture, rich strokes in the clouds, realistic-proportioned equestrian scene.",
+  "note_ko": "아래에서 올려다본 기마 실루엣이 역광으로 검게 남고, 유화 질감 위에 틸과 오렌지 하늘이 갈리며 인체·말 비율은 사실적이다."
+ },
+ {
+  "id": 23,
+  "num": "023",
+  "batch": 1,
+  "index_in_batch": 3,
+  "subject_ko": "기울어진 구도의 수채 애니 초상",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/023.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   2,
+   6,
+   10,
+   14,
+   18
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 2,
+    "name_ko": "수채화",
+    "keyword_en": "watercolor"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 6,
+    "name_ko": "삼점 조명",
+    "keyword_en": "three-point lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 10,
+    "name_ko": "더치앵글",
+    "keyword_en": "Dutch angle, tilted angle"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 14,
+    "name_ko": "원색",
+    "keyword_en": "primary colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 18,
+    "name_ko": "애니메 얼굴 비율",
+    "keyword_en": "anime large-eye facial proportions"
+   }
+  },
+  "prompt_en": "Watercolor painting on white paper of a young woman with anime large-eye facial proportions. Dutch angle, tilted camera: her body runs diagonally across the page, her shoulders form a steep diagonal, color blotches and the implied horizon are tilted, no side of her torso is parallel to the bottom edge. Three-point lighting clearly painted: warm yellow key on one cheek, soft blue fill on the other, and a bright rim along the hair and shoulder. Primary colors only — red, yellow, and blue watercolor washes, splatters, and blooms. Visible paper texture. SFW portrait.",
+  "note_ko": "수채 번짐 안에서 키·필·림의 삼점 조명이 얼굴을 나누고, 몸과 어깨가 대각선으로 기울며 원색과 큰 눈 비율이 한눈에 보인다."
+ },
+ {
+  "id": 24,
+  "num": "024",
+  "batch": 1,
+  "index_in_batch": 4,
+  "subject_ko": "어깨 너머로 본 낡은 배",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/024.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   3,
+   7,
+   11,
+   15,
+   19
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 3,
+    "name_ko": "과슈",
+    "keyword_en": "gouache painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 7,
+    "name_ko": "하이키",
+    "keyword_en": "high-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 11,
+    "name_ko": "오버 더 숄더",
+    "keyword_en": "over-the-shoulder shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 15,
+    "name_ko": "삼색 조화",
+    "keyword_en": "triadic color scheme"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 19,
+    "name_ko": "거친 웨더링",
+    "keyword_en": "rough weathered texture"
+   }
+  },
+  "prompt_en": "Gouache painting, over-the-shoulder shot: the back of a traveler's head and shoulder in the foreground, looking toward a weathered fishing boat on a bright shore. High-key lighting, airy and almost shadowless, a bright washed-out sky. Triadic color scheme using clearly separated red, blue, and yellow in balanced patches on boat, clothes, and water. The boat and peeling paint show rough weathered texture, cracked wood, rust, salt-worn surfaces. Opaque matte gouache strokes.",
+  "note_ko": "하이키의 밝은 과슈에서 어깨 너머 구도가 시선을 밀어주고, 빨강·파랑·노랑 삼색 조화와 거친 웨더링이 배의 질감을 설명한다."
+ },
+ {
+  "id": 25,
+  "num": "025",
+  "batch": 1,
+  "index_in_batch": 5,
+  "subject_ko": "금빛 측면 프로필의 장인",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/025.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   4,
+   8,
+   12,
+   16,
+   0
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 4,
+    "name_ko": "연필 소묘",
+    "keyword_en": "pencil drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 8,
+    "name_ko": "로우키",
+    "keyword_en": "low-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 12,
+    "name_ko": "측면 프로필",
+    "keyword_en": "profile view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 16,
+    "name_ko": "골드 브론즈",
+    "keyword_en": "gold and bronze palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 0,
+    "name_ko": "굵은 아웃라인",
+    "keyword_en": "bold outlines, heavy contour lines"
+   }
+  },
+  "prompt_en": "Pencil drawing in a gold and bronze palette of an elderly craftsman's head in strict profile view, facing left, like a classical coin. Low-key lighting, a dark field, only a narrow bronze light carving the forehead, nose and beard. Bold outlines and heavy contour lines: a thick, dark, deliberate outline traces the entire profile of forehead, nose, lips, chin, ear and collar, heavier than the interior hatching. Colored pencil and graphite, antique gold and dark bronze tones, no cool colors.",
+  "note_ko": "로우키 연필 소묘인데도 골드·브론즈 톤이 피부를 물들이고, 굵은 아웃라인이 측면 실루엣을 고정한다."
+ },
+ {
+  "id": 26,
+  "num": "026",
+  "batch": 1,
+  "index_in_batch": 6,
+  "subject_ko": "광각으로 본 라벤더빛 성당의 무용수",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/026.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   5,
+   9,
+   13,
+   17,
+   1
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 5,
+    "name_ko": "목탄화",
+    "keyword_en": "charcoal drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 9,
+    "name_ko": "키아로스쿠로",
+    "keyword_en": "chiaroscuro"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 13,
+    "name_ko": "광각 24mm",
+    "keyword_en": "24mm wide-angle lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 17,
+    "name_ko": "핑크 라벤더",
+    "keyword_en": "pink and lavender dreamy palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 1,
+    "name_ko": "무윤곽 채색",
+    "keyword_en": "painterly, no lineart, soft edges"
+   }
+  },
+  "prompt_en": "A true charcoal drawing on tinted paper, with visible charcoal grain, vine-charcoal sticks, smudged powder, kneaded-eraser lights, and paper tooth. 24mm wide-angle lens view of a vast church nave, columns receding and leaning, floor rushing toward the viewer, a small dancer in the distance. Chiaroscuro: inky charcoal blacks against one pale shaft of light. Pink and lavender dreamy palette with pink and lilac pastel or tinted charcoal on rose-lavender paper. Painterly, no lineart, soft edges, forms smudged without hard contours.",
+  "note_ko": "목탄 입자와 번짐이 광각 성당 공간을 만들고, 선 없는 키아로스쿠로 명암 위에 핑크·라벤더가 스민다."
+ },
+ {
+  "id": 27,
+  "num": "027",
+  "batch": 1,
+  "index_in_batch": 7,
+  "subject_ko": "세피아 잉크 셀 채색 초상",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/027.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   6,
+   10,
+   14,
+   18,
+   2
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 6,
+    "name_ko": "잉크 선화",
+    "keyword_en": "ink line art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 10,
+    "name_ko": "소프트 라이트",
+    "keyword_en": "soft diffused light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 14,
+    "name_ko": "85mm 인물 렌즈",
+    "keyword_en": "85mm portrait lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 18,
+    "name_ko": "세피아",
+    "keyword_en": "sepia tone"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 2,
+    "name_ko": "셀 채색",
+    "keyword_en": "cel shading, hard shadow shapes"
+   }
+  },
+  "prompt_en": "Ink line art portrait of a calm middle-aged woman, head and shoulders, composed like an 85mm portrait lens with gentle facial compression and a simple soft background. Soft diffused light, wraparound and gentle, no harsh sun. Entirely sepia tone, brown-black ink and warm sepia paper. Shading is cel shading with hard shadow shapes: large flat graphic planes of a single darker sepia, with sharp cut edges under the nose, on the neck, and in the hair, like an animation cel, not hatching. Crisp ink contour lines around face, hair and collar, then flat cel-shaded fills only.",
+  "note_ko": "85mm처럼 정리된 인물에서 잉크 윤곽과 세피아 셀 채색의 딱딱한 그림자, 부드러운 확산광이 함께 보인다."
+ },
+ {
+  "id": 28,
+  "num": "028",
+  "batch": 1,
+  "index_in_batch": 8,
+  "subject_ko": "매크로로 본 매미와 꽃",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/028.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   7,
+   11,
+   15,
+   19,
+   3
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 7,
+    "name_ko": "우키요에 목판화",
+    "keyword_en": "ukiyo-e woodblock print"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 11,
+    "name_ko": "하드 라이트",
+    "keyword_en": "hard light, harsh sunlight"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 15,
+    "name_ko": "매크로",
+    "keyword_en": "macro lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 19,
+    "name_ko": "바랜 필름",
+    "keyword_en": "faded film look, faded vintage colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 3,
+    "name_ko": "부드러운 블렌딩",
+    "keyword_en": "soft blended shading, airbrush"
+   }
+  },
+  "prompt_en": "Ukiyo-e woodblock print aesthetic, extreme macro lens close-up of a cicada clinging to a peony petal, filling the frame with wing veins and petal texture. Hard light, harsh sunlight, sharp graphic shadows cut across the insect and flower. Faded film look, faded vintage colors: washed reds, dull olive, pale ochre, slightly bleached blues, like an old print left in the sun. Soft blended shading and airbrush-like transitions in the petal gradients, while keeping woodblock paper grain, flattened space, and Japanese print line conventions.",
+  "note_ko": "우키요에 목판 질감의 매크로에서 강한 햇살 띠 그림자가 지고, 바랜 필름 같은 색 위에 부드러운 블렌딩이 꽃잎을 감싼다."
+ },
+ {
+  "id": 29,
+  "num": "029",
+  "batch": 1,
+  "index_in_batch": 9,
+  "subject_ko": "골든아워 해바라기 밭의 애니 인물",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/029.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   8,
+   12,
+   16,
+   0,
+   4
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 8,
+    "name_ko": "셀 애니메이션",
+    "keyword_en": "anime cel shading, animation still"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 12,
+    "name_ko": "골든아워",
+    "keyword_en": "golden hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 16,
+    "name_ko": "얕은 심도",
+    "keyword_en": "shallow depth of field, bokeh"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 0,
+    "name_ko": "웜톤",
+    "keyword_en": "warm color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 4,
+    "name_ko": "크로스해칭",
+    "keyword_en": "cross-hatching"
+   }
+  },
+  "prompt_en": "Anime cel shading, animation still of a young woman standing in a sunflower field at golden hour, warm low sun. Shallow depth of field with creamy photographic bokeh: the nearest blooms and the far field melt into circles of light, while she stays sharper. Warm color palette: amber, honey, peach, and soft gold, no cold blues. Instead of only flat cel shadows, the shaded areas of her hair, dress, and the sunflower leaves are filled with visible cross-hatching, so both anime cel style and cross-hatching are clearly present.",
+  "note_ko": "셀 애니 스틸인데 옷과 머리카락 그림자가 크로스해칭으로 채워지고, 골든아워 웜톤과 얕은 심도의 보케가 배경을 녹인다."
+ },
+ {
+  "id": 30,
+  "num": "030",
+  "batch": 1,
+  "index_in_batch": 10,
+  "subject_ko": "블루아워 옥상의 탐정",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/030.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   9,
+   13,
+   17,
+   1,
+   5
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 9,
+    "name_ko": "미국 코믹북",
+    "keyword_en": "comic book style, graphic novel"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 13,
+    "name_ko": "블루아워",
+    "keyword_en": "blue hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 17,
+    "name_ko": "삼분할",
+    "keyword_en": "rule of thirds"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 1,
+    "name_ko": "쿨톤",
+    "keyword_en": "cool color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 5,
+    "name_ko": "점묘",
+    "keyword_en": "pointillism, stippling"
+   }
+  },
+  "prompt_en": "American comic book style, graphic novel panel of a trench-coated detective standing on a city rooftop at blue hour, deep twilight just after sunset. Cool color palette: indigo, steel blue, slate, pale cyan moonlight, no warm oranges. Rule of thirds: the detective is clearly placed on a left or right third, the skyline and moon occupying the remaining space, not centered. Shading is pointillism and stippling rather than standard comic hatching, dense dots building the shadows and the grain of the night air, while bold comic inks remain.",
+  "note_ko": "코믹북 화면에서 탐정이 삼분할 왼쪽 지점에 놓이고, 블루아워 쿨톤과 점묘·스티플 명암이 밤공기를 만든다."
+ },
+ {
+  "id": 31,
+  "num": "031",
+  "batch": 1,
+  "index_in_batch": 11,
+  "subject_ko": "대칭 구도의 3D 신전 홀",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/031.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   10,
+   14,
+   18,
+   2,
+   6
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 10,
+    "name_ko": "3D CGI",
+    "keyword_en": "3D render, octane render"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 14,
+    "name_ko": "탑 라이트",
+    "keyword_en": "overhead lighting, top light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 18,
+    "name_ko": "중앙 대칭",
+    "keyword_en": "centered symmetrical composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 2,
+    "name_ko": "보색 대비",
+    "keyword_en": "complementary colors, orange and teal"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 6,
+    "name_ko": "임파스토",
+    "keyword_en": "impasto, visible brushstrokes"
+   }
+  },
+  "prompt_en": "3D render, octane render of a perfectly centered symmetrical temple hall, a lone polished statue on the central axis, camera dead-center so left and right mirror each other. Overhead lighting, top light dropping a circular pool of light from a skylight onto the statue and floor. Complementary colors, orange and teal: teal stone and shadows, orange bronze metal and incandescent highlights. The 3D surfaces are covered in thick impasto, visible brushstrokes as geometric displacement and painterly roughness, so it reads as both a crisp octane CGI render and an impasto painting.",
+  "note_ko": "옥탄 3D의 중앙 대칭 홀에 탑 라이트가 떨어지고, 틸·오렌지 보색이 갈리며 표면은 임파스토처럼 두꺼운 붓터치로 뭉개진다."
+ },
+ {
+  "id": 32,
+  "num": "032",
+  "batch": 1,
+  "index_in_batch": 12,
+  "subject_ko": "여백 속 아래서 비춘 클레이 여우",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/032.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   11,
+   15,
+   19,
+   3,
+   7
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 11,
+    "name_ko": "클레이메이션",
+    "keyword_en": "claymation, stop-motion"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 15,
+    "name_ko": "언더 라이팅",
+    "keyword_en": "underlighting, uplighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 19,
+    "name_ko": "여백 고립",
+    "keyword_en": "negative space composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 3,
+    "name_ko": "유사색",
+    "keyword_en": "analogous color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 7,
+    "name_ko": "스푸마토",
+    "keyword_en": "sfumato, smoky soft transitions"
+   }
+  },
+  "prompt_en": "Claymation, stop-motion clay fox sitting alone in a vast empty field of negative space, tiny in the frame, lots of quiet sky and ground around it, isolated. Underlighting, uplighting from a hidden glow beneath the fox, lighting the belly, muzzle and the underside of ears, casting soft upward shadows. Analogous color palette of neighboring hues: rust, terracotta, warm ochre, and muted apricot, no opposing complementary accents. Edges of the fox and the ground haze use sfumato, smoky soft transitions, forms dissolving into dusty atmosphere. Handmade clay fingerprints still visible.",
+  "note_ko": "거대한 여백에 클레이 여우 하나가 고립되고, 아래에서 올라오는 빛과 스푸마토처럼 연기로 번지는 가장자리가 유사색으로 녹아든다."
+ },
+ {
+  "id": 33,
+  "num": "033",
+  "batch": 1,
+  "index_in_batch": 13,
+  "subject_ko": "옆빛을 받은 단색 해안 절벽",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/033.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   12,
+   16,
+   0,
+   4,
+   8
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 12,
+    "name_ko": "인상주의",
+    "keyword_en": "Impressionism, impressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 16,
+    "name_ko": "측면광",
+    "keyword_en": "side lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 0,
+    "name_ko": "익스트림 와이드",
+    "keyword_en": "extreme wide shot, extreme long shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 4,
+    "name_ko": "단색",
+    "keyword_en": "monochromatic palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 8,
+    "name_ko": "하드 엣지",
+    "keyword_en": "hard-edged shapes, sharp cut edges"
+   }
+  },
+  "prompt_en": "Impressionism, impressionist painting of an extreme wide shot, extreme long shot of a huge coastal cliff and tiny walkers far below, a vast horizontal landscape. Strong side lighting from the left, raking across the cliffs so one face is lit and the other is in shadow. Monochromatic palette, only variations of a single blue-gray or sea-green hue, no second color family. Despite impressionist broken color and visible dabs, the cliffs and headlands are designed as hard-edged shapes with sharp cut silhouettes, almost stencil-clear outlines against the water.",
+  "note_ko": "인상주의 터치의 익스트림 와이드 풍경이 단색으로 통일되고, 측면광이 절벽을 가르며 바위 실루엣은 이례적으로 하드 엣지다."
+ },
+ {
+  "id": 34,
+  "num": "034",
+  "batch": 1,
+  "index_in_batch": 14,
+  "subject_ko": "빛줄기 아래 전신의 바로크 연주자",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/034.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   13,
+   17,
+   1,
+   5,
+   9
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 13,
+    "name_ko": "바로크 회화",
+    "keyword_en": "Baroque painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 17,
+    "name_ko": "볼류메트릭 라이트",
+    "keyword_en": "volumetric lighting, god rays"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 1,
+    "name_ko": "풀샷",
+    "keyword_en": "full shot, full body shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 5,
+    "name_ko": "흑백",
+    "keyword_en": "black and white"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 9,
+    "name_ko": "느슨한 스케치",
+    "keyword_en": "loose sketchy linework"
+   }
+  },
+  "prompt_en": "Baroque painting study of a full shot, full body shot of a musician in billowing period clothing, standing in a dark hall, the entire figure from head to feet visible. Volumetric lighting, god rays, thick beams of light pouring from a high window through dust, wrapping the figure. Strict black and white, no color, rich Baroque contrast. The execution is loose sketchy linework, an unfinished Baroque oil study: searching contour lines, open hatching, abbreviated hands and folds, not a polished finish.",
+  "note_ko": "바로크 전신 포즈와 볼류메트릭 빛줄기가 흑백으로 드라마틱하게 잡히고, 마무리는 느슨한 스케치 선으로 남아 있다."
+ },
+ {
+  "id": 35,
+  "num": "035",
+  "batch": 1,
+  "index_in_batch": 15,
+  "subject_ko": "네온이 스민 아르누보 여인",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/035.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   14,
+   18,
+   2,
+   6,
+   10
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 14,
+    "name_ko": "아르누보",
+    "keyword_en": "Art Nouveau"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 18,
+    "name_ko": "네온 조명",
+    "keyword_en": "neon lighting, colored gel lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 2,
+    "name_ko": "미디엄 샷",
+    "keyword_en": "medium shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 6,
+    "name_ko": "선택 강조색",
+    "keyword_en": "muted palette with a single accent color"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 10,
+    "name_ko": "초정밀 묘사",
+    "keyword_en": "ultra detailed, intricate detail"
+   }
+  },
+  "prompt_en": "Art Nouveau medium shot of a woman with flowing whiplash hair, botanical ornaments, and intricate clothing, cropped mid-torso. Neon lighting and colored gel lighting wash her from one side, a single vivid neon magenta or cyan glow. The rest of the palette is a muted palette with a single accent color: olive, taupe, dusty gray-green everywhere, and only that neon hue as the accent in a glowing blossom or a neon tube curved into a lily. Ultra detailed, intricate detail in jewelry, fabric embroidery, hair tendrils, and stained-glass botanicals.",
+  "note_ko": "아르누보의 초정밀 장식은 저채도로 가라앉고, 미디엄 샷 안에서 네온 조명 하나의 강조색만 선명하게 살아난다."
+ },
+ {
+  "id": 36,
+  "num": "036",
+  "batch": 1,
+  "index_in_batch": 16,
+  "subject_ko": "촛불에 비친 파스텔 표현주의 얼굴",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/036.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   15,
+   19,
+   3,
+   7,
+   11
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 15,
+    "name_ko": "표현주의",
+    "keyword_en": "Expressionism, expressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 19,
+    "name_ko": "촛불·실용광",
+    "keyword_en": "candlelight, practical lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 3,
+    "name_ko": "클로즈업",
+    "keyword_en": "close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 7,
+    "name_ko": "파스텔",
+    "keyword_en": "pastel color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 11,
+    "name_ko": "생략과 단순화",
+    "keyword_en": "simplified stylized forms, reduced detail"
+   }
+  },
+  "prompt_en": "Expressionism, expressionist painting, close-up of a human face filling the frame, lit only by candlelight, practical lighting, a candle just below or beside the cheek. Pastel color palette: powder pink, mint, lilac, pale butter yellow, soft and chalky, not dark or muddy. Forms are simplified stylized forms with reduced detail: large simplified planes, a slightly distorted expressionist eye and mouth, few facial features, no pores or tiny wrinkles. The candle flame visible at the edge.",
+  "note_ko": "클로즈업 얼굴이 단순화된 표현주의 색면으로 왜곡되고, 촛불 실용광이 파스텔 톤을 부드럽게 밀어 올린다."
+ },
+ {
+  "id": 37,
+  "num": "037",
+  "batch": 1,
+  "index_in_batch": 17,
+  "subject_ko": "렘브란트 광의 네온 입체주의 눈",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/037.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   16,
+   0,
+   4,
+   8,
+   12
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 16,
+    "name_ko": "입체주의",
+    "keyword_en": "Cubism, cubist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 0,
+    "name_ko": "렘브란트 조명",
+    "keyword_en": "Rembrandt lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 4,
+    "name_ko": "익스트림 클로즈업",
+    "keyword_en": "extreme close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 8,
+    "name_ko": "네온 팔레트",
+    "keyword_en": "neon color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 12,
+    "name_ko": "매트 질감",
+    "keyword_en": "matte surface, non-reflective"
+   }
+  },
+  "prompt_en": "Cubism, cubist painting, extreme close-up of a human eye and fractured brow and cheek, the eye enormous in the frame, geometry of overlapping planes. Rembrandt lighting: most of the face in shadow, with a clear illuminated triangle on the cheek beneath the eye. Neon color palette: electric magenta, acid green, cobalt, and neon yellow on the facets, not earthy cubist browns. Matte surface, non-reflective, dry opaque paint, no gloss or specular shine on any plane.",
+  "note_ko": "익스트림 클로즈업의 기하학적 얼굴면에 명암의 삼각광이 지고, 네온 팔레트의 매트한 색면이 빛 반사를 거부한다."
+ },
+ {
+  "id": 38,
+  "num": "038",
+  "batch": 1,
+  "index_in_batch": 18,
+  "subject_ko": "광택 나는 토기빛 사슴",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/038.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   17,
+   1,
+   5,
+   9,
+   13
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 17,
+    "name_ko": "초현실주의",
+    "keyword_en": "Surrealism, surrealist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 1,
+    "name_ko": "버터플라이 조명",
+    "keyword_en": "butterfly lighting, Paramount lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 5,
+    "name_ko": "아이레벨",
+    "keyword_en": "eye-level shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 9,
+    "name_ko": "어스톤",
+    "keyword_en": "earth tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 13,
+    "name_ko": "글로시 반사",
+    "keyword_en": "glossy reflective surface"
+   }
+  },
+  "prompt_en": "Surrealism, surrealist painting of a life-sized deer standing in a quiet clay-colored room, at a true eye-level shot, camera at the deer's eye height, facing us calmly. Butterfly lighting, Paramount lighting: a frontal key light above the camera creates a small butterfly shadow just under the deer's nose and a soft shadow under the chin. Earth tones palette: umber, raw clay, olive, sand, and dusty brown, no saturated jewels. The deer's body is a glossy reflective surface, porcelain or polished chrome-clay, reflecting the room, clearly surreal and highly specular.",
+  "note_ko": "아이레벨에서 버터플라이 조명이 광택 사슴의 얼굴을 비추고, 초현실적 거울 몸체가 어스톤 흙색을 반사한다."
+ },
+ {
+  "id": 39,
+  "num": "039",
+  "batch": 1,
+  "index_in_batch": 19,
+  "subject_ko": "아래에서 올려다본 보석색 팝아트 가수",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/039.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   18,
+   2,
+   6,
+   10,
+   14
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 18,
+    "name_ko": "팝아트",
+    "keyword_en": "Pop Art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 2,
+    "name_ko": "루프 조명",
+    "keyword_en": "loop lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 6,
+    "name_ko": "로우앵글",
+    "keyword_en": "low angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 10,
+    "name_ko": "주얼톤",
+    "keyword_en": "jewel tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 14,
+    "name_ko": "필름 그레인",
+    "keyword_en": "film grain"
+   }
+  },
+  "prompt_en": "Pop Art portrait of a glamorous singer holding a vintage microphone, clearly shot from a low angle so we look up at her chin and the microphone, she towers slightly over the camera. Loop lighting is obvious: a small distinct loop-shaped shadow of the nose falls on the upper cheek, classic loop pattern, even inside a graphic Pop Art treatment. Jewel tones: emerald, ruby, sapphire and amethyst flats. Visible film grain over the whole image. Mid-century Pop Art graphic shapes, bold ink, Ben-Day adjacency, no logos or readable words.",
+  "note_ko": "팝아트의 평면 분할이 주얼톤으로 칠해지고, 로우앵글과 코옆 루프 조명 그림자 위에 필름 그레인이 얹힌다."
+ },
+ {
+  "id": 40,
+  "num": "040",
+  "batch": 1,
+  "index_in_batch": 20,
+  "subject_ko": "하이앵글로 본 이분할 조명 벡터 인물",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/040.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   19,
+   3,
+   7,
+   11,
+   15
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 19,
+    "name_ko": "미니멀 벡터",
+    "keyword_en": "minimalist vector illustration, flat design"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 3,
+    "name_ko": "스플릿 조명",
+    "keyword_en": "split lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 7,
+    "name_ko": "하이앵글",
+    "keyword_en": "high angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 11,
+    "name_ko": "저채도",
+    "keyword_en": "muted desaturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 15,
+    "name_ko": "하프톤",
+    "keyword_en": "halftone dots"
+   }
+  },
+  "prompt_en": "Minimalist vector illustration, flat design of a person sitting at a cafe table with a cup, viewed from a high angle shot, looking down on the tabletop and the crown of the head, simple geometric shapes, no realistic textures. Split lighting: the figure and table are divided cleanly down the middle, one half light and one half in shadow, a hard two-tone split. Muted desaturated colors: dusty sage, taupe, gray-blue, faded clay, no bright primaries. Halftone dots used for the shadow half and a few surfaces, clearly visible Ben-Day or newspaper halftone. Clean vector edges, no text.",
+  "note_ko": "미니멀 벡터의 하이앵글 장면이 스플릿 조명으로 반반 나뉘고, 저채도 면 위에 하프톤 점이 명암을 만든다."
+ },
+ {
+  "id": 41,
+  "num": "041",
+  "batch": 2,
+  "index_in_batch": 1,
+  "subject_ko": "린넨 위에서 잠든 고양이",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/041.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   0,
+   8,
+   16,
+   4,
+   12
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 0,
+    "name_ko": "실사 사진",
+    "keyword_en": "photorealistic photography"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 8,
+    "name_ko": "로우키",
+    "keyword_en": "low-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 16,
+    "name_ko": "얕은 심도",
+    "keyword_en": "shallow depth of field, bokeh"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 4,
+    "name_ko": "단색",
+    "keyword_en": "monochromatic palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 12,
+    "name_ko": "매트 질감",
+    "keyword_en": "matte surface, non-reflective"
+   }
+  },
+  "prompt_en": "Photorealistic photography of a sleeping British shorthair cat curled on rumpled stone-colored linen. Monochromatic palette of taupe and greige only, no other hues. Low-key lighting with a single dim key light grazing the cat's forehead and leaving the rest in deep soft shadow. Shallow depth of field with creamy bokeh dissolving the background blankets. Matte surface, non-reflective fabrics and fur that absorb light with no specular highlights. Realistic camera photograph, quiet intimate mood, natural texture.",
+  "note_ko": "로우키의 어두운 바탕과 단색 taupe만으로도 형태가 살아 있고, 매트한 털·린넨이 빛을 흡수하며 배경이 보케로 녹아내리는 얕은 심도를 볼 것."
+ },
+ {
+  "id": 42,
+  "num": "042",
+  "batch": 2,
+  "index_in_batch": 2,
+  "subject_ko": "광택 도자기 꽃병과 은수저",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/042.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   1,
+   9,
+   17,
+   5,
+   13
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 1,
+    "name_ko": "유화",
+    "keyword_en": "oil painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 9,
+    "name_ko": "키아로스쿠로",
+    "keyword_en": "chiaroscuro"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 17,
+    "name_ko": "삼분할",
+    "keyword_en": "rule of thirds"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 5,
+    "name_ko": "흑백",
+    "keyword_en": "black and white"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 13,
+    "name_ko": "글로시 반사",
+    "keyword_en": "glossy reflective surface"
+   }
+  },
+  "prompt_en": "Black and white grisaille oil painting of a glossy porcelain vase and a polished silver spoon on a dark wooden table. Rule of thirds composition with the vase placed on the right vertical third. Chiaroscuro lighting with a single strong side light carving bright highlights out of deep black shadow. Glossy reflective surfaces on the glaze and metal with sharp specular highlights and faint mirrored reflections. Visible oil-paint richness and layered brushwork, strictly monochrome with no color, classical still life, dramatic depth.",
+  "note_ko": "흑백 유화(그리사유)에서도 키아로스쿠로의 깊은 명암이 입체감을 만들고, 도자기·은수저의 글로시 하이라이트가 삼분할 위치에 시선을 고정한다."
+ },
+ {
+  "id": 43,
+  "num": "043",
+  "batch": 2,
+  "index_in_batch": 3,
+  "subject_ko": "연꽃과 빨간 잉어",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/043.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   2,
+   10,
+   18,
+   6,
+   14
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 2,
+    "name_ko": "수채화",
+    "keyword_en": "watercolor"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 10,
+    "name_ko": "소프트 라이트",
+    "keyword_en": "soft diffused light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 18,
+    "name_ko": "중앙 대칭",
+    "keyword_en": "centered symmetrical composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 6,
+    "name_ko": "선택 강조색",
+    "keyword_en": "muted palette with a single accent color"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 14,
+    "name_ko": "필름 그레인",
+    "keyword_en": "film grain"
+   }
+  },
+  "prompt_en": "Watercolor painting of a single white lotus flower and its reflection in a still pond, centered symmetrical composition with the blossom exactly in the middle of the frame and mirrored below. Soft diffused light like an overcast morning, gentle even illumination and no hard shadows. Muted palette with a single accent color: almost all grey-green and pale ink washes except one vermilion red koi. Film grain and fine photographic grain texture over the watercolor paper. Transparent wet-on-wet blooms and pigment granulation, lyrical and calm.",
+  "note_ko": "중앙의 연꽃과 반영이 대칭을 이루고, 부드러운 빛 아래 무채색 물감 속에 빨간 잉어만 강조색으로 떠 있으며, 종이 질감이 필름 그레인처럼 얹혀 있다."
+ },
+ {
+  "id": 44,
+  "num": "044",
+  "batch": 2,
+  "index_in_batch": 4,
+  "subject_ko": "넓은 마당의 파스텔 자전거",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/044.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   3,
+   11,
+   19,
+   7,
+   15
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 3,
+    "name_ko": "과슈",
+    "keyword_en": "gouache painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 11,
+    "name_ko": "하드 라이트",
+    "keyword_en": "hard light, harsh sunlight"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 19,
+    "name_ko": "여백 고립",
+    "keyword_en": "negative space composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 7,
+    "name_ko": "파스텔",
+    "keyword_en": "pastel color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 15,
+    "name_ko": "하프톤",
+    "keyword_en": "halftone dots"
+   }
+  },
+  "prompt_en": "Gouache painting of a small pastel mint-and-blush bicycle parked alone at the far lower corner of a vast empty sunlit courtyard. Negative space composition with most of the frame an empty warm pastel wall. Hard light, harsh sunlight casting a razor-sharp short noon shadow. Pastel color palette of powder blue, mint, peach and cream. Halftone dots clearly visible in the shadow and sky like a printed poster. Opaque matte gouache color fields, quiet and graphic.",
+  "note_ko": "과슈의 불투명한 파스텔 색면과 하드 라이트의 칼같은 그림자가 큰 여백 속에 작은 자전거를 고립시키고, 하늘·바닥에 하프톤 망점이 보인다."
+ },
+ {
+  "id": 45,
+  "num": "045",
+  "batch": 2,
+  "index_in_batch": 5,
+  "subject_ko": "광활한 협곡의 카툰 인물",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/045.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   4,
+   12,
+   0,
+   8,
+   16
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 4,
+    "name_ko": "연필 소묘",
+    "keyword_en": "pencil drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 12,
+    "name_ko": "골든아워",
+    "keyword_en": "golden hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 0,
+    "name_ko": "익스트림 와이드",
+    "keyword_en": "extreme wide shot, extreme long shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 8,
+    "name_ko": "네온 팔레트",
+    "keyword_en": "neon color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 16,
+    "name_ko": "카툰 과장 비율",
+    "keyword_en": "exaggerated cartoon proportions"
+   }
+  },
+  "prompt_en": "Colored pencil drawing, extreme wide shot of a vast desert canyon at golden hour. A tiny figure with exaggerated cartoon proportions — enormous round head, tiny body, huge hands — standing alone on a distant ridge, very small in the immense landscape. Neon color palette of electric magenta, acid lime, hot cyan and fluorescent orange in the character's clothes and in scattered neon cacti, while the sky and cliffs glow with golden hour light and long warm sunset shadows. Visible colored-pencil strokes and hatching, sense of scale and isolation.",
+  "note_ko": "골든아워의 금빛 협곡 위에 네온 색연필의 형광 선인장이 대비되고, 큰 머리의 카툰 인물이 광활한 풍경 속에 놓여 스케일을 보여 준다. (흑연 대신 색연필로 네온 팔레트를 표현했으며, 과장 비율이 읽히도록 인물은 전형적 익스트림 와이드보다 조금 크게 담김.)"
+ },
+ {
+  "id": 46,
+  "num": "046",
+  "batch": 2,
+  "index_in_batch": 6,
+  "subject_ko": "블루아워의 등산객",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/046.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   5,
+   13,
+   1,
+   9,
+   17
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 5,
+    "name_ko": "목탄화",
+    "keyword_en": "charcoal drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 13,
+    "name_ko": "블루아워",
+    "keyword_en": "blue hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 1,
+    "name_ko": "풀샷",
+    "keyword_en": "full shot, full body shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 9,
+    "name_ko": "어스톤",
+    "keyword_en": "earth tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 17,
+    "name_ko": "사실적 비율",
+    "keyword_en": "realistic anatomy and proportions"
+   }
+  },
+  "prompt_en": "Charcoal drawing on blue-grey paper, full shot of a realistically proportioned adult hiker standing with a backpack and walking stick, head-to-boots full body with ground around the feet. Realistic anatomy and proportions, no stylization or cartooning. Blue hour atmosphere: a cold post-sunset bluish sky and faint cool light. The figure, path and dry grass are rendered in earth tones with brown and sanguine conte and charcoal — dusty ochre, olive and raw umber. Visible charcoal grain and smudges, quiet dusk.",
+  "note_ko": "머리부터 발끝까지의 풀샷이 사실적 인체 비율을 보여 주고, 블루아워의 푸른 하늘 톤 위에 갈색 콘테의 어스톤이 목탄 질감으로 쌓인다."
+ },
+ {
+  "id": 47,
+  "num": "047",
+  "batch": 2,
+  "index_in_batch": 7,
+  "subject_ko": "보석 색 의상의 애니 풍 인물",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/047.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   6,
+   14,
+   2,
+   10,
+   18
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 6,
+    "name_ko": "잉크 선화",
+    "keyword_en": "ink line art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 14,
+    "name_ko": "탑 라이트",
+    "keyword_en": "overhead lighting, top light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 2,
+    "name_ko": "미디엄 샷",
+    "keyword_en": "medium shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 10,
+    "name_ko": "주얼톤",
+    "keyword_en": "jewel tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 18,
+    "name_ko": "애니메 얼굴 비율",
+    "keyword_en": "anime large-eye facial proportions"
+   }
+  },
+  "prompt_en": "Ink line art, medium shot of a young person with anime large-eye facial proportions — very large glistening eyes, small nose and mouth — standing waist-up. Overhead lighting, top light so strong shadows sit in the eye sockets, under the nose and under the chin like a lamp directly above. Jewel tones of emerald green, sapphire blue, ruby red and amethyst in limited ink washes and costume color, perhaps a beaded collar. Crisp black ink contours, clean graphic shapes, studio-like clarity.",
+  "note_ko": "잉크 선이 애니메 큰 눈을 또렷이 가두고, 탑 라이트로 눈두덩·턱 아래가 꺼지며, 에메랄드·사파이어·루비의 주얼톤이 선화 안에 채워진다."
+ },
+ {
+  "id": 48,
+  "num": "048",
+  "batch": 2,
+  "index_in_batch": 8,
+  "subject_ko": "아래에서 비춘 가부키 얼굴",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/048.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   7,
+   15,
+   3,
+   11,
+   19
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 7,
+    "name_ko": "우키요에 목판화",
+    "keyword_en": "ukiyo-e woodblock print"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 15,
+    "name_ko": "언더 라이팅",
+    "keyword_en": "underlighting, uplighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 3,
+    "name_ko": "클로즈업",
+    "keyword_en": "close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 11,
+    "name_ko": "저채도",
+    "keyword_en": "muted desaturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 19,
+    "name_ko": "거친 웨더링",
+    "keyword_en": "rough weathered texture"
+   }
+  },
+  "prompt_en": "Ukiyo-e woodblock print, close-up of a kabuki actor's face filling the frame. Underlighting, uplighting from a lantern held below the chin so shadows rise upward across the cheeks and eye sockets in an eerie way. Muted desaturated colors: faded indigo, dull ochre, grey-pink, worn vermilion. Rough weathered texture of cracked pigment, scratched woodblock grain, stained and foxed paper. Bold flattened contours and a patterned kimono collar at the bottom edge, Edo print design language, aged and haunting.",
+  "note_ko": "우키요에의 평면적 윤곽 안에서 아래쪽 등불이 얼굴을 기이하게 비추고, 저채도로 바랜 안료와 긁히고 금이 간 목판 질감이 시간을 드러낸다."
+ },
+ {
+  "id": 49,
+  "num": "049",
+  "batch": 2,
+  "index_in_batch": 9,
+  "subject_ko": "애니 눈 익스트림 클로즈업",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/049.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   8,
+   16,
+   4,
+   12,
+   0
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 8,
+    "name_ko": "셀 애니메이션",
+    "keyword_en": "anime cel shading, animation still"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 16,
+    "name_ko": "측면광",
+    "keyword_en": "side lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 4,
+    "name_ko": "익스트림 클로즈업",
+    "keyword_en": "extreme close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 12,
+    "name_ko": "고채도",
+    "keyword_en": "vivid saturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 0,
+    "name_ko": "굵은 아웃라인",
+    "keyword_en": "bold outlines, heavy contour lines"
+   }
+  },
+  "prompt_en": "Anime cel shading animation still, extreme close-up of a single large eye and part of the brow and lashes filling the entire frame. Side lighting from the left so the iris and eyelid are split into a bright plane and a hard-edged shadow. Vivid saturated colors: intense teal iris, deep violet shadow, hot pink catchlight, saturated skin. Bold outlines and heavy black contour lines around every shape. Cel shading with flat color cuts and no soft gradients except a simple shine in the eye, crisp animation still.",
+  "note_ko": "익스트림 클로즈업으로 눈만 화면을 채우고, 측면광이 홍채를 밝음/어둠으로 나누며, 고채도 셀 채색과 굵은 아웃라인이 애니메이션 컷의 선명함을 보여 준다."
+ },
+ {
+  "id": 50,
+  "num": "050",
+  "batch": 2,
+  "index_in_batch": 10,
+  "subject_ko": "폐허의 빛줄기 앞 탐정",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/050.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   9,
+   17,
+   5,
+   13,
+   1
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 9,
+    "name_ko": "미국 코믹북",
+    "keyword_en": "comic book style, graphic novel"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 17,
+    "name_ko": "볼류메트릭 라이트",
+    "keyword_en": "volumetric lighting, god rays"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 5,
+    "name_ko": "아이레벨",
+    "keyword_en": "eye-level shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 13,
+    "name_ko": "틸 앤 오렌지",
+    "keyword_en": "teal and orange cinematic grade"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 1,
+    "name_ko": "무윤곽 채색",
+    "keyword_en": "painterly, no lineart, soft edges"
+   }
+  },
+  "prompt_en": "Graphic novel illustration in a painterly comic book style with no lineart and soft edges, no black outlines. Eye-level shot of a detective in a rumpled coat standing in a ruined hall, looking directly toward us at eye height. Volumetric lighting and god rays pouring through a broken rose window, dust visible in the beams. Teal and orange cinematic color grade: warm orange skin and coat highlights against teal shadows and stone. Fully painted comic-cover realism, dramatic and cinematic.",
+  "note_ko": "선 없는 페인트 코믹에서도 아이레벨 시선이 직접적이고, 창을 뚫고 들어오는 볼류메트릭 빛줄기와 틸 앤 오렌지 보정이 영화적 분리감을 만든다. (전형적인 잉크선 코믹 대신 무윤곽 채색으로 표현.)"
+ },
+ {
+  "id": 51,
+  "num": "051",
+  "batch": 2,
+  "index_in_batch": 11,
+  "subject_ko": "네온 거리의 3D 로봇 라이더",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/051.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   10,
+   18,
+   6,
+   14,
+   2
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 10,
+    "name_ko": "3D CGI",
+    "keyword_en": "3D render, octane render"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 18,
+    "name_ko": "네온 조명",
+    "keyword_en": "neon lighting, colored gel lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 6,
+    "name_ko": "로우앵글",
+    "keyword_en": "low angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 14,
+    "name_ko": "원색",
+    "keyword_en": "primary colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 2,
+    "name_ko": "셀 채색",
+    "keyword_en": "cel shading, hard shadow shapes"
+   }
+  },
+  "prompt_en": "Cinematic 3D CGI still, clearly a 3D modeled and rendered scene with real perspective, volumetric depth and solid sculpted geometry, like an Octane or Blender render, but shaded with cel shading and hard shadow shapes (Spider-Verse / 3D anime look). Low angle camera almost at ground level looking steeply up so the robot courier on a bicycle looms heroically, foreshortened wheels large in the foreground. Neon lighting and colored gel lighting: pink, cyan and magenta neon signs wash over the 3D forms and reflect on the metal. Primary colors only on the robot and bike: pure red, pure yellow, pure blue plastic panels. Night city, 3D buildings receding in depth, hard cel-shaded cuts on a clearly three-dimensional model.",
+  "note_ko": "지면 가까이에서 올려다본 로우앵글이 앞바퀴를 크게 왜곡하고, 네온이 빨강·노랑·파랑 원색 패널에 물들며, 3D 모델인데도 그림자가 셀 채색처럼 색면으로 잘린다."
+ },
+ {
+  "id": 52,
+  "num": "052",
+  "batch": 2,
+  "index_in_batch": 12,
+  "subject_ko": "촛불 아래 클레이 개구리와 곰",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/052.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   11,
+   19,
+   7,
+   15,
+   3
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 11,
+    "name_ko": "클레이메이션",
+    "keyword_en": "claymation, stop-motion"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 19,
+    "name_ko": "촛불·실용광",
+    "keyword_en": "candlelight, practical lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 7,
+    "name_ko": "하이앵글",
+    "keyword_en": "high angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 15,
+    "name_ko": "삼색 조화",
+    "keyword_en": "triadic color scheme"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 3,
+    "name_ko": "부드러운 블렌딩",
+    "keyword_en": "soft blended shading, airbrush"
+   }
+  },
+  "prompt_en": "Claymation stop-motion still in a dark room, high angle looking down at a small round clay dining table. The only light is candlelight from a practical burning candle in the center — warm flickering glow, strong light falloff, faces and tabletop lit, the room around them falling into deep shadow. Two little handmade clay figures with visible fingerprints sit across from each other. Soft blended shading, airbrush-like gradual falloff from the candle, no studio fill. Triadic color scheme: orange table and dishes, green chairs and plants, purple clothes and walls, equally present. Cozy, tactile polymer clay, intimate night scene.",
+  "note_ko": "하이앵글로 내려다본 클레이 식탁에서 촛불만이 부드러운 블렌딩으로 점토를 비추고, 주황·초록·보라의 삼색 조화가 어두운 주변으로 서서히 사라진다."
+ },
+ {
+  "id": 53,
+  "num": "053",
+  "batch": 2,
+  "index_in_batch": 13,
+  "subject_ko": "위에서 내려다본 바이올리니스트",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/053.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   12,
+   0,
+   8,
+   16,
+   4
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 12,
+    "name_ko": "인상주의",
+    "keyword_en": "Impressionism, impressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 0,
+    "name_ko": "렘브란트 조명",
+    "keyword_en": "Rembrandt lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 8,
+    "name_ko": "버드아이",
+    "keyword_en": "bird's-eye view, overhead top-down"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 16,
+    "name_ko": "골드 브론즈",
+    "keyword_en": "gold and bronze palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 4,
+    "name_ko": "크로스해칭",
+    "keyword_en": "cross-hatching"
+   }
+  },
+  "prompt_en": "Impressionist painting in a bird's-eye view almost directly overhead, a violinist seated at a small round table, face turned slightly so Rembrandt lighting is visible — a warm key light from one side leaves a small triangle of light on the shadowed cheek even from above. Gold and bronze palette of antique gold, bronze, amber and dark umber throughout hair, instrument, tableware and air. Cross-hatching woven into the short impressionist brushstrokes so the shadows are built from hatched lines of color. Loose broken color, luminous metal and wood, intimate high vantage.",
+  "note_ko": "거의 수직인 버드아이와 골드 브론즈 팔레트 위에 인상주의 붓터치와 크로스해칭이 함께 쌓인다. (위에서 내려다보는 탓에 렘브란트 광삼각은 볼에서 약하게만 읽힌다.)"
+ },
+ {
+  "id": 54,
+  "num": "054",
+  "batch": 2,
+  "index_in_batch": 14,
+  "subject_ko": "아래에서 올려다본 바로크 인물",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/054.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   13,
+   1,
+   9,
+   17,
+   5
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 13,
+    "name_ko": "바로크 회화",
+    "keyword_en": "Baroque painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 1,
+    "name_ko": "버터플라이 조명",
+    "keyword_en": "butterfly lighting, Paramount lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 9,
+    "name_ko": "웜즈아이",
+    "keyword_en": "worm's-eye view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 17,
+    "name_ko": "핑크 라벤더",
+    "keyword_en": "pink and lavender dreamy palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 5,
+    "name_ko": "점묘",
+    "keyword_en": "pointillism, stippling"
+   }
+  },
+  "prompt_en": "Baroque painting in a worm's-eye view from the floor looking steeply up at a monumental queen or angel with billowing drapery and a heavy crown, the figure towering and overwhelming. Butterfly lighting, Paramount lighting on the down-turned face with a clear butterfly-shaped shadow just under the nose. Pink and lavender dreamy palette replacing usual Baroque earth colors: rose, orchid, mauve, pale lilac highlights. Rendered entirely in pointillism and stippling, thousands of small color dots building form, theatrical volume and movement, grand and slightly unreal.",
+  "note_ko": "웜즈아이로 올려다본 바로크 드레이퍼리가 압도적이고, 내려다보는 얼굴에 코 밑 버터플라이 그림자가 있으며, 핑크 라벤더가 점묘로 쌓여 고전 회화를 몽환적으로 바꾼다."
+ },
+ {
+  "id": 55,
+  "num": "055",
+  "batch": 2,
+  "index_in_batch": 15,
+  "subject_ko": "기울어진 아르누보 초상",
+  "width": 864,
+  "height": 1152,
+  "original": "images/original/055.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   14,
+   2,
+   10,
+   18,
+   6
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 14,
+    "name_ko": "아르누보",
+    "keyword_en": "Art Nouveau"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 2,
+    "name_ko": "루프 조명",
+    "keyword_en": "loop lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 10,
+    "name_ko": "더치앵글",
+    "keyword_en": "Dutch angle, tilted angle"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 18,
+    "name_ko": "세피아",
+    "keyword_en": "sepia tone"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 6,
+    "name_ko": "임파스토",
+    "keyword_en": "impasto, visible brushstrokes"
+   }
+  },
+  "prompt_en": "Art Nouveau portrait in a Dutch angle with the whole frame clearly tilted diagonally. A woman with long flowing hair and whiplash floral vines and decorative vegetal frames in the style of Alphonse Mucha. Loop lighting with a small loop of shadow from the nose on one cheek. Sepia tone throughout, only brown, tan, cream and dark sepia, no other hues. Impasto and visible thick brushstrokes so the paint stands up in ridges along the hair and ornament. Elegant curving lines, tilted and slightly unstable yet decorative, tactile oil-like surface.",
+  "note_ko": "아르누보의 흐르는 곡선과 두꺼운 임파스토, 세피아 단색 위에서 화면 전체가 더치앵글로 기울어 장식이 대각선으로 흐른다. (생성 결과가 계속 정각이라, 같은 그림을 카메라 틸트처럼 회전해 기울기를 분명히 했다.)"
+ },
+ {
+  "id": 56,
+  "num": "056",
+  "batch": 2,
+  "index_in_batch": 16,
+  "subject_ko": "어깨 너머의 왜곡된 인물",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/056.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   15,
+   3,
+   11,
+   19,
+   7
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 15,
+    "name_ko": "표현주의",
+    "keyword_en": "Expressionism, expressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 3,
+    "name_ko": "스플릿 조명",
+    "keyword_en": "split lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 11,
+    "name_ko": "오버 더 숄더",
+    "keyword_en": "over-the-shoulder shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 19,
+    "name_ko": "바랜 필름",
+    "keyword_en": "faded film look, faded vintage colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 7,
+    "name_ko": "스푸마토",
+    "keyword_en": "sfumato, smoky soft transitions"
+   }
+  },
+  "prompt_en": "Expressionist painting, over-the-shoulder shot from behind a foreground figure's shoulder and cheek, looking at a second distorted figure deeper in a room. Split lighting on the far face so it is exactly half lit and half in darkness. Faded film look and faded vintage colors with washed contrast, pale washed reds and dull greens. Sfumato and smoky soft transitions so outlines dissolve into haze instead of hard contours. Anxious psychological mood, warped expressionist anatomy, memory-like softness.",
+  "note_ko": "오버 더 숄더로 관계의 거리가 생기고, 맞은편 얼굴이 스플릿 조명으로 반만 빛나며, 표현주의의 왜곡이 스푸마토처럼 번지고 바랜 필름 색으로 기억처럼 흐려진다."
+ },
+ {
+  "id": 57,
+  "num": "057",
+  "batch": 2,
+  "index_in_batch": 17,
+  "subject_ko": "측면의 입체주의 기타리스트",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/057.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   16,
+   4,
+   12,
+   0,
+   8
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 16,
+    "name_ko": "입체주의",
+    "keyword_en": "Cubism, cubist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 4,
+    "name_ko": "림 라이트",
+    "keyword_en": "rim light, kicker light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 12,
+    "name_ko": "측면 프로필",
+    "keyword_en": "profile view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 0,
+    "name_ko": "웜톤",
+    "keyword_en": "warm color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 8,
+    "name_ko": "하드 엣지",
+    "keyword_en": "hard-edged shapes, sharp cut edges"
+   }
+  },
+  "prompt_en": "Cubist painting, profile view of a seated guitarist's head and instrument in pure side view, fragmented into geometric planes from multiple angles yet readable as a profile. Rim light and kicker light tracing the outer contour of the face and guitar with a bright warm edge against a darker ground. Warm color palette of cadmium orange, terracotta, raw sienna and deep red. Hard-edged shapes and sharp cut edges with no soft blending between planes. Analytical cubism, flat facets, sculptural and graphic.",
+  "note_ko": "측면 프로필을 입체주의로 분해해도 림 라이트가 윤곽 면을 따라 빛나고, 웜톤의 평면들이 하드 엣지로 칼같이 맞붙어 있다."
+ },
+ {
+  "id": 58,
+  "num": "058",
+  "batch": 2,
+  "index_in_batch": 18,
+  "subject_ko": "역광 속 초현실 풍경",
+  "width": 1280,
+  "height": 720,
+  "original": "images/original/058.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   17,
+   5,
+   13,
+   1,
+   9
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 17,
+    "name_ko": "초현실주의",
+    "keyword_en": "Surrealism, surrealist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 5,
+    "name_ko": "역광 실루엣",
+    "keyword_en": "backlit silhouette, contre-jour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 13,
+    "name_ko": "광각 24mm",
+    "keyword_en": "24mm wide-angle lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 1,
+    "name_ko": "쿨톤",
+    "keyword_en": "cool color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 9,
+    "name_ko": "느슨한 스케치",
+    "keyword_en": "loose sketchy linework"
+   }
+  },
+  "prompt_en": "Surrealist 24mm wide-angle scene, slightly exaggerated wide perspective and a huge sweeping sky. Strong backlit silhouette, contre-jour: the subjects are dark solid cut-out silhouettes with almost no internal detail, only their outlines readable against a bright cold glowing sky — a walking house on bird legs, a giant fish in mid-air, an open door standing in water on a pier. Cool color palette of ice blue, steel, lavender-grey and pale cyan in the sky and water. Loose sketchy linework, searching overlapping pencil strokes around and within the silhouettes. Dream logic, airy and eerie, figures remain anonymous dark shapes.",
+  "note_ko": "광각 24mm의 넓은 하늘 아래 다리 달린 집·부유하는 물고기가 역광 실루엣으로 읽히고, 쿨톤과 느슨한 스케치 선이 꿈같은 즉흥성을 남긴다."
+ },
+ {
+  "id": 59,
+  "num": "059",
+  "batch": 2,
+  "index_in_batch": 19,
+  "subject_ko": "보색 배경의 팝아트 초상",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/059.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   18,
+   6,
+   14,
+   2,
+   10
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 18,
+    "name_ko": "팝아트",
+    "keyword_en": "Pop Art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 6,
+    "name_ko": "삼점 조명",
+    "keyword_en": "three-point lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 14,
+    "name_ko": "85mm 인물 렌즈",
+    "keyword_en": "85mm portrait lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 2,
+    "name_ko": "보색 대비",
+    "keyword_en": "complementary colors, orange and teal"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 10,
+    "name_ko": "초정밀 묘사",
+    "keyword_en": "ultra detailed, intricate detail"
+   }
+  },
+  "prompt_en": "Pop Art portrait in the style of Warhol and Lichtenstein, clearly a graphic fine-art print not a photograph: bold flat color fields, graphic shapes, maybe Ben-Day dots in the background. 85mm portrait lens tight head-and-shoulders crop with slightly compressed background. Three-point lighting clearly visible on the face: a key light, a softer fill, and a bright hair/rim light separating the head from the background. Complementary colors of bright orange and teal — orange hair and sweater against a flat teal graphic ground, or split orange/teal blocks. Ultra detailed and intricate detail inside the pop treatment: every hair strand, freckle, and knit stitch is densely drawn, hyper-real textures inside a Pop Art graphic language.",
+  "note_ko": "팝아트의 보색(오렌지·틸) 면과 벤데이 망점 위에서 삼점 조명이 얼굴을 입체적으로 비추고, 85mm 초상 크롭 안에 모공·스웨터 직조까지 초정밀로 그려져 있다."
+ },
+ {
+  "id": 60,
+  "num": "060",
+  "batch": 2,
+  "index_in_batch": 20,
+  "subject_ko": "단순화한 매크로 벌과 꽃",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/060.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   19,
+   7,
+   15,
+   3,
+   11
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 19,
+    "name_ko": "미니멀 벡터",
+    "keyword_en": "minimalist vector illustration, flat design"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 7,
+    "name_ko": "하이키",
+    "keyword_en": "high-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 15,
+    "name_ko": "매크로",
+    "keyword_en": "macro lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 3,
+    "name_ko": "유사색",
+    "keyword_en": "analogous color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 11,
+    "name_ko": "생략과 단순화",
+    "keyword_en": "simplified stylized forms, reduced detail"
+   }
+  },
+  "prompt_en": "Minimalist vector illustration and flat design, macro lens framing so a single bee on a flower fills the frame as if seen from centimeters away. High-key lighting with an almost white airy background and very pale shadows. Analogous color palette of warm yellow, honey gold, and fresh green only. Simplified stylized forms and reduced detail: the bee and petals are clean geometric shapes with no texture, veins, or fuzz. Flat color, limited shapes, modern, calm, and readable.",
+  "note_ko": "매크로처럼 작은 벌을 화면 가득 담았지만 미니멀 벡터와 생략된 단순 도형으로 디테일은 덜어졌고, 하이키의 흰 배경과 노랑-초록 유사색이 정보를 정제한다."
+ },
+ {
+  "id": 61,
+  "num": "061",
+  "batch": 3,
+  "index_in_batch": 1,
+  "subject_ko": "골든아워 빛에 담긴 금세공사의 눈과 금박",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/061.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   0,
+   12,
+   4,
+   16,
+   8
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 0,
+    "name_ko": "실사 사진",
+    "keyword_en": "photorealistic photography"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 12,
+    "name_ko": "골든아워",
+    "keyword_en": "golden hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 4,
+    "name_ko": "익스트림 클로즈업",
+    "keyword_en": "extreme close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 16,
+    "name_ko": "골드 브론즈",
+    "keyword_en": "gold and bronze palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 8,
+    "name_ko": "하드 엣지",
+    "keyword_en": "hard-edged shapes, sharp cut edges"
+   }
+  },
+  "prompt_en": "Photorealistic photography, extreme close-up filling the frame with an elderly goldsmith's open eye, wrinkled eyelid, and a fragment of gold leaf and a bronze ring catching the sun. Lighting: golden hour, warm low sunset raking across skin and metal. Color: gold and bronze palette, amber highlights, deep bronze shadows, no cool tones. Rendering: hard-edged shapes, sharp cut edges — razor-sharp geometric shadow cuts, clipped crisp boundaries, no soft gradient shadows. Tasteful SFW documentary realism, no text, no watermark.",
+  "note_ko": "눈을 가득 채운 익스트림 클로즈업에서, 석양의 금·청동 팔레트와 반지 그림자가 칼같이 잘린 하드 엣지를 함께 보라."
+ },
+ {
+  "id": 62,
+  "num": "062",
+  "batch": 3,
+  "index_in_batch": 2,
+  "subject_ko": "블루아워 운하 가의 여인, 유화 스케치",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/062.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   1,
+   13,
+   5,
+   17,
+   9
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 1,
+    "name_ko": "유화",
+    "keyword_en": "oil painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 13,
+    "name_ko": "블루아워",
+    "keyword_en": "blue hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 5,
+    "name_ko": "아이레벨",
+    "keyword_en": "eye-level shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 17,
+    "name_ko": "핑크 라벤더",
+    "keyword_en": "pink and lavender dreamy palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 9,
+    "name_ko": "느슨한 스케치",
+    "keyword_en": "loose sketchy linework"
+   }
+  },
+  "prompt_en": "An unfinished oil sketch, not a polished salon painting: a young woman at eye-level beside a canal at dusk, looking toward the viewer. Loose sketchy linework is dominant — visible searching charcoal and brush underdrawing, unblended slashes of paint, incomplete hands and architecture, scribbled contour lines still showing through the oil. Lighting: blue hour, cool post-sunset daylight, deep blue sky. Color: pink and lavender dreamy palette in the clouds and water. Oil painting medium with sketchy unfinished strokes. Tasteful SFW, no text, no watermark.",
+  "note_ko": "눈높이로 마주한 블루아워 운하와 분홍·라벤더 하늘, 옷과 머리에 남은 느슨한 스케치 선을 보라."
+ },
+ {
+  "id": 63,
+  "num": "063",
+  "batch": 3,
+  "index_in_batch": 3,
+  "subject_ko": "아래에서 올려다본 기린, 세피아 정밀 수채화",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/063.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   2,
+   14,
+   6,
+   18,
+   10
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 2,
+    "name_ko": "수채화",
+    "keyword_en": "watercolor"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 14,
+    "name_ko": "탑 라이트",
+    "keyword_en": "overhead lighting, top light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 6,
+    "name_ko": "로우앵글",
+    "keyword_en": "low angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 18,
+    "name_ko": "세피아",
+    "keyword_en": "sepia tone"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 10,
+    "name_ko": "초정밀 묘사",
+    "keyword_en": "ultra detailed, intricate detail"
+   }
+  },
+  "prompt_en": "Watercolor painting from an extreme low angle at ground level, looking steeply upward so a giraffe towers overhead, the long neck shooting up through the frame, foreshortened chest and jaw against the sky, the viewer almost under the hooves. Lighting: overhead lighting, top light, the sun directly above lighting the crown, ossicones, and the top plane of the neck, undersides in shade. Color: sepia tone only, brown monochrome watercolor, no blue sky, no green. Rendering: ultra detailed, intricate detail, every hide crack, hair, and watercolor paper granulation rendered with botanical precision. Tasteful SFW, no text, no watermark.",
+  "note_ko": "땅바닥에서 올려다본 기린의 로우앵글, 정수리에서 떨어지는 탑 라이트, 세피아 수채화인데도 가죽 주름까지 초정밀하게 그린 점을 보라."
+ },
+ {
+  "id": 64,
+  "num": "064",
+  "batch": 3,
+  "index_in_batch": 4,
+  "subject_ko": "하이앵글로 내려다본 모닥불 옆 여행자들",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/064.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   3,
+   15,
+   7,
+   19,
+   11
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 3,
+    "name_ko": "과슈",
+    "keyword_en": "gouache painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 15,
+    "name_ko": "언더 라이팅",
+    "keyword_en": "underlighting, uplighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 7,
+    "name_ko": "하이앵글",
+    "keyword_en": "high angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 19,
+    "name_ko": "바랜 필름",
+    "keyword_en": "faded film look, faded vintage colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 11,
+    "name_ko": "생략과 단순화",
+    "keyword_en": "simplified stylized forms, reduced detail"
+   }
+  },
+  "prompt_en": "Gouache painting from a high angle looking down into a small campsite, two simplified travelers sitting around a fire, bodies shown as clear flat shapes. Lighting: underlighting, uplighting — the fire below throws light upward onto faces, chins, and tree trunks, with downward-facing camera. Color: faded film look, faded vintage colors, washed-out contrast, slightly bleached highlights. Rendering: simplified stylized forms, reduced detail, poster-like gouache color planes, no fine facial pores. Tasteful SFW, no text, no watermark.",
+  "note_ko": "위에서 내려다보는데도 불빛이 아래에서 얼굴과 줄기를 밀어 올리는 언더 라이팅, 과슈의 단순한 색면과 바랜 필름 색을 보라."
+ },
+ {
+  "id": 65,
+  "num": "065",
+  "batch": 3,
+  "index_in_batch": 5,
+  "subject_ko": "식탁 위에서 잠든 고양이, 따뜻한 연필 소묘",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/065.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   4,
+   16,
+   8,
+   0,
+   12
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 4,
+    "name_ko": "연필 소묘",
+    "keyword_en": "pencil drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 16,
+    "name_ko": "측면광",
+    "keyword_en": "side lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 8,
+    "name_ko": "버드아이",
+    "keyword_en": "bird's-eye view, overhead top-down"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 0,
+    "name_ko": "웜톤",
+    "keyword_en": "warm color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 12,
+    "name_ko": "매트 질감",
+    "keyword_en": "matte surface, non-reflective"
+   }
+  },
+  "prompt_en": "Pencil drawing in a bird's-eye view, almost vertical overhead, of a tabby cat curled asleep on a wooden kitchen table among a cup, bread, and a book. Lighting: strong side lighting from the left, long raking shadows across the tabletop. Color: warm color palette — sanguine, ochre, terracotta and warm cream paper, warm-toned colored pencil and graphite, not cold gray. Rendering: matte surface, non-reflective dry pigment, no shiny highlights, velvety paper tooth. Tasteful SFW, no text, no watermark.",
+  "note_ko": "거의 수직인 버드아이 구도에서, 왼쪽 측면광이 긴 그림자를 만들고 웜톤 연필의 매트한 종이 질감이 드러난다."
+ },
+ {
+  "id": 66,
+  "num": "066",
+  "batch": 3,
+  "index_in_batch": 6,
+  "subject_ko": "비에 젖은 기마상, 쿨톤 목탄화",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/066.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   5,
+   17,
+   9,
+   1,
+   13
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 5,
+    "name_ko": "목탄화",
+    "keyword_en": "charcoal drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 17,
+    "name_ko": "볼류메트릭 라이트",
+    "keyword_en": "volumetric lighting, god rays"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 9,
+    "name_ko": "웜즈아이",
+    "keyword_en": "worm's-eye view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 1,
+    "name_ko": "쿨톤",
+    "keyword_en": "cool color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 13,
+    "name_ko": "글로시 반사",
+    "keyword_en": "glossy reflective surface"
+   }
+  },
+  "prompt_en": "A traditional charcoal drawing on rough textured paper, clearly vine charcoal and compressed charcoal, visible strokes, smudges, kneaded-eraser highlights, not a photograph and not digital realism. Worm's-eye view from the wet cobblestones, looking steeply up at a monumental rain-soaked marble equestrian statue that towers above the viewer. Lighting: volumetric lighting, god rays, shafts of light drawn in lifted charcoal through mist. Color: cool color palette, blue-gray and steel tones in the charcoal, no warm brown. Rendering: glossy reflective surface, reserved paper-white highlights and wet sheen on marble and puddles. Tasteful SFW, no text, no watermark.",
+  "note_ko": "바닥에서 올려다본 웜즈아이와 볼류메트릭 빛줄기, 쿨톤 목탄 스트로크, 젖은 돌에 남긴 글로시 하이라이트를 보라."
+ },
+ {
+  "id": 67,
+  "num": "067",
+  "batch": 3,
+  "index_in_batch": 7,
+  "subject_ko": "네온 골목을 가르는 자전거 배달원, 잉크 선화",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/067.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   6,
+   18,
+   10,
+   2,
+   14
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 6,
+    "name_ko": "잉크 선화",
+    "keyword_en": "ink line art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 18,
+    "name_ko": "네온 조명",
+    "keyword_en": "neon lighting, colored gel lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 10,
+    "name_ko": "더치앵글",
+    "keyword_en": "Dutch angle, tilted angle"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 2,
+    "name_ko": "보색 대비",
+    "keyword_en": "complementary colors, orange and teal"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 14,
+    "name_ko": "필름 그레인",
+    "keyword_en": "film grain"
+   }
+  },
+  "prompt_en": "Ink line art of a bicycle courier speeding through a narrow night alley, clean graphic ink lines and selective colored ink fills. Lighting: neon lighting, colored gel lighting, magenta and green neon. Composition: Dutch angle, tilted angle — the horizon and buildings are obviously tilted about 25 degrees, the whole frame is cocked, no level ground line. Color: complementary colors, orange and teal plus magenta-green neon. Rendering: film grain. Tasteful SFW, no text, no speech balloons, no watermark.",
+  "note_ko": "마젠타·틸·오렌지 보색 네온과 잉크 선, 필름 그레인이 선명하고, 더치앵글의 기울기는 수평선보다 돌진하는 낮은 카메라에서 더 강하게 느껴진다."
+ },
+ {
+  "id": 68,
+  "num": "068",
+  "batch": 3,
+  "index_in_batch": 8,
+  "subject_ko": "촛불 아래 어깨 너머로 본 다도",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/068.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   7,
+   19,
+   11,
+   3,
+   15
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 7,
+    "name_ko": "우키요에 목판화",
+    "keyword_en": "ukiyo-e woodblock print"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 19,
+    "name_ko": "촛불·실용광",
+    "keyword_en": "candlelight, practical lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 11,
+    "name_ko": "오버 더 숄더",
+    "keyword_en": "over-the-shoulder shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 3,
+    "name_ko": "유사색",
+    "keyword_en": "analogous color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 15,
+    "name_ko": "하프톤",
+    "keyword_en": "halftone dots"
+   }
+  },
+  "prompt_en": "Ukiyo-e woodblock print, over-the-shoulder shot: we look past a seated person's shoulder and hair toward another figure preparing tea by a low table in a tatami room. Lighting: candlelight, practical lighting, a single candle and andon lamp as the only warm sources. Color: analogous color palette of red, orange, and yellow ochre, no blue or green. Rendering: halftone dots, visible printing-screen dots over the flat woodblock color fields, combining Edo print style with modern halftone. Tasteful SFW, no text, no calligraphy, no watermark.",
+  "note_ko": "어깨 너머 시선, 촛불과 적·주황·황의 유사색, 우키요에 색면 위에 얹힌 하프톤 망점을 보라."
+ },
+ {
+  "id": 69,
+  "num": "069",
+  "batch": 3,
+  "index_in_batch": 9,
+  "subject_ko": "렘브란트 조명 옆모습의 단색 애니 학생",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/069.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   8,
+   0,
+   12,
+   4,
+   16
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 8,
+    "name_ko": "셀 애니메이션",
+    "keyword_en": "anime cel shading, animation still"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 0,
+    "name_ko": "렘브란트 조명",
+    "keyword_en": "Rembrandt lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 12,
+    "name_ko": "측면 프로필",
+    "keyword_en": "profile view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 4,
+    "name_ko": "단색",
+    "keyword_en": "monochromatic palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 16,
+    "name_ko": "카툰 과장 비율",
+    "keyword_en": "exaggerated cartoon proportions"
+   }
+  },
+  "prompt_en": "Anime cel shading, animation still, a strict side profile of a young student character facing left, clean cel-shaded flats. Lighting: Rembrandt lighting, a clear triangle of light on the shadowed cheek, one key light from the far side. Color: monochromatic palette, a single blue-gray hue in several values, no second color. Rendering: exaggerated cartoon proportions, oversized head, big hands, short stylized body, chibi-leaning but still an animation still. Tasteful SFW, no text, no watermark.",
+  "note_ko": "옆모습에서 볼의 렘브란트 광삼각이 또렷하고, 단색 블루그레이 셀 채색과 큰 머리의 카툰 비율이 한눈에 보인다."
+ },
+ {
+  "id": 70,
+  "num": "070",
+  "batch": 3,
+  "index_in_batch": 10,
+  "subject_ko": "타버린 복도의 소방관, 흑백 코믹북",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/070.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   9,
+   1,
+   13,
+   5,
+   17
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 9,
+    "name_ko": "미국 코믹북",
+    "keyword_en": "comic book style, graphic novel"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 1,
+    "name_ko": "버터플라이 조명",
+    "keyword_en": "butterfly lighting, Paramount lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 13,
+    "name_ko": "광각 24mm",
+    "keyword_en": "24mm wide-angle lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 5,
+    "name_ko": "흑백",
+    "keyword_en": "black and white"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 17,
+    "name_ko": "사실적 비율",
+    "keyword_en": "realistic anatomy and proportions"
+   }
+  },
+  "prompt_en": "Comic book style, graphic novel, black and white ink of a firefighter in a burned hallway, bold ink and strong blacks. Face is nearly frontal. Lighting: butterfly lighting, Paramount lighting — a light placed high and directly in front of the face, a clear distinct butterfly-shaped shadow right under the nose, symmetrical cheek lighting, not a side-lit face. Composition: 24mm wide-angle lens, slightly exaggerated near-far hallway perspective wrapping around the figure. Color: black and white only. Rendering: realistic anatomy and proportions, truthful adult body. Tasteful SFW, no text, no captions, no watermark.",
+  "note_ko": "코 아래 버터플라이 그림자와 24mm처럼 벌어지는 복도 원근, 영웅적으로 과장되지 않은 사실적 인체 비율을 보라."
+ },
+ {
+  "id": 71,
+  "num": "071",
+  "batch": 3,
+  "index_in_batch": 11,
+  "subject_ko": "빨간 강조색만 남은 3D 애니 얼굴 초상",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/071.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   10,
+   2,
+   14,
+   6,
+   18
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 10,
+    "name_ko": "3D CGI",
+    "keyword_en": "3D render, octane render"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 2,
+    "name_ko": "루프 조명",
+    "keyword_en": "loop lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 14,
+    "name_ko": "85mm 인물 렌즈",
+    "keyword_en": "85mm portrait lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 6,
+    "name_ko": "선택 강조색",
+    "keyword_en": "muted palette with a single accent color"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 18,
+    "name_ko": "애니메 얼굴 비율",
+    "keyword_en": "anime large-eye facial proportions"
+   }
+  },
+  "prompt_en": "3D render, octane render, a polished CGI bust portrait of a young woman with anime large-eye facial proportions, small nose and mouth, but fully 3D shaded skin and hair, not a 2D drawing. Lighting: loop lighting, a small loop-shaped shadow from the nose onto the cheek, natural portrait key light. Composition: 85mm portrait lens, compressed background, head and shoulders, face naturally flattered. Color: muted palette with a single accent color — nearly gray clothing and background, only a vivid red earring and collar as the accent. Tasteful SFW, no text, no watermark.",
+  "note_ko": "85mm처럼 배경이 압축된 3D 초상에서, 코 옆 루프 그림자, 무채색 속 빨간 강조색, 큰 눈의 애니메 얼굴 비율을 보라."
+ },
+ {
+  "id": 72,
+  "num": "072",
+  "batch": 3,
+  "index_in_batch": 12,
+  "subject_ko": "낡은 파스텔 점토 여우의 매크로",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/072.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   11,
+   3,
+   15,
+   7,
+   19
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 11,
+    "name_ko": "클레이메이션",
+    "keyword_en": "claymation, stop-motion"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 3,
+    "name_ko": "스플릿 조명",
+    "keyword_en": "split lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 15,
+    "name_ko": "매크로",
+    "keyword_en": "macro lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 7,
+    "name_ko": "파스텔",
+    "keyword_en": "pastel color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 19,
+    "name_ko": "거친 웨더링",
+    "keyword_en": "rough weathered texture"
+   }
+  },
+  "prompt_en": "Claymation, stop-motion close-up of a hand-sculpted pastel clay fox head, visible fingerprints in the clay. Lighting: split lighting, the fox face divided exactly in half, one side lit, one side in darkness. Composition: macro lens, extremely close, clay pores, whisker holes, and cracks filling the frame. Color: pastel color palette, dusty mint, blush pink, pale lavender clay. Rendering: rough weathered texture, chipped paint, scuffs, worn edges, a well-used puppet. Tasteful SFW, no text, no watermark.",
+  "note_ko": "얼굴을 정확히 반으로 가르는 스플릿 조명, 파스텔 점토의 지문과 벗겨진 페인트 웨더링이 매크로로 드러난다."
+ },
+ {
+  "id": 73,
+  "num": "073",
+  "batch": 3,
+  "index_in_batch": 13,
+  "subject_ko": "네온 빗길의 색소폰 연주자, 인상주의",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/073.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   12,
+   4,
+   16,
+   8,
+   0
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 12,
+    "name_ko": "인상주의",
+    "keyword_en": "Impressionism, impressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 4,
+    "name_ko": "림 라이트",
+    "keyword_en": "rim light, kicker light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 16,
+    "name_ko": "얕은 심도",
+    "keyword_en": "shallow depth of field, bokeh"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 8,
+    "name_ko": "네온 팔레트",
+    "keyword_en": "neon color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 0,
+    "name_ko": "굵은 아웃라인",
+    "keyword_en": "bold outlines, heavy contour lines"
+   }
+  },
+  "prompt_en": "Impressionism, impressionist painting of a saxophonist on a rainy neon-lit sidewalk at night, short broken colorful brush dabs — AND bold outlines, heavy black contour lines, thick graphic contours clearly wrapping the musician, hat, and saxophone like cloisonné or stained glass so the outlines are unmistakable. Lighting: rim light, kicker light, a bright luminous edge tracing the silhouette. Composition: shallow depth of field, bokeh, neon signs melting into soft disks. Color: neon color palette, electric pink, cyan, acid green. Tasteful SFW, no text, no watermark.",
+  "note_ko": "짧은 인상주의 붓터치와 네온 보케, 인물을 감싸는 림 라이트, 그리고 형태를 가두는 굵은 외곽선을 함께 보라."
+ },
+ {
+  "id": 74,
+  "num": "074",
+  "batch": 3,
+  "index_in_batch": 14,
+  "subject_ko": "아치 문 역광의 드레이퍼리 인물, 바로크",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/074.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   13,
+   5,
+   17,
+   9,
+   1
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 13,
+    "name_ko": "바로크 회화",
+    "keyword_en": "Baroque painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 5,
+    "name_ko": "역광 실루엣",
+    "keyword_en": "backlit silhouette, contre-jour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 17,
+    "name_ko": "삼분할",
+    "keyword_en": "rule of thirds"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 9,
+    "name_ko": "어스톤",
+    "keyword_en": "earth tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 1,
+    "name_ko": "무윤곽 채색",
+    "keyword_en": "painterly, no lineart, soft edges"
+   }
+  },
+  "prompt_en": "Baroque painting of a noble figure in heavy folded drapery standing in a stone archway, painterly with no lineart, soft edges, color and value only, no ink contours. Lighting: backlit silhouette, contre-jour, the figure mostly a dark shape against a blazing light in the doorway, with just enough wrap light to reveal rich Baroque folds. Composition: rule of thirds, the silhouetted figure placed on the left third, not centered, open space to the right. Color: earth tones, umber, ochre, olive, dusty clay, no saturated jewel colors. Tasteful SFW, no text, no watermark.",
+  "note_ko": "인물이 삼분할 왼쪽에 놓인 역광 실루엣, 어스톤과 선 없는 채색으로만 드러난 바로크 드레이퍼리를 보라."
+ },
+ {
+  "id": 75,
+  "num": "075",
+  "batch": 3,
+  "index_in_batch": 15,
+  "subject_ko": "중앙 대칭 아르누보 초상, 주얼톤",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/075.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   14,
+   6,
+   18,
+   10,
+   2
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 14,
+    "name_ko": "아르누보",
+    "keyword_en": "Art Nouveau"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 6,
+    "name_ko": "삼점 조명",
+    "keyword_en": "three-point lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 18,
+    "name_ko": "중앙 대칭",
+    "keyword_en": "centered symmetrical composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 10,
+    "name_ko": "주얼톤",
+    "keyword_en": "jewel tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 2,
+    "name_ko": "셀 채색",
+    "keyword_en": "cel shading, hard shadow shapes"
+   }
+  },
+  "prompt_en": "Art Nouveau poster-like portrait of a woman with flowing hair that becomes vines and peacock feathers, whiplash curves and decorative floral framing. Lighting: three-point lighting, clear key, fill, and back rim, studio-lit face and hair. Composition: centered symmetrical composition, the figure and ornamental frame perfectly mirrored left and right, formal and still. Color: jewel tones, emerald, sapphire, and ruby, deep luxurious hues. Rendering: cel shading, hard shadow shapes, flat stepped color, animation-like shadow bands on an Art Nouveau design. Tasteful SFW, no text, no lettering, no watermark.",
+  "note_ko": "완벽한 중앙 대칭과 에메랄드·루비 주얼톤, 장식 곡선 위에 올라간 셀 채색의 평면 그림자를 보라."
+ },
+ {
+  "id": 76,
+  "num": "076",
+  "batch": 3,
+  "index_in_batch": 16,
+  "subject_ko": "창백한 여백 속 고립된 표현주의 인물",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/076.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   15,
+   7,
+   19,
+   11,
+   3
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 15,
+    "name_ko": "표현주의",
+    "keyword_en": "Expressionism, expressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 7,
+    "name_ko": "하이키",
+    "keyword_en": "high-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 19,
+    "name_ko": "여백 고립",
+    "keyword_en": "negative space composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 11,
+    "name_ko": "저채도",
+    "keyword_en": "muted desaturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 3,
+    "name_ko": "부드러운 블렌딩",
+    "keyword_en": "soft blended shading, airbrush"
+   }
+  },
+  "prompt_en": "Expressionism, expressionist painting of a lone distorted figure, elongated anxious face and twisted hands, standing very small in a vast nearly empty pale room or snow field. Lighting: high-key lighting, almost shadowless bright exposure, washed pale walls. Composition: negative space composition, huge empty white-gray field, the figure isolated in a corner or along one edge. Color: muted desaturated colors, gray-green and dusty mauve, almost no chroma. Rendering: soft blended shading, airbrush-like melted transitions, no hard contours. Tasteful SFW, no text, no watermark.",
+  "note_ko": "하이키 여백에 작게 고립된 왜곡 인물. 저채도와 부드러운 블렌딩이 표현주의 불안을 소리 없이 밀어낸다."
+ },
+ {
+  "id": 77,
+  "num": "077",
+  "batch": 3,
+  "index_in_batch": 17,
+  "subject_ko": "광활한 저키 풍경 속 작은 입체주의 기수",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/077.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   16,
+   8,
+   0,
+   12,
+   4
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 16,
+    "name_ko": "입체주의",
+    "keyword_en": "Cubism, cubist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 8,
+    "name_ko": "로우키",
+    "keyword_en": "low-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 0,
+    "name_ko": "익스트림 와이드",
+    "keyword_en": "extreme wide shot, extreme long shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 12,
+    "name_ko": "고채도",
+    "keyword_en": "vivid saturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 4,
+    "name_ko": "크로스해칭",
+    "keyword_en": "cross-hatching"
+   }
+  },
+  "prompt_en": "Cubism, cubist painting of a tiny fragmented rider and a shattered village set in an immense dark landscape of broken geometric planes, the figures very small in the vast space. Lighting: low-key lighting, most of the canvas in deep shadow, only a few facets catching light. Composition: extreme wide shot, extreme long shot, environment dominates, human scale is tiny. Color: vivid saturated colors, intense cobalt, scarlet, and lemon shards flashing out of the dark. Rendering: cross-hatching, intersecting ink-like hatched lines building every plane and shadow. Tasteful SFW, no text, no watermark.",
+  "note_ko": "익스트림 와이드로 작아진 기수, 어둠(로우키) 속에서 터지는 고채도 입체주의 면, 면을 쌓은 크로스해칭을 보라."
+ },
+ {
+  "id": 78,
+  "num": "078",
+  "batch": 3,
+  "index_in_batch": 18,
+  "subject_ko": "어항 머리를 한 전신 인물, 점묘 초현실",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/078.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   17,
+   9,
+   1,
+   13,
+   5
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 17,
+    "name_ko": "초현실주의",
+    "keyword_en": "Surrealism, surrealist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 9,
+    "name_ko": "키아로스쿠로",
+    "keyword_en": "chiaroscuro"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 1,
+    "name_ko": "풀샷",
+    "keyword_en": "full shot, full body shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 13,
+    "name_ko": "틸 앤 오렌지",
+    "keyword_en": "teal and orange cinematic grade"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 5,
+    "name_ko": "점묘",
+    "keyword_en": "pointillism, stippling"
+   }
+  },
+  "prompt_en": "Surrealism, surrealist painting, a full shot, full body shot from head to toe of a calm person wearing a Victorian coat, their head replaced by a large glowing glass fishbowl with a goldfish inside, standing in a dark hall. Lighting: chiaroscuro, violent contrast, a single harsh beam, deep black shadows swallowing most of the room. Color: teal and orange cinematic grade, warm orange skin and coat highlights, teal shadows and floor. Rendering: pointillism, stippling, the entire image built from visible dots of color, no smooth paint strokes. Tasteful SFW, no text, no watermark.",
+  "note_ko": "머리부터 발끝까지의 풀샷, 한 줄기 키아로스쿠로, 틸 앤 오렌지, 점묘로 전체가 찍혀 있는 초현실 장면을 보라."
+ },
+ {
+  "id": 79,
+  "num": "079",
+  "batch": 3,
+  "index_in_batch": 19,
+  "subject_ko": "원색 팝아트로 그린 햄버거와 소다를 든 사람",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/079.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   18,
+   10,
+   2,
+   14,
+   6
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 18,
+    "name_ko": "팝아트",
+    "keyword_en": "Pop Art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 10,
+    "name_ko": "소프트 라이트",
+    "keyword_en": "soft diffused light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 2,
+    "name_ko": "미디엄 샷",
+    "keyword_en": "medium shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 14,
+    "name_ko": "원색",
+    "keyword_en": "primary colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 6,
+    "name_ko": "임파스토",
+    "keyword_en": "impasto, visible brushstrokes"
+   }
+  },
+  "prompt_en": "Pop Art painting, medium shot of a young person holding a bright soda bottle and a burger, waist-up, poster-like and graphic. Lighting: soft diffused light, even gentle illumination, almost no hard shadows on the face. Color: primary colors only, bold red, yellow, and blue, Ben-Day energy but the paint is thick. Rendering: impasto, visible brushstrokes, heavy ridges of oil-like paint standing off the surface, not flat silkscreen. Tasteful SFW, no logos, no readable text, no watermark.",
+  "note_ko": "허리 위 미디엄 샷의 원색 팝아트. 빛은 부드러운데 임파스토 붓자국은 두껍게 살아 있다."
+ },
+ {
+  "id": 80,
+  "num": "080",
+  "batch": 3,
+  "index_in_batch": 20,
+  "subject_ko": "하드 라이트가 가른 삼색 벡터 얼굴 클로즈업",
+  "width": 1152,
+  "height": 864,
+  "original": "images/original/080.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   19,
+   11,
+   3,
+   15,
+   7
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 19,
+    "name_ko": "미니멀 벡터",
+    "keyword_en": "minimalist vector illustration, flat design"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 11,
+    "name_ko": "하드 라이트",
+    "keyword_en": "hard light, harsh sunlight"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 3,
+    "name_ko": "클로즈업",
+    "keyword_en": "close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 15,
+    "name_ko": "삼색 조화",
+    "keyword_en": "triadic color scheme"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 7,
+    "name_ko": "스푸마토",
+    "keyword_en": "sfumato, smoky soft transitions"
+   }
+  },
+  "prompt_en": "Minimalist vector illustration, flat design, a tight close-up of a face built from simple flat geometric color shapes, like a modern poster or SVG, clean and graphic, not a realistic painting. Lighting: hard light, harsh sunlight, long sharp geometric shadow shapes cut across the cheek and nose. Color: triadic color scheme, clearly separated red, yellow, and blue shapes. Rendering: sfumato, smoky soft transitions only at some form edges, where a few boundaries dissolve into smoky soft gradients while most shapes stay flat. Tasteful SFW, no text, no watermark.",
+  "note_ko": "빨강·노랑·파랑 삼색과 하드 라이트의 기하 그림자, 평평한 벡터 면 중 일부 경계만 스푸마토처럼 녹아 있는 점을 보라."
+ },
+ {
+  "id": 81,
+  "num": "081",
+  "batch": 4,
+  "index_in_batch": 1,
+  "subject_ko": "네온 골목에서 옆모습으로 선 젊은 남자",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/081.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   0,
+   16,
+   12,
+   8,
+   4
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 0,
+    "name_ko": "실사 사진",
+    "keyword_en": "photorealistic photography"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 16,
+    "name_ko": "측면광",
+    "keyword_en": "side lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 12,
+    "name_ko": "측면 프로필",
+    "keyword_en": "profile view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 8,
+    "name_ko": "네온 팔레트",
+    "keyword_en": "neon color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 4,
+    "name_ko": "크로스해칭",
+    "keyword_en": "cross-hatching"
+   }
+  },
+  "prompt_en": "A photorealistic photography portrait of a young East Asian man in a rain-slick neon alley at night, strict side profile facing left. Strong side lighting from camera-left rakes across cheek, nose, and leather jacket, far side in deep shadow. Neon color palette of magenta, electric cyan, and acid green from signs on wet pavement. The shadowed planes of the face, neck, jacket, and brick wall are filled with clearly visible hand-engraved cross-hatching, dense criss-cross hatch lines like a steel engraving or photogravure, while highlights stay photographic.",
+  "note_ko": "옆빛으로 갈린 프로필과 마젠타·시안 네온을 보되, 그림자 면이 사진 위에 교차해칭으로 새겨진 점이 핵심이다."
+ },
+ {
+  "id": 82,
+  "num": "082",
+  "batch": 4,
+  "index_in_batch": 2,
+  "subject_ko": "빛줄기 아래 작은 사슴이 있는 거목 숲",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/082.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   1,
+   17,
+   13,
+   9,
+   5
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 1,
+    "name_ko": "유화",
+    "keyword_en": "oil painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 17,
+    "name_ko": "볼류메트릭 라이트",
+    "keyword_en": "volumetric lighting, god rays"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 13,
+    "name_ko": "광각 24mm",
+    "keyword_en": "24mm wide-angle lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 9,
+    "name_ko": "어스톤",
+    "keyword_en": "earth tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 5,
+    "name_ko": "점묘",
+    "keyword_en": "pointillism, stippling"
+   }
+  },
+  "prompt_en": "An oil painting of a huge old-growth forest interior that feels like a cathedral, viewed with a 24mm wide-angle lens so towering tree trunks recede and the ground plane stretches toward the viewer; a small deer stands among the roots for scale. Volumetric lighting with dramatic god rays of dusty sunlight pouring through the canopy in visible shafts. Earth tones only: raw umber, olive, ochre, clay, moss green, warm dirt. The oil paint is applied as pointillism and stippling — the entire image is built from clearly visible dots and dabs of oil paint, not smooth blends.",
+  "note_ko": "광각으로 벌어진 숲 공간과 공기 속 빛줄기를, 흙색 유화의 점점한 점묘로 쌓아 올린 것을 본다."
+ },
+ {
+  "id": 83,
+  "num": "083",
+  "batch": 4,
+  "index_in_batch": 3,
+  "subject_ko": "네온이 스민 보석색 수채 인물",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/083.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   2,
+   18,
+   14,
+   10,
+   7
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 2,
+    "name_ko": "수채화",
+    "keyword_en": "watercolor"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 18,
+    "name_ko": "네온 조명",
+    "keyword_en": "neon lighting, colored gel lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 14,
+    "name_ko": "85mm 인물 렌즈",
+    "keyword_en": "85mm portrait lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 10,
+    "name_ko": "주얼톤",
+    "keyword_en": "jewel tones"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 7,
+    "name_ko": "스푸마토",
+    "keyword_en": "sfumato, smoky soft transitions"
+   }
+  },
+  "prompt_en": "A watercolor portrait cropped like an 85mm portrait lens, head and shoulders of a woman with dark hair looking slightly off camera. She is lit by neon lighting: pink and teal neon signs wash colored light across her face, hair, and clothes. Jewel tones throughout: emerald earrings, sapphire silk blouse, ruby lipstick, deep amethyst shadows. Soft sfumato: watercolor edges dissolve like smoke with wet-into-wet transitions, no hard contours. Transparent watercolor washes and paper texture visible.",
+  "note_ko": "85mm처럼 자른 얼굴에 분홍·청록 네온과 에메랄드·사파이어가 번지고, 윤곽은 스푸마토처럼 녹는다. 임파스토는 수채와 모순되어 스푸마토로 바꿨다."
+ },
+ {
+  "id": 84,
+  "num": "084",
+  "batch": 4,
+  "index_in_batch": 4,
+  "subject_ko": "촛불을 감싼 주름진 손의 매크로",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/084.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   3,
+   19,
+   15,
+   11,
+   7
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 3,
+    "name_ko": "과슈",
+    "keyword_en": "gouache painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 19,
+    "name_ko": "촛불·실용광",
+    "keyword_en": "candlelight, practical lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 15,
+    "name_ko": "매크로",
+    "keyword_en": "macro lens"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 11,
+    "name_ko": "저채도",
+    "keyword_en": "muted desaturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 7,
+    "name_ko": "스푸마토",
+    "keyword_en": "sfumato, smoky soft transitions"
+   }
+  },
+  "prompt_en": "A gouache painting, extreme macro of elderly weathered hands cupped around a short burning candle, filling the frame. Candlelight is the only light, warm flicker on wrinkles and nails. Muted desaturated colors: dusty taupe, faded ochre, gray-brown, dull cream. Sfumato smoky soft transitions in a soft plume of smoke. Opaque matte gouache with a dry chalky velvety finish, not oil or impasto. The wick is a short ordinary blackened cotton wick.",
+  "note_ko": "화면을 채운 손과 밀랍의 매크로, 촛불만이 광원이며, 저채도 과슈의 매트한 면이 연기 속에서 스푸마토처럼 녹는다."
+ },
+ {
+  "id": 85,
+  "num": "085",
+  "batch": 4,
+  "index_in_batch": 5,
+  "subject_ko": "고채도 색연필로 그린 여성 초상",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/085.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   4,
+   0,
+   16,
+   12,
+   8
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 4,
+    "name_ko": "연필 소묘",
+    "keyword_en": "pencil drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 0,
+    "name_ko": "렘브란트 조명",
+    "keyword_en": "Rembrandt lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 16,
+    "name_ko": "얕은 심도",
+    "keyword_en": "shallow depth of field, bokeh"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 12,
+    "name_ko": "고채도",
+    "keyword_en": "vivid saturated colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 8,
+    "name_ko": "하드 엣지",
+    "keyword_en": "hard-edged shapes, sharp cut edges"
+   }
+  },
+  "prompt_en": "A colored pencil drawing of a young woman's face, a classic portrait study turned about 30 degrees. Rembrandt lighting with a single key at 45 degrees and a triangle of light intended on the far cheek. Shallow depth of field: eyes sharp, background as soft colored-pencil bokeh circles. Vivid saturated colors: emerald coat, crimson scarf, teal earrings, not monochrome. Hard-edged shapes on coat and scarf. Visible colored pencil strokes.",
+  "note_ko": "흑연 대신 고채도 색연필로 그렸고, 배경 보케로 얕은 심도를, 코트와 스카프의 칼같은 경계로 하드 엣지를 본다. 렘브란트 광삼각은 또렷하기보다 부드러운 편이다."
+ },
+ {
+  "id": 86,
+  "num": "086",
+  "batch": 4,
+  "index_in_batch": 6,
+  "subject_ko": "틸·오렌지 목탄으로 그린 남성 초상",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/086.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   5,
+   1,
+   17,
+   13,
+   9
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 5,
+    "name_ko": "목탄화",
+    "keyword_en": "charcoal drawing"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 1,
+    "name_ko": "버터플라이 조명",
+    "keyword_en": "butterfly lighting, Paramount lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 17,
+    "name_ko": "삼분할",
+    "keyword_en": "rule of thirds"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 13,
+    "name_ko": "틸 앤 오렌지",
+    "keyword_en": "teal and orange cinematic grade"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 9,
+    "name_ko": "느슨한 스케치",
+    "keyword_en": "loose sketchy linework"
+   }
+  },
+  "prompt_en": "A loose sketchy charcoal and colored-conte drawing of a man's face and upper torso on gray toned paper, the face nearly frontal. Butterfly lighting: a key light directly in front and slightly above, with a small butterfly-shaped shadow under the nose. Rule of thirds: eyes on the upper-third intersection, body on the left third, open space on the right. Teal and orange cinematic grade in the charcoal. Loose sketchy linework, searching overlapping strokes, not tight or photoreal.",
+  "note_ko": "인물을 왼쪽 삼분할에 두고, 코 아래 나비 그림자(버터플라이)와 틸 그림자·오렌지 하이라이트, 끝나지 않은 듯한 느슨한 선을 본다."
+ },
+ {
+  "id": 87,
+  "num": "087",
+  "batch": 4,
+  "index_in_batch": 7,
+  "subject_ko": "원색 의상의 정면 대칭 수호상",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/087.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   6,
+   2,
+   18,
+   14,
+   10
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 6,
+    "name_ko": "잉크 선화",
+    "keyword_en": "ink line art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 2,
+    "name_ko": "루프 조명",
+    "keyword_en": "loop lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 18,
+    "name_ko": "중앙 대칭",
+    "keyword_en": "centered symmetrical composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 14,
+    "name_ko": "원색",
+    "keyword_en": "primary colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 10,
+    "name_ko": "초정밀 묘사",
+    "keyword_en": "ultra detailed, intricate detail"
+   }
+  },
+  "prompt_en": "A perfectly centered symmetrical ink line art of a seated ceremonial guardian in elaborate costume, face dead-center, ornaments and architecture mirroring left and right. Ultra detailed intricate black ink linework on every pattern, hair, embroidery, and jewelry. Flat fills in primary colors only: pure red, yellow, and blue, plus black and paper white. Loop lighting as a small loop-shaped shadow of the nose that falls just beside the nostril onto the cheek, rendered with gentle ink hatching. No decorative circles on the face.",
+  "note_ko": "좌우가 거울처럼 맞는 정중앙 구도와 빨강·노랑·파랑 면, 초정밀 잉크 선을 먼저 보고, 코 옆의 작은 고리 그림자로 루프 조명을 찾는다."
+ },
+ {
+  "id": 88,
+  "num": "088",
+  "batch": 4,
+  "index_in_batch": 8,
+  "subject_ko": "여백 속에 선, 얼굴이 반으로 갈린 기모노 여인",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/088.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   7,
+   3,
+   19,
+   15,
+   11
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 7,
+    "name_ko": "우키요에 목판화",
+    "keyword_en": "ukiyo-e woodblock print"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 3,
+    "name_ko": "스플릿 조명",
+    "keyword_en": "split lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 19,
+    "name_ko": "여백 고립",
+    "keyword_en": "negative space composition"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 15,
+    "name_ko": "삼색 조화",
+    "keyword_en": "triadic color scheme"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 11,
+    "name_ko": "생략과 단순화",
+    "keyword_en": "simplified stylized forms, reduced detail"
+   }
+  },
+  "prompt_en": "A ukiyo-e woodblock print of a standing Japanese woman in a simple kimono, placed small at the far left of the frame against a vast empty cream sky, a negative space composition. Split lighting: her face and body are divided vertically down the exact center, the left half pale and lit, the right half a flat dark gray-blue shadow, a hard straight divide. Triadic color scheme of indigo blue, vermillion red, and golden yellow, plus black outlines and cream paper. Simplified stylized forms, reduced detail, flat color fields, bold contours, Edo-period Japanese woodblock.",
+  "note_ko": "넓은 여백에 작게 놓인 인물, 얼굴과 옷이 한가운데서 빛과 그림자로 갈라진 스플릿, 청·홍·황의 삼색과 단순한 판화 면을 함께 본다."
+ },
+ {
+  "id": 89,
+  "num": "089",
+  "batch": 4,
+  "index_in_batch": 9,
+  "subject_ko": "골드 협곡 가장자리의 작은 여행자",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/089.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   8,
+   4,
+   0,
+   16,
+   12
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 8,
+    "name_ko": "셀 애니메이션",
+    "keyword_en": "anime cel shading, animation still"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 4,
+    "name_ko": "림 라이트",
+    "keyword_en": "rim light, kicker light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 0,
+    "name_ko": "익스트림 와이드",
+    "keyword_en": "extreme wide shot, extreme long shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 16,
+    "name_ko": "골드 브론즈",
+    "keyword_en": "gold and bronze palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 12,
+    "name_ko": "매트 질감",
+    "keyword_en": "matte surface, non-reflective"
+   }
+  },
+  "prompt_en": "An anime cel-shading animation still, an extreme wide shot of a lone small traveler standing in an immense gold-and-bronze desert canyon at dusk. Gold and bronze palette: sand, cliffs, sky, and clothing all in metallic gold, bronze, and amber. Strong rim light traces a bright outline around the tiny figure and along the canyon ridges, separating them from the sky. Matte surface, non-reflective cel paint, no specular gloss, hard cel shadow shapes and clean animation linework. The figure is very small in the frame to sell the scale.",
+  "note_ko": "인물이 점처럼 작은 익스트림 와이드에서, 금·청동 팔레트와 매트한 셀 채색, 그리고 윤곽을 따라 빛나는 림 라이트를 찾는다."
+ },
+ {
+  "id": 90,
+  "num": "090",
+  "batch": 4,
+  "index_in_batch": 10,
+  "subject_ko": "분홍 하늘 아래 옥상의 실루엣 히어로",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/090.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   9,
+   5,
+   1,
+   17,
+   13
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 9,
+    "name_ko": "미국 코믹북",
+    "keyword_en": "comic book style, graphic novel"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 5,
+    "name_ko": "역광 실루엣",
+    "keyword_en": "backlit silhouette, contre-jour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 1,
+    "name_ko": "풀샷",
+    "keyword_en": "full shot, full body shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 17,
+    "name_ko": "핑크 라벤더",
+    "keyword_en": "pink and lavender dreamy palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 13,
+    "name_ko": "글로시 반사",
+    "keyword_en": "glossy reflective surface"
+   }
+  },
+  "prompt_en": "A comic book style graphic novel full shot, head-to-toe, of an original superhero in a simple rounded helmet and a long plain cape standing on a wet city rooftop, unbranded and not an existing franchise. True backlit silhouette, contre-jour: the body is almost entirely black against a blazing sky, only a thin bright rim and the cape outline readable. Pink and lavender dreamy palette in the sky and city glow. Glossy reflective wet rooftop puddles clearly mirror the pink-lavender sky and the black silhouette. Bold black ink lines, graphic novel energy.",
+  "note_ko": "전신이 들어간 풀샷에서 인물은 역광으로 검게 남고, 분홍·라벤더 하늘이 젖은 옥상에 글로시하게 비치는 것을 본다."
+ },
+ {
+  "id": 91,
+  "num": "091",
+  "batch": 4,
+  "index_in_batch": 11,
+  "subject_ko": "시계를 고치는 세피아 안드로이드",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/091.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   10,
+   6,
+   2,
+   18,
+   14
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 10,
+    "name_ko": "3D CGI",
+    "keyword_en": "3D render, octane render"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 6,
+    "name_ko": "삼점 조명",
+    "keyword_en": "three-point lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 2,
+    "name_ko": "미디엄 샷",
+    "keyword_en": "medium shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 18,
+    "name_ko": "세피아",
+    "keyword_en": "sepia tone"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 14,
+    "name_ko": "필름 그레인",
+    "keyword_en": "film grain"
+   }
+  },
+  "prompt_en": "A clearly 3D CGI octane render, medium shot waist-up, of an elderly android watchmaker at a wooden bench, with visible mechanical joints at the neck and fingers and a glass loupe. Three-point lighting: a clear key on one side of the face, a softer fill on the other, and a distinct backlight rim on hair and metal shoulders. The entire image is in sepia tone, brown monochrome like an old photograph. Visible analog film grain over the CG surfaces. Octane-quality shaders and crisp raytraced reflections in metal tools.",
+  "note_ko": "허리 위 미디엄 샷의 3D 인형에 키·필·백 라이트가 갖춰지고, 세피아 단색과 필름 그레인이 디지털 표면에 입혀진다."
+ },
+ {
+  "id": 92,
+  "num": "092",
+  "batch": 4,
+  "index_in_batch": 12,
+  "subject_ko": "하이키로 찍은 클레이 여우 얼굴",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/092.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   11,
+   7,
+   3,
+   19,
+   15
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 11,
+    "name_ko": "클레이메이션",
+    "keyword_en": "claymation, stop-motion"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 7,
+    "name_ko": "하이키",
+    "keyword_en": "high-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 3,
+    "name_ko": "클로즈업",
+    "keyword_en": "close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 19,
+    "name_ko": "바랜 필름",
+    "keyword_en": "faded film look, faded vintage colors"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 15,
+    "name_ko": "하프톤",
+    "keyword_en": "halftone dots"
+   }
+  },
+  "prompt_en": "A claymation stop-motion close-up of a small handmade clay fox face filling the frame, fingerprints, tool marks, and uneven clay seams clearly visible. High-key lighting: bright, almost shadowless, cheerful, white backdrop. Faded film look, faded vintage colors: washed-out highlights, low contrast, bleached dusty orange, cream, and muted teal-gray. Fine halftone or print-dot texture across the image, as if a magazine still of a stop-motion film.",
+  "note_ko": "얼굴이 가득 찬 클로즈업에서 점토 지문과 거의 그림자 없는 하이키, 바랜 빈티지 색을 보고, 인쇄 망점(하프톤)은 배경과 중단에 미세하게 붙어 있다."
+ },
+ {
+  "id": 93,
+  "num": "093",
+  "batch": 4,
+  "index_in_batch": 13,
+  "subject_ko": "거대한 눈과 볼만 담은 따뜻한 인상주의 얼굴",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/093.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   12,
+   8,
+   4,
+   0,
+   16
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 12,
+    "name_ko": "인상주의",
+    "keyword_en": "Impressionism, impressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 8,
+    "name_ko": "로우키",
+    "keyword_en": "low-key lighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 4,
+    "name_ko": "익스트림 클로즈업",
+    "keyword_en": "extreme close-up"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 0,
+    "name_ko": "웜톤",
+    "keyword_en": "warm color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 16,
+    "name_ko": "카툰 과장 비율",
+    "keyword_en": "exaggerated cartoon proportions"
+   }
+  },
+  "prompt_en": "An impressionist painting, extreme close-up filling the entire frame with a face that has exaggerated cartoon proportions: one huge round eye, a tiny nose, and a big oversized round cheek. Low-key lighting: the image is mostly dark, a small warm lamp lights only part of the giant eye and the cheek. Warm color palette: cadmium red, orange, yellow ochre, candle gold, burnt sienna. Short visible impressionist brushstrokes and broken color, atmosphere over outline.",
+  "note_ko": "눈과 볼만 확대된 익스트림 클로즈업에서, 카툰처럼 과장된 비율이 짧은 인상주의 붓질과 어두운 웜톤 로우키 빛으로 그려진 것을 본다."
+ },
+ {
+  "id": 94,
+  "num": "094",
+  "batch": 4,
+  "index_in_batch": 14,
+  "subject_ko": "차가운 빛 아래 첼로를 켜는 청년",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/094.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   13,
+   9,
+   5,
+   1,
+   17
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 13,
+    "name_ko": "바로크 회화",
+    "keyword_en": "Baroque painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 9,
+    "name_ko": "키아로스쿠로",
+    "keyword_en": "chiaroscuro"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 5,
+    "name_ko": "아이레벨",
+    "keyword_en": "eye-level shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 1,
+    "name_ko": "쿨톤",
+    "keyword_en": "cool color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 17,
+    "name_ko": "사실적 비율",
+    "keyword_en": "realistic anatomy and proportions"
+   }
+  },
+  "prompt_en": "A Baroque oil painting, eye-level shot of a realistic-proportioned young man in 17th-century dress playing a cello, life-size accurate anatomy. Chiaroscuro: violent contrast of light and dark, a single cool light carving the face, hands, and white collar out of deep shadow. Cool color palette: slate blue, icy gray, cold moonlight, blue-green drapery, pale cool flesh, silver highlights, not the usual warm Baroque gold. Rich fabric folds, classical oil technique.",
+  "note_ko": "눈높이의 사실적 인체를, 바로크 특유의 강한 명암(키아로스쿠로)으로 드러내되, 색은 금빛 대신 차가운 청회색이다."
+ },
+ {
+  "id": 95,
+  "num": "095",
+  "batch": 4,
+  "index_in_batch": 15,
+  "subject_ko": "황금 테두리 속 보색의 아르누보 여인",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/095.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   14,
+   10,
+   6,
+   2,
+   18
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 14,
+    "name_ko": "아르누보",
+    "keyword_en": "Art Nouveau"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 10,
+    "name_ko": "소프트 라이트",
+    "keyword_en": "soft diffused light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 6,
+    "name_ko": "로우앵글",
+    "keyword_en": "low angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 2,
+    "name_ko": "보색 대비",
+    "keyword_en": "complementary colors, orange and teal"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 18,
+    "name_ko": "애니메 얼굴 비율",
+    "keyword_en": "anime large-eye facial proportions"
+   }
+  },
+  "prompt_en": "An Art Nouveau poster-like illustration of a tall elegant woman, viewed from a low angle so we look up at her elongated figure, her flowing dress and hair rising into the top of the frame. Soft diffused light, gentle and even, no hard shadows. Complementary colors: deep violet and warm gold, plus stylized botanical vines in whiplash Art Nouveau curves around a decorative arched frame, Mucha-style ornaments. Her face uses anime large-eye facial proportions: very large shining eyes, a small nose, and a small mouth, while the rest of the design stays Art Nouveau.",
+  "note_ko": "아래에서 올려다본 긴 실루엣, 보색인 보라와 금의 장식 곡선, 부드러운 빛, 그리고 아르누보 틀 안에 들어간 애니메처럼 큰 눈을 본다."
+ },
+ {
+  "id": 96,
+  "num": "096",
+  "batch": 4,
+  "index_in_batch": 16,
+  "subject_ko": "위에서 내려다본 누런 폐정의 굽은 사람",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/096.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   15,
+   11,
+   7,
+   3,
+   19
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 15,
+    "name_ko": "표현주의",
+    "keyword_en": "Expressionism, expressionist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 11,
+    "name_ko": "하드 라이트",
+    "keyword_en": "hard light, harsh sunlight"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 7,
+    "name_ko": "하이앵글",
+    "keyword_en": "high angle shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 3,
+    "name_ko": "유사색",
+    "keyword_en": "analogous color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 19,
+    "name_ko": "거친 웨더링",
+    "keyword_en": "rough weathered texture"
+   }
+  },
+  "prompt_en": "An expressionist painting, high angle shot looking steeply down on a hunched solitary figure crossing a crumbling courtyard, the figure appearing small and exposed. Hard light and harsh sunlight: razor-sharp shadow edges, brutal noon intensity. Analogous color palette of neighboring sickly hues only: yellow, yellow-green, olive, and sour chartreuse. Rough weathered texture everywhere: peeling plaster, pitted stone, a worn patched coat. Distorted expressionist anatomy, jagged violent brushwork.",
+  "note_ko": "하이앵글로 작아 보이는 왜곡된 인물, 칼같은 햇빛 그림자, 노랑·올리브의 유사색, 벗겨지고 금 간 웨더링이 한 화면에서 감정을 과장한다."
+ },
+ {
+  "id": 97,
+  "num": "097",
+  "batch": 4,
+  "index_in_batch": 17,
+  "subject_ko": "황금빛 단색의 입체주의 카페 탁자",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/097.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   16,
+   12,
+   8,
+   4,
+   0
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 16,
+    "name_ko": "입체주의",
+    "keyword_en": "Cubism, cubist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 12,
+    "name_ko": "골든아워",
+    "keyword_en": "golden hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 8,
+    "name_ko": "버드아이",
+    "keyword_en": "bird's-eye view, overhead top-down"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 4,
+    "name_ko": "단색",
+    "keyword_en": "monochromatic palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 0,
+    "name_ko": "굵은 아웃라인",
+    "keyword_en": "bold outlines, heavy contour lines"
+   }
+  },
+  "prompt_en": "A cubist painting, bird's-eye view and overhead top-down of a plaza cafe: a round table, a guitar, glasses, a cup, and a seated figure, all fragmented into geometric planes, clearly seen from above. Golden hour lighting: low warm late-day sun rakes across the facets, long golden shadows. Monochromatic palette: only golds, ambers, ochres, and dark brown. Bold outlines and heavy contour lines around every plane and object.",
+  "note_ko": "수직으로 내려다본 탁자와 기타가 면으로 쪼개지고, 골든아워의 긴 그림자와 금빛 단색, 모든 면을 가두는 굵은 윤곽이 한꺼번에 보인다."
+ },
+ {
+  "id": 98,
+  "num": "098",
+  "batch": 4,
+  "index_in_batch": 18,
+  "subject_ko": "블루아워 하늘로 떠오른 거대한 돌고기",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/098.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   17,
+   13,
+   9,
+   6,
+   1
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 17,
+    "name_ko": "초현실주의",
+    "keyword_en": "Surrealism, surrealist painting"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 13,
+    "name_ko": "블루아워",
+    "keyword_en": "blue hour"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 9,
+    "name_ko": "웜즈아이",
+    "keyword_en": "worm's-eye view"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 6,
+    "name_ko": "선택 강조색",
+    "keyword_en": "muted palette with a single accent color"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 1,
+    "name_ko": "무윤곽 채색",
+    "keyword_en": "painterly, no lineart, soft edges"
+   }
+  },
+  "prompt_en": "A surrealist painting from a worm's-eye view: the camera sits down in the cobblestones and tilts almost straight up, so tall tenement walls rush upward and most of the frame is deep blue hour sky. A gigantic stone fish floats overhead, and a huge inverted staircase hangs from the sky. Blue hour lighting: post-sunset cool blue twilight. Muted nearly colorless surroundings with a single accent color: one warm orange window glowing in the dusk. Painterly, no lineart, soft edges, forms made only of color and value.",
+  "note_ko": "땅바닥에서 올려다본 거대 물고기와 거꾸로 된 계단, 선 없는 회화적 터치, 푸른 황혼 속에 창 하나만이 주황으로 강조된다. 흑백은 블루아워를 지우므로 선택 강조색으로 바꿨다."
+ },
+ {
+  "id": 99,
+  "num": "099",
+  "batch": 4,
+  "index_in_batch": 19,
+  "subject_ko": "기울어진 화면의 팝아트 놀란 여인",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/099.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   18,
+   14,
+   10,
+   6,
+   2
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 18,
+    "name_ko": "팝아트",
+    "keyword_en": "Pop Art"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 14,
+    "name_ko": "탑 라이트",
+    "keyword_en": "overhead lighting, top light"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 10,
+    "name_ko": "더치앵글",
+    "keyword_en": "Dutch angle, tilted angle"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 6,
+    "name_ko": "선택 강조색",
+    "keyword_en": "muted palette with a single accent color"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 2,
+    "name_ko": "셀 채색",
+    "keyword_en": "cel shading, hard shadow shapes"
+   }
+  },
+  "prompt_en": "A Pop Art image in the style of Roy Lichtenstein: a startled woman with comic Ben-Day dots, the entire frame on a strong Dutch angle so the horizon and panel edges are clearly tilted. Overhead top light: light from directly above, casting short downward shadows under the brow, nose, and collar. A muted black, white, and off-gray base with a single accent color — only the lips, earring, and a burst in vivid red. Cel shading with hard shadow shapes, flat graphic color, Ben-Day dots, thick pop-art outlines.",
+  "note_ko": "기울어진 더치앵글과 위에서 내려와 눈·코 밑을 파게 만든 탑 라이트, 무채색 속 빨간 입술만의 강조색, 단계 없는 셀 채색을 본다."
+ },
+ {
+  "id": 100,
+  "num": "100",
+  "batch": 4,
+  "index_in_batch": 20,
+  "subject_ko": "어깨 너머로 바라본 파스텔 등불",
+  "width": 1024,
+  "height": 1024,
+  "original": "images/original/100.jpg",
+  "upscale4x": null,
+  "tag_indices": [
+   19,
+   15,
+   11,
+   7,
+   3
+  ],
+  "tags": {
+   "style": {
+    "label_ko": "화풍",
+    "index": 19,
+    "name_ko": "미니멀 벡터",
+    "keyword_en": "minimalist vector illustration, flat design"
+   },
+   "lighting": {
+    "label_ko": "조명",
+    "index": 15,
+    "name_ko": "언더 라이팅",
+    "keyword_en": "underlighting, uplighting"
+   },
+   "composition": {
+    "label_ko": "구도",
+    "index": 11,
+    "name_ko": "오버 더 숄더",
+    "keyword_en": "over-the-shoulder shot"
+   },
+   "color": {
+    "label_ko": "색감",
+    "index": 7,
+    "name_ko": "파스텔",
+    "keyword_en": "pastel color palette"
+   },
+   "rendering": {
+    "label_ko": "그림체",
+    "index": 3,
+    "name_ko": "부드러운 블렌딩",
+    "keyword_en": "soft blended shading, airbrush"
+   }
+  },
+  "prompt_en": "A minimalist vector illustration in flat design, an over-the-shoulder shot: the back of a person's shoulder, neck, and ear in the foreground as simple geometric shapes, looking toward a small glowing paper lantern on a table. Underlighting: the lantern lights their jaw and cheek from below with a gentle upward glow. Pastel color palette: mint, peach, lilac, cream, and powder blue. Soft blended shading and airbrush-like gradients on the lantern glow and the underside of the cheek, while the rest stays simple geometric vector shapes.",
+  "note_ko": "어깨 너머 시선, 등불이 턱을 아래에서 비추는 언더 라이팅, 민트·복숭아·라일락 파스텔, 평면 벡터에 올라간 부드러운 그라데이션을 본다."
+ }
+]
