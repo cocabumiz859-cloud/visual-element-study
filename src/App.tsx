@@ -641,7 +641,7 @@ export default function App() {
       <Section heading="이미지 갤러리">
         <div style={{ ...rowStyle, marginBottom: 12, alignItems: "center" }}>
           <Button label="전체화면 슬라이드쇼 시작" variant="primary" icon="play" onClick={startShow} />
-          <span style={{ ...theme.font.label, color: theme.text.secondary }}>카드를 누르면 몰입형 뷰어가 열려요. 좌우 스와이프·방향키로 넘기고, 이미지를 탭하면 정보가 나와요. 1~10번은 뷰어에서 원본/4배 업스케일을 비교할 수 있어요.</span>
+          <span style={{ ...theme.font.label, color: theme.text.secondary }}>카드를 누르면 몰입형 뷰어가 열려요. 좌우 스와이프·방향키로 넘기고, 이미지를 탭하면 정보가 나와요. 1~11번은 뷰어에서 원본/4배 업스케일을 비교할 수 있어요.</span>
         </div>
         <div style={{ ...rowStyle, marginBottom: 12, alignItems: "center" }}>
           <Segmented

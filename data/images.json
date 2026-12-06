@@ -528,7 +528,7 @@
   "width": 1152,
   "height": 864,
   "original": "images/original/011.jpg",
-  "upscale4x": null,
+  "upscale4x": "images/upscale4x/011.jpg",
   "tag_indices": [
    10,
    10,
