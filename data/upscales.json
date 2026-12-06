@@ -1,5 +1,5 @@
 {
- "description_ko": "1~81번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
+ "description_ko": "1~100번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
  "note_ko": "x4plus_anime_6B 모델은 애니풍 이미지에 사용. 업스케일은 없던 디테일을 AI가 새로 그려 넣는 방식이라 원본과 미세하게 다를 수 있음.",
  "pairs": [
   {
@@ -1702,6 +1702,405 @@
     ]
    },
    "side_by_side_preview": "images/side-by-side/081.jpg"
+  },
+  {
+   "id": 82,
+   "num": "082",
+   "subject_ko": "빛줄기 아래 작은 사슴이 있는 거목 숲",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/082.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/082.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/082.jpg"
+  },
+  {
+   "id": 83,
+   "num": "083",
+   "subject_ko": "네온이 스민 보석색 수채 인물",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/083.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/083.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/083.jpg"
+  },
+  {
+   "id": 84,
+   "num": "084",
+   "subject_ko": "촛불을 감싼 주름진 손의 매크로",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/084.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/084.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/084.jpg"
+  },
+  {
+   "id": 85,
+   "num": "085",
+   "subject_ko": "고채도 색연필로 그린 여성 초상",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/085.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/085.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/085.jpg"
+  },
+  {
+   "id": 86,
+   "num": "086",
+   "subject_ko": "틸·오렌지 목탄으로 그린 남성 초상",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/086.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/086.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/086.jpg"
+  },
+  {
+   "id": 87,
+   "num": "087",
+   "subject_ko": "원색 의상의 정면 대칭 수호상",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/087.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/087.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/087.jpg"
+  },
+  {
+   "id": 88,
+   "num": "088",
+   "subject_ko": "여백 속에 선, 얼굴이 반으로 갈린 기모노 여인",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/088.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/088.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/088.jpg"
+  },
+  {
+   "id": 89,
+   "num": "089",
+   "subject_ko": "골드 협곡 가장자리의 작은 여행자",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/089.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/089.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/089.jpg"
+  },
+  {
+   "id": 90,
+   "num": "090",
+   "subject_ko": "분홍 하늘 아래 옥상의 실루엣 히어로",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/090.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/090.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/090.jpg"
+  },
+  {
+   "id": 91,
+   "num": "091",
+   "subject_ko": "시계를 고치는 세피아 안드로이드",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/091.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/091.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/091.jpg"
+  },
+  {
+   "id": 92,
+   "num": "092",
+   "subject_ko": "하이키로 찍은 클레이 여우 얼굴",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/092.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/092.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/092.jpg"
+  },
+  {
+   "id": 93,
+   "num": "093",
+   "subject_ko": "거대한 눈과 볼만 담은 따뜻한 인상주의 얼굴",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/093.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/093.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/093.jpg"
+  },
+  {
+   "id": 94,
+   "num": "094",
+   "subject_ko": "차가운 빛 아래 첼로를 켜는 청년",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/094.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/094.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/094.jpg"
+  },
+  {
+   "id": 95,
+   "num": "095",
+   "subject_ko": "황금 테두리 속 보색의 아르누보 여인",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/095.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/095.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/095.jpg"
+  },
+  {
+   "id": 96,
+   "num": "096",
+   "subject_ko": "위에서 내려다본 누런 폐정의 굽은 사람",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/096.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/096.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/096.jpg"
+  },
+  {
+   "id": 97,
+   "num": "097",
+   "subject_ko": "황금빛 단색의 입체주의 카페 탁자",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/097.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/097.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/097.jpg"
+  },
+  {
+   "id": 98,
+   "num": "098",
+   "subject_ko": "블루아워 하늘로 떠오른 거대한 돌고기",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/098.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/098.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/098.jpg"
+  },
+  {
+   "id": 99,
+   "num": "099",
+   "subject_ko": "기울어진 화면의 팝아트 놀란 여인",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/099.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/099.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/099.jpg"
+  },
+  {
+   "id": 100,
+   "num": "100",
+   "subject_ko": "어깨 너머로 바라본 파스텔 등불",
+   "model": "Real-ESRGAN anime_6B",
+   "original": {
+    "src": "images/original/100.jpg",
+    "width": 1024,
+    "height": 1024
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/100.jpg",
+    "width": 4096,
+    "height": 4096,
+    "source_png_size": [
+     4096,
+     4096
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/100.jpg"
   }
  ]
 }
