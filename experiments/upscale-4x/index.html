@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>원본 vs 4배 업스케일 · 1~10번 비교 실험 · 이미지 요소 도감</title>
+    <meta
+      name="description"
+      content="1~10번 이미지의 1152×864 원본과 4608×3456 Real-ESRGAN 4배 업스케일을 커튼·나란히·100% 픽셀 비교로 확인하는 실험 페이지."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0e11'/%3E%3Cpath d='M8 24V13m6 11V8m6 9v7m6-11v11' stroke='%237aa2ff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="topbar-back" href="../../">← 이미지 요소 도감</a>
+      <span class="topbar-path">experiments / upscale-4x</span>
+      <span class="topbar-right"><span class="pill">실험</span></span>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <p class="eyebrow">VISUAL ELEMENT STUDY · EXPERIMENT</p>
+        <h1>원본 vs 4배 업스케일</h1>
+        <p class="lede">
+          1~10번 이미지의 <b>1152×864 원본</b>과 <b>4608×3456 4배 업스케일</b>을 같은 자리에서 견줍니다.
+          커튼으로 가르고, 나란히 놓고, 마지막엔 100%에서 픽셀을 맞대 보세요.
+        </p>
+      </section>
+
+      <nav class="picker" id="picker" aria-label="1~10번 이미지 고르기"></nav>
+
+      <section class="panel" aria-label="비교 무대">
+        <div class="toolbar">
+          <div class="seg" id="modes" role="tablist" aria-label="보기 방식">
+            <button type="button" role="tab" data-mode="curtain" class="on" aria-selected="true">커튼</button>
+            <button type="button" role="tab" data-mode="side" aria-selected="false">나란히</button>
+            <button type="button" role="tab" data-mode="pixel" aria-selected="false">픽셀 100%</button>
+          </div>
+          <div class="tools">
+            <div class="zoomctl" role="group" aria-label="배율">
+              <button type="button" id="zoomout" aria-label="축소">−</button>
+              <span class="mono zoomval" id="zoomval">맞춤</span>
+              <button type="button" id="zoomin" aria-label="확대">+</button>
+            </div>
+            <button type="button" class="btn" id="fit">맞춤</button>
+            <button type="button" class="btn" id="one">1:1</button>
+            <button type="button" class="btn" id="blink">깜빡 비교</button>
+            <button type="button" class="btn" id="interp">원본 보간: 부드럽게</button>
+          </div>
+        </div>
+
+        <div class="stage" id="stage" data-mode="curtain" data-loading="1">
+          <div class="pane" id="paneA">
+            <div class="plane" id="planeA"></div>
+            <div class="markers" id="markersA" aria-hidden="true"></div>
+            <span class="imgtag imgtag-l" id="tagA">원본 1152×864</span>
+            <span class="imgtag imgtag-r" id="tagCurtain">4배 4608×3456</span>
+            <div class="divider" id="divider">
+              <button
+                type="button"
+                class="grip"
+                id="grip"
+                role="slider"
+                aria-label="커튼 위치"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="50"
+                aria-valuetext="화면 50% 지점"
+              >
+                <span aria-hidden="true">◀ ▶</span>
+              </button>
+            </div>
+          </div>
+          <div class="pane" id="paneB">
+            <div class="plane" id="planeB"></div>
+            <span class="imgtag imgtag-l" id="tagB">4배 4608×3456</span>
+          </div>
+          <div class="loading" id="loading">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="loading-text">4배 이미지를 불러오는 중</span>
+          </div>
+        </div>
+
+        <div class="hud">
+          <span class="hud-item"><b class="mono" id="hud-zoom">—</b></span>
+          <span class="hud-item"><span class="hud-k">보이는 영역</span> <span class="mono" id="hud-region">—</span></span>
+          <span class="hud-item"><span class="hud-k">커서</span> <span class="mono" id="hud-cursor">—</span></span>
+        </div>
+        <p class="keys">
+          휠 확대 · 드래그 이동 · 더블클릭 맞춤↔1:1 · <kbd>0</kbd> 맞춤 <kbd>1</kbd> 1:1 <kbd>←</kbd><kbd>→</kbd> 사진
+          <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 커튼 <kbd>B</kbd> 깜빡 <kbd>M</kbd> 보기 방식
+        </p>
+      </section>
+
+      <section class="info">
+        <div class="info-main">
+          <div class="info-head">
+            <span class="info-num mono" id="info-num">001</span>
+            <h2 class="info-subject" id="info-subject">—</h2>
+          </div>
+          <div class="chips" id="info-tags"></div>
+          <p class="note" id="info-note"></p>
+          <div class="hotrow">
+            <span class="hotlabel">디테일 지점</span>
+            <div class="hotbtns" id="hotbtns"></div>
+          </div>
+        </div>
+        <dl class="stats" id="info-stats"></dl>
+      </section>
+
+      <section class="method">
+        <h2>업스케일 방식과 읽는 법</h2>
+        <div class="method-grid">
+          <div>
+            <h3>무엇을 비교하나</h3>
+            <ul>
+              <li><b>원본</b> 1152×864 JPEG. 4배 업스케일은 이 파일에서 출발합니다.</li>
+              <li><b>4배 업스케일</b> 4608×3456 JPEG. Real-ESRGAN <code>x4plus</code>(009번은 <code>x4plus_anime_6B</code>)로 4배.</li>
+              <li><b>픽셀 100%</b> 화면에서 4배 이미지 1픽셀 = 화면 1px. 같은 자리의 원본은 화면에서 400%로 늘어난 상태라, 고전 보간(Lanczos·양선형)을 4배로 키운 것과 같은 조건입니다.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>어디를 보면 차이가 보나</h3>
+            <ul>
+              <li>머리카락·털·직물처럼 가는 선이 이어지는지, 뭉개지 않고 결이 살아나는지.</li>
+              <li>윤곽선 경계가 흐릿한 띠 없이 서는지, 반대로 과하게 도드라져 흰 테(링잉)가 끼지 않는지.</li>
+              <li>AI 업스케일은 없던 결을 <b>그려 넣습니다</b>. 원본에 없던 무늬가 생겼다면 그것도 결과의 일부로 봐야 합니다.</li>
+              <li>파일은 16배 픽셀이지만 용량은 8~9배 남짓입니다. JPEG 품질과 디테일의 균형을 같이 봅니다.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="method-foot">
+          데이터: <code>data/upscales.json</code>(경로·해상도·모델), <code>data/images.json</code>(태그·볼 점), 이 페이지의
+          <code>stats.json</code>(용량, 디테일 지점). 디테일 지점은 4배 이미지에서 경사 에너지가 가장 높은 창 3곳을 자동으로 고른 것입니다.
+          <a href="../../">도감으로 돌아가기</a>
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
