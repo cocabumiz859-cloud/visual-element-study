@@ -580,7 +580,7 @@
   "width": 1152,
   "height": 864,
   "original": "images/original/012.jpg",
-  "upscale4x": null,
+  "upscale4x": "images/upscale4x/012.jpg",
   "tag_indices": [
    11,
    11,
@@ -632,7 +632,7 @@
   "width": 1152,
   "height": 864,
   "original": "images/original/013.jpg",
-  "upscale4x": null,
+  "upscale4x": "images/upscale4x/013.jpg",
   "tag_indices": [
    12,
    12,
@@ -684,7 +684,7 @@
   "width": 1152,
   "height": 864,
   "original": "images/original/014.jpg",
-  "upscale4x": null,
+  "upscale4x": "images/upscale4x/014.jpg",
   "tag_indices": [
    13,
    13,

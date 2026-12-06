@@ -1,5 +1,5 @@
 {
- "description_ko": "1~11번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
+ "description_ko": "1~14번 이미지의 원본과 Real-ESRGAN 4배 업스케일 짝. 경로는 사이트 base 기준 상대경로(import.meta.env.BASE_URL + src).",
  "note_ko": "x4plus_anime_6B 모델은 애니풍 이미지에 사용. 업스케일은 없던 디테일을 AI가 새로 그려 넣는 방식이라 원본과 미세하게 다를 수 있음.",
  "pairs": [
   {
@@ -232,6 +232,69 @@
     ]
    },
    "side_by_side_preview": "images/side-by-side/011.jpg"
+  },
+  {
+   "id": 12,
+   "num": "012",
+   "subject_ko": "들판의 점토 여우와 토끼",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/012.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/012.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/012.jpg"
+  },
+  {
+   "id": 13,
+   "num": "013",
+   "subject_ko": "양귀비 밭의 여성 옆모습",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/013.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/013.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/013.jpg"
+  },
+  {
+   "id": 14,
+   "num": "014",
+   "subject_ko": "궁전 홀의 기병 장교",
+   "model": "Real-ESRGAN x4plus",
+   "original": {
+    "src": "images/original/014.jpg",
+    "width": 1152,
+    "height": 864
+   },
+   "upscale4x": {
+    "src": "images/upscale4x/014.jpg",
+    "width": 4608,
+    "height": 3456,
+    "source_png_size": [
+     4608,
+     3456
+    ]
+   },
+   "side_by_side_preview": "images/side-by-side/014.jpg"
   }
  ]
 }
