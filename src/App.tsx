@@ -4,6 +4,7 @@ import type { ReactNode, CSSProperties, PointerEvent as RPointerEvent } from "re
 import { Page, Section, Text, Properties, Select, Segmented, Button, CodeBlock, Input, LinkCards, Callout, useGrokTheme } from "./ui";
 import { ELS, OPTS, ITEMS, UPN, HEART, origSrc, upSrc } from "./data";
 import type { Item } from "./data";
+import { DeepZoom16, dz16For } from "./DeepZoom16";
 
 const FAV_KEY = "imgdogam-favs-v1";
 type FavStore = { kind: string; read: () => number[]; write: (a: number[]) => void };
@@ -197,6 +198,8 @@ function Viewer({ ids, pos, play, wantFs, favs, onFav, onClose, onPos, onPlay, o
   const [split, setSplit] = useState<number>(0.5);
   const [org, setOrg] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
   const eff: CmpMode = canCmp ? cmp : "off";
+  const dz16 = dz16For(it.i);
+  const [dzOpen, setDzOpen] = useState<boolean>(false);
 
   const canFs = typeof document !== "undefined" && !!document.fullscreenEnabled;
 
@@ -245,6 +248,7 @@ function Viewer({ ids, pos, play, wantFs, favs, onFav, onClose, onPos, onPlay, o
     else if (k === "f" || k === "F") toggleFsRef.current();
     else if (k === "l" || k === "L" || k === "h" || k === "H") onFav(it.i);
     else if (k === "c" || k === "C") cycleCmp();
+    else if (k === "x" || k === "X") { if (dz16) { onPlay(false); setDzOpen(true); } }
     else if (k === "z" || k === "Z") { if (canCmp && cmp !== "off") setZoom((v) => !v); }
     bump();
   };
@@ -464,6 +468,9 @@ function Viewer({ ids, pos, play, wantFs, favs, onFav, onClose, onPos, onPlay, o
           {canCmp && cmp !== "off" ? (
             <button type="button" style={VBTN} onClick={() => setZoom((v) => !v)}>{zoom ? "확대 해제" : "확대 ×3"}</button>
           ) : null}
+          {dz16 ? (
+            <button type="button" style={VBTN} onClick={() => { onPlay(false); setDzOpen(true); }}>16배 딥줌</button>
+          ) : null}
           <button type="button" style={VBTN} onClick={() => setInfo((v) => !v)}>{info ? "정보 닫기" : "정보"}</button>
           <button type="button" style={VBTN} onClick={() => onPlay(!play)}>{play ? "슬라이드쇼 멈춤" : "슬라이드쇼"}</button>
           {canFs ? (
@@ -516,9 +523,10 @@ function Viewer({ ids, pos, play, wantFs, favs, onFav, onClose, onPos, onPlay, o
             <VCopy label="프롬프트 복사" text={it.p} />
             <VCopy label="키워드 5개 복사" text={kws} />
           </div>
-          <div style={{ marginTop: 14, fontSize: 12, color: "rgba(255,255,255,0.5)" }}>← → 넘기기 · L/H 즐겨찾기 · C 원본/4배 비교 · Z 확대 · I 정보 · F 전체화면 · Space 슬라이드쇼 · Esc 닫기</div>
+          <div style={{ marginTop: 14, fontSize: 12, color: "rgba(255,255,255,0.5)" }}>← → 넘기기 · L/H 즐겨찾기 · C 원본/4배 비교 · X 16배 딥줌(1번) · Z 확대 · I 정보 · F 전체화면 · Space 슬라이드쇼 · Esc 닫기</div>
         </div>
       ) : null}
+      {dz16 && dzOpen ? <DeepZoom16 item={dz16} title={it.subj} onClose={() => setDzOpen(false)} /> : null}
     </div>
   );
 }
