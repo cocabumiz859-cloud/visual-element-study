@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<title>바다 다림질</title>
+<style>
+.push{animation:push 3.6s ease-in-out infinite}
+@keyframes push{0%,100%{transform:translateX(0)}50%{transform:translateX(-20px)}}
+.boat{animation:boat 3.6s ease-in-out infinite;transform-origin:338px 196px}
+@keyframes boat{0%,100%{transform:translate(0,0) rotate(-2deg)}50%{transform:translate(-9px,1px) rotate(2deg)}}
+.st{animation:st 3.6s linear infinite}
+@keyframes st{0%{transform:translate(0,16px) scale(.6);opacity:0}25%{opacity:.95}100%{transform:translate(-26px,-46px) scale(1.25);opacity:0}}
+.s1{transform-origin:96px 150px}.s2{transform-origin:112px 128px;animation-delay:-1.2s}.s3{transform-origin:84px 118px;animation-delay:-2.4s}
+.rain{animation:rain .9s linear infinite}
+@keyframes rain{from{transform:translate(5px,-14px)}to{transform:translate(-5px,14px)}}
+.wv{animation:wv 3.6s ease-in-out infinite}
+@keyframes wv{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+</style>
+
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f28f6b"/><stop offset="1" stop-color="#ffe3ad"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fc0ba"/><stop offset=".45" stop-color="#1f8c9c"/><stop offset="1" stop-color="#0b566e"/></linearGradient>
+<linearGradient id="flat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fe0d3"/><stop offset="1" stop-color="#c9f3df"/></linearGradient>
+<linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a4a"/><stop offset="1" stop-color="#c92f2b"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9bcc6"/></linearGradient>
+<clipPath id="rc"><rect x="0" y="66" width="104" height="54"/></clipPath>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="316" cy="96" r="40" fill="#fff4d2"/>
+<path d="M190 62q18-12 38-4q14-12 32-2q20-4 24 8h-96zM330 40q14-10 28-3q18-6 30 5h-60z" fill="#ffd2a1"/>
+<!-- 바다: 구겨진 천 -->
+<rect y="100" width="400" height="200" fill="url(#sea)"/>
+<g fill="none" stroke-linecap="round">
+<g stroke="#a9e6d8" stroke-width="2.5"><path d="M150 108q16-6 34 0t34 0M232 114q14-5 30 0t30 0M8 122q14-6 32 0t30-1M344 110q14-5 28 0t26 0"/></g>
+<g stroke="#167487" stroke-width="2.5"><path d="M160 116q16-5 32 0t32 0M250 122q14-5 28 0t28 0M20 131q14-5 30 0t28 0"/></g>
+</g>
+<!-- 다려서 매끈해진 길 -->
+<path d="M96 196C170 182 290 164 400 154V244C300 232 190 214 96 208Z" fill="url(#flat)"/>
+<path d="M170 199C250 190 330 182 400 178V186C330 190 250 196 170 203ZM230 214C290 215 350 219 400 224V230C340 224 280 219 230 217Z" fill="#fff" opacity=".55"/>
+<!-- 구김 -->
+<g class="wv">
+<path d="M-10 150C16 128 44 132 62 148C76 160 88 160 100 154C90 176 66 184 44 174C24 166 6 168 -10 180Z" fill="#0f6a80"/>
+<path d="M-10 150C16 128 44 132 62 148C76 160 88 160 100 154" fill="none" stroke="#b5ecdd" stroke-width="5" stroke-linecap="round"/>
+<path d="M-10 206C22 178 58 186 84 206C104 220 128 220 146 214C132 240 96 248 64 234C36 222 10 226 -10 240Z" fill="#0a5268"/>
+<path d="M-10 206C22 178 58 186 84 206C104 220 128 220 146 214" fill="none" stroke="#8fdcd0" stroke-width="6" stroke-linecap="round"/>
+</g>
+<path d="M60 268C104 232 150 240 190 258C228 275 262 270 292 254C276 290 224 304 170 292C128 282 92 284 60 300Z" fill="#083f55"/>
+<path d="M60 268C104 232 150 240 190 258C228 275 262 270 292 254" fill="none" stroke="#6fc9c4" stroke-width="7" stroke-linecap="round"/>
+<path d="M280 288C312 262 350 262 410 276V310H270Z" fill="#083f55"/><path d="M280 288C312 262 350 262 410 276" fill="none" stroke="#6fc9c4" stroke-width="7" stroke-linecap="round"/>
+<path d="M-10 280C10 264 30 266 50 280L44 310H-10Z" fill="#083f55"/><path d="M-10 280C10 264 30 266 50 280" fill="none" stroke="#6fc9c4" stroke-width="7" stroke-linecap="round"/>
+<!-- 김이 모여 된 먹구름과 비 -->
+<g clip-path="url(#rc)" stroke="#e9f7f5" stroke-width="2.5" stroke-linecap="round" opacity=".85"><g class="rain"><path d="M18 66l-4 13M38 72l-4 13M58 66l-4 13M78 74l-4 13M28 94l-4 13M48 98l-4 13M68 94l-4 13M88 100l-4 13M8 92l-4 13"/></g></g>
+<path d="M-6 66C-12 42 12 30 26 38C32 16 66 14 74 34C94 26 114 42 106 60C104 70 96 72 88 72H8C2 72 -4 72 -6 66Z" fill="#6a5f86"/>
+<path d="M-2 52C2 38 18 34 27 44C34 24 62 22 71 42C86 34 100 42 102 52C92 48 82 50 74 56C60 46 40 48 32 58C20 50 8 52 -2 60Z" fill="#8f82a8"/>
+<!-- 배 -->
+<g class="boat"><path d="M306 196h64q-6 17-20 17h-26q-14 0-18-17z" fill="#8a3b2e"/><path d="M306 196h64l-2 5h-64z" fill="#c4614a"/><path d="M337 196V146" stroke="#6b2c24" stroke-width="3"/><path d="M341 150q26 18 24 40h-24z" fill="#fff"/><path d="M333 156q-20 16-20 34h20z" fill="#ffe9c9"/><circle cx="352" cy="190" r="0"/></g>
+<!-- 다리미와 사람 -->
+<g class="push">
+<path d="M92 208C130 216 200 214 262 206L262 212C200 222 130 222 92 212Z" fill="#0b566e" opacity=".35"/>
+<!-- 사람 -->
+<path d="M262 152L272 178L266 206M270 150L290 176L292 204" fill="none" stroke="#2b3a67" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M258 209h16M285 207h16" stroke="#f4b98e" stroke-width="8" stroke-linecap="round"/>
+<path d="M244 108Q262 98 274 112L282 154Q266 164 252 156Z" fill="#fff"/><path d="M247 120l30-3M249 132l31-3M251 144l31-3" stroke="#2f6fd0" stroke-width="5"/>
+<path d="M250 116L226 130L208 118M264 116L236 138L214 124" fill="none" stroke="#f4b98e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="250" cy="86" r="18" fill="#f4b98e"/><path d="M233 80Q236 62 254 64Q272 68 268 90Q262 80 233 80Z" fill="#ffd23f"/><path d="M266 76q14-6 16 4q-6 6-15 2z" fill="#ffd23f"/>
+<circle cx="240" cy="88" r="2.4" fill="#3a2320"/><path d="M236 96q5 4 9 1" stroke="#3a2320" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="246" cy="93" r="3.4" fill="#f08a6a" opacity=".6"/>
+<!-- 다리미 -->
+<path d="M62 204C90 160 126 148 170 146H214Q226 146 228 160L232 204Z" fill="url(#red)"/>
+<path d="M62 204C90 160 126 148 170 146H190C140 152 104 168 82 204Z" fill="#ff9a78" opacity=".75"/>
+<path d="M52 204H238Q242 204 242 209V212Q242 216 238 216H60Q44 216 52 204Z" fill="url(#steel)"/>
+<path d="M140 150C138 116 150 106 172 106H206Q222 106 222 122Q222 146 212 150" fill="none" stroke="#33293f" stroke-width="13" stroke-linecap="round"/>
+<path d="M150 112Q160 104 176 104H204" fill="none" stroke="#6d5f80" stroke-width="4" stroke-linecap="round"/>
+<circle cx="176" cy="178" r="13" fill="#fff1d6"/><path d="M176 178l7-7" stroke="#c92f2b" stroke-width="3.5" stroke-linecap="round"/>
+</g>
+<!-- 김 -->
+<g fill="#fff"><g class="st s1"><circle cx="92" cy="152" r="13"/><circle cx="106" cy="146" r="10"/></g><g class="st s2"><circle cx="108" cy="130" r="12"/><circle cx="96" cy="124" r="9"/></g><g class="st s3" opacity=".9"><circle cx="82" cy="108" r="10"/><circle cx="94" cy="102" r="8"/></g></g>
+</svg>
