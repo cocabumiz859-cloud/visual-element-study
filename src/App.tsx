@@ -6,9 +6,17 @@ import { ELS, OPTS, ITEMS, UPN, HEART, origSrc, upSrc } from "./data";
 import type { Item } from "./data";
 import { DeepZoom16, dz16For } from "./DeepZoom16";
 
-function nsfwSrc(it: Item): string {
-  const n = String(it.i + 1).padStart(3, "0");
-  return import.meta.env.BASE_URL + "images/nsfw/" + n + ".jpg";
+// NSFW 토글이 바꿔 끼울 그림. public/images/nsfw/NNN.jpg 가 실제로 있는 번호만 적습니다 (없는 번호를 적으면 404가 나요).
+// 지금은 저장소에 그런 파일이 하나도 없어서 비어 있고, 토글을 켜도 모든 카드가 원본을 보여줘요.
+const NSFW_NUMS: number[] = [];
+// 미성년으로 보이는 인물 그림(009, 047, 069)은 위 목록에 있어도 절대 바꾸지 않습니다.
+const NSFW_NEVER: number[] = [9, 47, 69];
+
+/** 바꿔 끼울 그림이 없으면 null */
+function nsfwSrc(it: Item): string | null {
+  const num = it.i + 1;
+  if (NSFW_NUMS.indexOf(num) < 0 || NSFW_NEVER.indexOf(num) >= 0) return null;
+  return import.meta.env.BASE_URL + "images/nsfw/" + String(num).padStart(3, "0") + ".jpg";
 }
 
 const FAV_KEY = "imgdogam-favs-v1";
@@ -104,9 +112,11 @@ function CopyBtn({ label, text }: { label: string; text: string }) {
 
 function Thumb({ it, nsfw }: { it: Item; nsfw?: boolean }) {
   const theme = useGrokTheme();
+  // 바꿔 끼운 그림을 못 불러오면 원본으로 한 번만 되돌려요 (원본까지 실패할 때 요청이 끝없이 반복되지 않게).
+  const swap = nsfw ? nsfwSrc(it) : null;
   return (
     <div style={{ position: "relative", width: "100%", aspectRatio: `${it.w} / ${it.h}`, overflow: "hidden", background: theme.bg.subtle }}>
-      <img src={nsfw ? nsfwSrc(it) : origSrc(it)} alt={it.subj} loading="lazy" decoding="async" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { if (nsfw) (e.currentTarget as HTMLImageElement).src = origSrc(it); }} />
+      <img src={swap || origSrc(it)} alt={it.subj} loading="lazy" decoding="async" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { if (e.currentTarget.getAttribute("src") === swap) e.currentTarget.src = origSrc(it); }} />
     </div>
   );
 }
