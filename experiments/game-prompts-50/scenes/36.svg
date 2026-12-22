@@ -1,64 +1,67 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
 <title>내 발자국만 밟는 것</title>
 <style>
-.lan{animation:lan 2.4s ease-in-out infinite;transform-origin:369px 150px}
-@keyframes lan{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
-.sh{animation:sh 6s ease-in-out infinite}
-@keyframes sh{0%,30%{transform:translate(0,0);opacity:1}40%{transform:translate(0,0);opacity:0}41%{transform:translate(-72px,-108px);opacity:0}50%,60%{transform:translate(-72px,-108px);opacity:1}66%,78%{transform:translate(-62px,-52px);opacity:1}84%,100%{transform:translate(0,0);opacity:1}}
-.dp{animation:dp 6s linear infinite}
-@keyframes dp{0%,34%{opacity:1}40%,82%{opacity:0}84%,100%{opacity:1}}
-.dp2{animation:dp2 6s linear infinite}
-@keyframes dp2{0%,64%{opacity:0}66%,80%{opacity:1}86%,100%{opacity:0}}
-.spl{animation:spl 6s ease-out infinite;transform-origin:206px 226px}
-@keyframes spl{0%,20%{transform:scale(1);opacity:1}36%,82%{transform:scale(.4);opacity:0}84%{transform:scale(.5);opacity:1}92%,100%{transform:scale(1);opacity:1}}
+.lan{animation:lan 2.4s ease-in-out infinite;transform-origin:318px 142px}
+@keyframes lan{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+.st{animation:st 6s ease-in-out infinite;transform-origin:258px 50px}
+@keyframes st{0%,34%{transform:scale(1);opacity:1}40%{transform:scale(1);opacity:0}41%{transform:scale(.405);opacity:0}46%,58%{transform:scale(.405);opacity:1}63%,76%{transform:translate(-22.5px,0) scale(.647);opacity:1}81%,100%{transform:scale(1);opacity:1}}
+.sp{animation:sp 6s ease-out infinite;transform-origin:220.88px 166px}
+@keyframes sp{0%,12%{transform:scale(1);opacity:1}26%,45%{transform:scale(1.1,.6);opacity:0}46%{transform:scale(.4);opacity:1}54%{transform:scale(1);opacity:1}58%,62%{transform:scale(1.1,.6);opacity:0}63%{transform:scale(.4);opacity:1}70%{transform:scale(1);opacity:1}76%,80%{transform:scale(1.1,.6);opacity:0}81%{transform:scale(.4);opacity:1}88%,100%{transform:scale(1);opacity:1}}
+.d3{animation:d3 6s linear infinite}
+@keyframes d3{0%,36%{opacity:1}42%,80%{opacity:0}81%,100%{opacity:1}}
+.d2{animation:d2 6s linear infinite}
+@keyframes d2{0%,62%{opacity:0}63%,76%{opacity:1}82%,100%{opacity:0}}
 .wav{animation:wav 6s ease-in-out infinite}
-@keyframes wav{0%,100%{transform:translate(0,0)}50%{transform:translate(46px,-22px)}}
+@keyframes wav{0%,100%{transform:translate(0,0)}45%{transform:translate(6px,24px)}75%{transform:translate(-4px,-8px)}}
+.gl{animation:gl 2.4s ease-in-out infinite}
+@keyframes gl{0%,100%{opacity:1}50%{opacity:.8}}
 
 </style>
 
 <defs>
-<linearGradient id="sa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8496ba"/><stop offset="1" stop-color="#4d5d84"/></linearGradient>
-<linearGradient id="se" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3564"/><stop offset="1" stop-color="#070c1c"/></linearGradient>
-<linearGradient id="shg" gradientUnits="userSpaceOnUse" x1="210" y1="215" x2="-10" y2="270"><stop offset="0" stop-color="#060a1c" stop-opacity=".88"/><stop offset=".5" stop-color="#0a1130" stop-opacity=".66"/><stop offset="1" stop-color="#101a42" stop-opacity=".45"/></linearGradient>
-<radialGradient id="gl"><stop offset="0" stop-color="#ffb84a" stop-opacity=".75"/><stop offset="1" stop-color="#ff8a1e" stop-opacity="0"/></radialGradient>
-<g id="fp"><path d="M-12 -7C-20 -13 -31 -10 -31 0C-31 10 -20 12 -12 8C-4 5 4 10 13 11C23 11 25 -10 14 -14C4 -17 -4 -4 -12 -7Z" transform="translate(-2.5 3)" fill="#c3d3ee"/><g fill="#27325a"><path d="M-12 -7C-20 -13 -31 -10 -31 0C-31 10 -20 12 -12 8C-4 5 4 10 13 11C23 11 25 -10 14 -14C4 -17 -4 -4 -12 -7Z"/><circle cx="25" cy="-12" r="5.5"/><circle cx="29.5" cy="-3.5" r="3.9"/><circle cx="29" cy="3.5" r="3.4"/><circle cx="27" cy="9" r="3"/><circle cx="23" cy="13.5" r="2.6"/></g></g>
-<g id="dp"><path d="M-12 -7C-20 -13 -31 -10 -31 0C-31 10 -20 12 -12 8C-4 5 4 10 13 11C23 11 25 -10 14 -14C4 -17 -4 -4 -12 -7Z" transform="translate(-4 5) scale(1.080)" fill="#e4eefc"/><g fill="#060a18"><path d="M-12 -7C-20 -13 -31 -10 -31 0C-31 10 -20 12 -12 8C-4 5 4 10 13 11C23 11 25 -10 14 -14C4 -17 -4 -4 -12 -7Z"/><circle cx="25" cy="-12" r="5.5"/><circle cx="29.5" cy="-3.5" r="3.9"/><circle cx="29" cy="3.5" r="3.4"/><circle cx="27" cy="9" r="3"/><circle cx="23" cy="13.5" r="2.6"/></g></g>
+<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1230"/><stop offset="1" stop-color="#2b4377"/></linearGradient>
+<linearGradient id="sa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ea4cd"/><stop offset=".45" stop-color="#64779f"/><stop offset="1" stop-color="#3f4d73"/></linearGradient>
+<linearGradient id="se" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13224a"/><stop offset=".6" stop-color="#050915"/></linearGradient>
+<radialGradient id="gg"><stop offset="0" stop-color="#ffb347" stop-opacity=".95"/><stop offset=".45" stop-color="#ff9a35" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a1e" stop-opacity="0"/></radialGradient>
+<radialGradient id="mg"><stop offset="0" stop-color="#dfeaff" stop-opacity=".6"/><stop offset="1" stop-color="#9db8ee" stop-opacity="0"/></radialGradient>
+<g id="ft"><path d="M2 54C-10 54 -15 44 -13 33C-11 22 -5 14 -8 3C-11 -6 -22 -10 -20 -21C-18 -31 -4 -31 6 -28C18 -25 25 -15 23 -2C21 12 18 24 18 36C18 47 12 54 2 54Z"/><ellipse cx="-14" cy="-42" rx="8.5" ry="10.5"/><ellipse cx="1.5" cy="-44" rx="5.8" ry="7.5"/><ellipse cx="12" cy="-39.5" rx="5" ry="6.5"/><ellipse cx="20" cy="-32" rx="4.5" ry="5.8"/><ellipse cx="26.5" cy="-22.5" rx="4" ry="5"/></g>
+<g id="fp"><use href="#ft" transform="translate(4 7) scale(1.060)" fill="#c6d6f3"/><use href="#ft" fill="#222c52"/></g>
+<g id="fw"><use href="#ft" transform="translate(4 7) scale(1.060)" fill="#ffd08a"/><use href="#ft" fill="#2b2440"/></g>
+<g id="dp"><use href="#ft" transform="translate(4 8) scale(1.120)" fill="#f2f7ff"/><use href="#ft" fill="#03050f"/></g>
 </defs>
-<rect width="400" height="300" fill="url(#sa)"/>
-<!-- 젖은 모래 -->
-<path d="M96 0C70 50 80 120 140 150C190 172 200 190 206 214C212 250 190 280 180 300H400V0Z" fill="#34436c" opacity=".55"/>
+<rect width="400" height="70" fill="url(#sk)"/>
+<g fill="#dfeaff"><circle cx="60" cy="14" r="1.2"/><circle cx="118" cy="26" r="1"/><circle cx="180" cy="10" r="1.3"/><circle cx="24" cy="34" r="1"/><circle cx="376" cy="12" r="1.2"/><circle cx="222" cy="30" r=".9"/></g>
+<circle cx="298" cy="25" r="60" fill="url(#mg)"/><circle cx="298" cy="25" r="17" fill="#fdfcf0"/><circle cx="292" cy="21" r="3.500" fill="#dfe3e6"/><circle cx="303" cy="31" r="2.500" fill="#dfe3e6"/>
+<path d="M0 46Q50 28 112 44T236 47T330 42T400 36V70H0Z" fill="#33497c"/><path d="M0 46Q50 28 112 44Q84 42 60 54T0 60Z" fill="#22335f"/><path d="M400 36Q366 34 330 42Q352 44 368 54L400 58Z" fill="#4c659c"/>
+<path d="M0 56Q90 48 190 52T400 51V300H0Z" fill="url(#sa)"/>
+<path d="M0 128Q80 112 170 122T400 108V122Q290 128 180 136T0 142ZM0 196Q60 182 130 190T270 186V194Q170 200 110 202T0 212ZM238 78Q310 70 400 78V83Q310 78 238 82Z" fill="#a9bde2" opacity=".22"/>
+<!-- 등불 빛 -->
+<g class="gl"><ellipse cx="276" cy="226" rx="176" ry="92" fill="url(#gg)"/></g>
 <!-- 발자국 -->
-<use href="#fp" transform="translate(24 30) scale(0.72 0.562) rotate(42) scale(1 1)"/><use href="#fp" transform="translate(72 44) scale(0.8 0.624) rotate(42) scale(1 -1)"/><use href="#fp" transform="translate(84 94) scale(0.88 0.686) rotate(42) scale(1 1)"/><use href="#fp" transform="translate(134 110) scale(0.95 0.741) rotate(42) scale(1 -1)" opacity="0.7"/><use href="#fp" transform="translate(144 166) scale(1.02 0.796) rotate(42) scale(1 1)"/>
-<g class="sh" fill="url(#shg)"><path d="M214 224C190 232 160 234 132 228C126 224 128 218 134 214C146 200 152 186 156 168L144 164C138 182 130 194 116 202C96 204 78 208 62 218C46 210 32 194 24 170L22 150L18 166L10 152L14 170L2 162L12 176L-2 178L16 184C24 206 34 220 48 230C40 236 34 240 26 240C12 232 -8 238 -12 254C-14 272 6 278 20 268C28 262 32 254 34 248C46 244 58 244 72 246C70 262 60 276 42 286L26 284L38 291L22 298L40 297L36 312L48 300L56 312L56 294C76 282 86 266 90 248C108 248 122 244 134 240C164 246 192 242 216 232Z"/></g>
-<use href="#fp" transform="translate(144 166) scale(1.02 0.796) rotate(42) scale(1 1)"/>
-<use href="#fp" transform="translate(206 218) scale(1.15 0.897) rotate(42) scale(1 -1)"/>
-<!-- 물 튀김 -->
-<g class="spl" fill="#fff"><path d="M176 212C170 206 162 206 154 200C162 200 168 198 172 194C172 186 168 180 170 172C176 180 184 184 190 190C196 184 196 174 202 166C204 176 204 186 208 194C216 192 222 184 232 182C228 192 224 200 226 210C218 206 212 204 206 208C198 202 186 200 176 212Z"/><path transform="translate(158 182) rotate(-50) scale(0.8)" d="M0 -13C3 -5 5 -2 5 2A5 5 0 0 1 -5 2C-5 -2 -3 -5 0 -13Z"/><path transform="translate(182 164) rotate(-20) scale(0.9)" d="M0 -13C3 -5 5 -2 5 2A5 5 0 0 1 -5 2C-5 -2 -3 -5 0 -13Z"/><path transform="translate(216 164) rotate(20) scale(1)" d="M0 -13C3 -5 5 -2 5 2A5 5 0 0 1 -5 2C-5 -2 -3 -5 0 -13Z"/><path transform="translate(238 170) rotate(45) scale(0.7)" d="M0 -13C3 -5 5 -2 5 2A5 5 0 0 1 -5 2C-5 -2 -3 -5 0 -13Z"/><path transform="translate(182 244) rotate(-120) scale(.8)" d="M0 -13C3 -5 5 -2 5 2A5 5 0 0 1 -5 2C-5 -2 -3 -5 0 -13Z"/><path transform="translate(212 252) rotate(-170) scale(.7)" d="M0 -13C3 -5 5 -2 5 2A5 5 0 0 1 -5 2C-5 -2 -3 -5 0 -13Z"/></g>
-<g class="dp"><use href="#dp" transform="translate(206 218) scale(1.15 0.897) rotate(42) scale(1 -1)"/></g><g class="dp2" opacity="0"><use href="#dp" transform="translate(144 166) scale(1.02 0.796) rotate(42) scale(1 1)"/></g>
-<!-- 바다 -->
-<path d="M206 0C226 60 226 120 236 150C246 184 262 200 256 236C252 262 236 280 232 300H400V0Z" fill="#fff"/>
-<g class="wav"><path d="M130 -10C92 20 78 60 96 84C108 100 128 92 142 104C156 118 176 112 188 126C206 144 230 140 250 160L270 -10Z" fill="#fff"/><path d="M146 -10C112 24 98 56 112 72C124 84 140 78 154 90C168 104 186 98 200 112C216 128 236 124 262 150L330 -10Z" fill="#9db8de"/><path d="M168 -10C136 24 124 48 136 60C148 70 160 66 172 76C188 90 204 84 216 98C230 112 248 110 280 140L340 -10Z" fill="#3b568e"/></g>
-<path d="M222 -10C240 60 238 110 250 146C260 180 276 202 270 238C266 264 250 282 246 310H410V-10Z" fill="url(#se)"/>
-<g fill="none" stroke-linecap="round" stroke="#e9f2ff"><path d="M330 16H384M312 28H398M322 40H372M340 52H400M330 64H356" stroke-width="5" opacity=".9"/><path d="M372 98h24M376 236h22" stroke-width="3.5" opacity=".35"/></g>
-<circle cx="370" cy="176" r="66" fill="url(#gl)"/>
-<g transform="translate(306 272) scale(2.18 2.18)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-<path d="M-4 -61L-12 -52L-17.8 -47.7" stroke="#d1c7bc" stroke-width="9"/>
-<circle cx="-20" cy="-46" r="4.8" fill="#dda686" stroke="none"/>
-<path d="M-3 -37L-6 -20L-18 -5" stroke="#dda686" stroke-width="8"/>
-<path d="M-3 -37L-5.7 -21.7" stroke="#3a6da3" stroke-width="11"/>
-<path d="M-19.5 -5L-12 -4.6" stroke="#c7967d" stroke-width="7.4"/>
-<path d="M4 -37L10 -21L13 -3" stroke="#f2b78f" stroke-width="8"/>
-<path d="M4 -37L9.4 -22.6" stroke="#3f7fb8" stroke-width="11"/>
-<path d="M11.5 -3L19 -2.6" stroke="#f2b78f" stroke-width="7.4"/>
-<path d="M-4 -61L5 -61L4 -37L-3 -37Z" fill="#f3ead6" stroke="#f3ead6" stroke-width="10.5"/>
-<path d="M7.6 -60L6.6 -37" stroke="#ffc27a" stroke-width="4.6"/>
-<path d="M0.5 -61L1.8 -73.5" stroke="#d8a384" stroke-width="7.5"/>
-<g stroke="none" transform="translate(3 -86)"><circle r="15" fill="#f2b78f"/><circle cx="-6" cy="2.5" r="3.4" fill="#dda686"/><path d="M13 -8C9 -19 -7 -20 -13 -11C-18 -3 -16 8 -11 10C-8 7 -9 1 -5 -3C1 -4 8 -5 13 -8Z" fill="#7a4527"/><circle cx="2.8" cy="5.4" r="2.5" fill="#f0705a" opacity=".45"/><g fill="#fff"><ellipse cx="2.6" cy="0" rx="4.3" ry="5"/><ellipse cx="11" cy="0" rx="3.5" ry="4.8"/></g><circle class="eye" cx="0.6000000000000001" cy=".4" r="2.2" fill="#2b1c22"/><circle cx="9.4" cy=".4" r="2.1" fill="#2b1c22"/><path d="M-2.5 -6L4.5 -9M9.5 -9L14.5 -6.5" stroke="#2b1c22" stroke-width="1.9" fill="none"/><path d="M4.4 8.8q3.2 -3.4 6.4 0" stroke="#2b1c22" stroke-width="1.9" fill="none"/></g>
-<path d="M5 -61L16 -50L25.4 -55" stroke="#f3ead6" stroke-width="9"/>
-<circle cx="29" cy="-57" r="4.8" fill="#f2b78f" stroke="none"/>
+<use href="#fp" transform="translate(252.42 59) scale(1 .8) rotate(203) scale(0.05 0.05)"/><use href="#fp" transform="translate(252.56 67) scale(1 .8) rotate(203) scale(-0.09 0.09)"/><use href="#fp" transform="translate(240.02 79) scale(1 .8) rotate(203) scale(0.15 0.15)"/><use href="#fp" transform="translate(242.96 97) scale(1 .8) rotate(203) scale(-0.24 0.24)"/><use href="#fp" transform="translate(211.5 125) scale(1 .8) rotate(203) scale(0.39 0.39)"/><use href="#fp" transform="translate(220.88 166) scale(1 .8) rotate(203) scale(-0.6 0.6)"/>
+<use href="#fw" transform="translate(157.56 212) scale(1 .8) rotate(203) scale(0.84 0.84)"/><use href="#fw" transform="translate(189.52 264) scale(1 .8) rotate(203) scale(-1.11 1.11)"/>
+<!-- 주인 없는 그림자와 튀는 모래 -->
+<g class="st"><g fill="#060a20" stroke="#060a20" stroke-linejoin="round" stroke-linecap="round" opacity=".8"><path stroke="none" d="M229.88 154C178 150 160 138 144 124C168 128 190 132 206.5 130L214.5 116C192 116 166 112 146 102C132 94 122 84 104 74C94 69 88 70 82 74C74 80 72 88 78 96C90 110 100 118 112 128C132 148 158 162 212.88 173Z"/><path stroke="none" d="M92 90L74 70L66 78L80 94Z"/><ellipse stroke="none" cx="58" cy="70" rx="21" ry="13.5" transform="rotate(32 58 70)"/><path d="M83 90C62 100 46 126 54 150C58 162 66 172 76 180" fill="none" stroke-width="8"/><path d="M54 150C58 162 66 172 76 180" fill="none" stroke-width="7"/><path d="M94 78C116 62 146 60 168 68C178 72 186 77 192 82" fill="none" stroke-width="7"/><path stroke-width="3" d="M70 175L88 174L104 180L90 180L103 190L86 186L94 201L80 191L79 206L72 190L66 198Z"/><path stroke-width="2.4" d="M188 77L200 77L213 72L203 81L218 82L204 86L215 95L200 90L204 103L194 91L189 98Z"/></g>
+<g class="sp"><g fill="#fff"><path transform="translate(193.88 152) rotate(-62) scale(0.95)" d="M0 -9C3 -3 4.5 -1 4.5 2A4.5 4.5 0 0 1 -4.5 2C-4.5 -1 -3 -3 0 -9Z"/><path transform="translate(184.88 140) rotate(-55) scale(0.6)" d="M0 -9C3 -3 4.5 -1 4.5 2A4.5 4.5 0 0 1 -4.5 2C-4.5 -1 -3 -3 0 -9Z"/><path transform="translate(238.88 132) rotate(26) scale(1.25)" d="M0 -9C3 -3 4.5 -1 4.5 2A4.5 4.5 0 0 1 -4.5 2C-4.5 -1 -3 -3 0 -9Z"/><path transform="translate(251.88 150) rotate(58) scale(1)" d="M0 -9C3 -3 4.5 -1 4.5 2A4.5 4.5 0 0 1 -4.5 2C-4.5 -1 -3 -3 0 -9Z"/><path transform="translate(185.88 169) rotate(-85) scale(0.7)" d="M0 -9C3 -3 4.5 -1 4.5 2A4.5 4.5 0 0 1 -4.5 2C-4.5 -1 -3 -3 0 -9Z"/><path transform="translate(260.88 168) rotate(84) scale(0.7)" d="M0 -9C3 -3 4.5 -1 4.5 2A4.5 4.5 0 0 1 -4.5 2C-4.5 -1 -3 -3 0 -9Z"/><path transform="translate(253.88 126) rotate(38) scale(0.75)" d="M0 -9C3 -3 4.5 -1 4.5 2A4.5 4.5 0 0 1 -4.5 2C-4.5 -1 -3 -3 0 -9Z"/><path transform="translate(242.88 112) rotate(18) scale(0.6)" d="M0 -9C3 -3 4.5 -1 4.5 2A4.5 4.5 0 0 1 -4.5 2C-4.5 -1 -3 -3 0 -9Z"/><path d="M198.88 168Q196.88 154 204.88 146Q205.88 158 210.88 160ZM242.88 170Q247.88 156 240.88 146Q237.88 158 230.88 162Z"/></g></g></g>
+<g class="d2" opacity="0"><use href="#dp" transform="translate(211.5 125) scale(1 .8) rotate(203) scale(0.39 0.39)"/></g><g class="d3"><use href="#dp" transform="translate(220.88 166) scale(1 .8) rotate(203) scale(-0.6 0.6)"/></g>
+<!-- 밀려온 물 -->
+<g class="wav"><path d="M-20 240C10 226 40 228 66 238C92 248 108 238 130 244C160 252 186 256 214 250C246 242 262 254 296 256C336 258 360 242 420 246V340H-20Z" fill="#8fb0e2" opacity=".45"/><path d="M-20 249C10 235 40 237 66 247C92 257 108 247 130 253C160 261 186 265 214 259C246 251 262 263 296 265C336 267 360 251 420 255V340H-20Z" fill="#fff"/><path d="M-20 260C10 246 40 248 66 258C92 268 108 258 130 264C160 272 186 276 214 270C246 262 262 274 296 276C336 278 360 262 420 266V340H-20Z" fill="#8fb4e6"/><path d="M-20 267C10 253 40 255 66 265C92 275 108 265 130 271C160 279 186 283 214 277C246 269 262 281 296 283C336 285 360 269 420 273V340H-20Z" fill="url(#se)"/>
+<g fill="none" stroke="#fff" stroke-linecap="round"><path d="M20 280q22 -8 44 0t44 0M150 290q18 -6 36 0" stroke-width="3" opacity=".6"/><path d="M286 289q22 -6 44 0M298 297q12 -4 26 0" stroke="#ffab45" stroke-width="4"/></g><g fill="#fff"><circle cx="84" cy="243" r="3"/><circle cx="74" cy="238" r="1.800"/><circle cx="226" cy="252" r="2.600"/><circle cx="205" cy="256" r="1.800"/></g></g>
+<!-- 등불 든 내 손 -->
+<circle class="gl" cx="318" cy="206" r="62" fill="url(#gg)"/>
+<g class="lan"><path d="M288 180Q290 142 318 142Q346 142 348 180" fill="none" stroke="#1d1826" stroke-width="5"/>
+<path d="M300 166h36l12 18h-60z" fill="#2c2536"/><path d="M300 166h14l-6 18h-20z" fill="#5a4a5c"/>
+<rect x="291" y="184" width="54" height="54" rx="4" fill="#ffd561"/><path d="M291 188q0 -4 4 -4h10v54h-10q-4 0 -4 -4z" fill="#fff3b8"/><path d="M318 192q17 19 10 34q-3 8 -10 8q-7 0 -10 -8q-5 -13 10 -34z" fill="#ff7a1a"/><path d="M318 210q8 10 4 18q-4 5 -8 0q-4 -7 4 -18z" fill="#fff3a0"/>
+<path d="M291 184v54M345 184v54M318 184v8" stroke="#2c2536" stroke-width="4"/><path d="M284 236h68v11q0 3 -3 3h-62q-3 0 -3 -3z" fill="#2c2536"/><path d="M284 236h20v14h-17q-3 0 -3 -3z" fill="#5a4a5c"/></g>
+<g transform="translate(318 140) rotate(12) scale(0.74 0.74)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M44,8L90.4,24.3" stroke="#b48673" stroke-width="41"/><path d="M44,8L90.4,24.3" stroke="#f4b98f" stroke-width="38"/><path d="M84.7,22.3L188.5,58.8" stroke="#d8492f" stroke-width="52" stroke-linecap="butt"/><path d="M84.7,22.3L93.2,25.3" stroke="#e37c69" stroke-width="55" stroke-linecap="butt"/>
+<path d="M-6 -30Q10 -40 34 -28Q52 -16 50 10Q46 34 24 38Q4 38 -4 30Z" fill="#f4b98f" stroke="#b48673" stroke-width="1.600"/>
+<!-- 쥔 막대는 여기에 그린다 (0,0 을 지나게) -->
+<path d="M26,24Q4,30 -10,26" stroke="#b48673" stroke-width="17"/><path d="M26,24Q4,30 -10,26" stroke="#f4b98f" stroke-width="14"/>
+<path d="M30,10Q4,14 -12,11" stroke="#b48673" stroke-width="18"/><path d="M30,10Q4,14 -12,11" stroke="#f4b98f" stroke-width="15"/>
+<path d="M30,-6Q4,-4 -13,-5" stroke="#b48673" stroke-width="19"/><path d="M30,-6Q4,-4 -13,-5" stroke="#f4b98f" stroke-width="16"/>
+<path d="M28,-20Q6,-24 -11,-20" stroke="#b48673" stroke-width="19"/><path d="M28,-20Q6,-24 -11,-20" stroke="#f4b98f" stroke-width="16"/>
+<path d="M34,-26Q16,-42 -4,-36" stroke="#b48673" stroke-width="18"/><path d="M34,-26Q16,-42 -4,-36" stroke="#f4b98f" stroke-width="15"/>
+<rect x="-5" y="-4.5" width="9.3" height="9" rx="3.9" fill="#fae0cd" stroke="none" transform="translate(-4,-36) rotate(163.3)"/>
 </g>
-<g class="lan"><path d="M361 170Q361 150 369 150Q377 150 377 170" fill="none" stroke="#2b2430" stroke-width="3"/><path d="M356 170h26l-4 -7h-18z" fill="#2b2430"/><rect x="357" y="170" width="24" height="28" rx="4" fill="#ffd56a"/><path d="M369 176q9 10 5 17q-5 5 -10 0q-4 -7 5 -17z" fill="#ff7a1a"/><path d="M354 197h30v6h-30z" fill="#2b2430"/></g>
-<!-- 다리를 덮는 물 -->
-<path d="M261 250Q262 264 254 284" stroke="#fff" stroke-width="13" fill="none"/><path d="M281 229l23 5M314 234l24 -5" stroke="#9fd0ee" stroke-width="7" stroke-linecap="round"/><path d="M265 252Q320 250 400 250V310H246Q250 286 256 274Q263 262 265 252Z" fill="#0a122b"/><path d="M345 262q22 -6 44 0M352 272q15 -4 30 0M358 282q9 -3 18 0" stroke="#ff9d3a" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/>
-<g fill="none" stroke="#fff" stroke-linecap="round"><path d="M264 252q14 -8 30 0M318 254q14 -9 32 0" stroke-width="5"/><path d="M264 262q18 8 36 0M310 264q18 7 34 0" stroke-width="3" opacity=".6"/></g>
 </svg>
