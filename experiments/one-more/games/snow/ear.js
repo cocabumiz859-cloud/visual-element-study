@@ -3,7 +3,7 @@
 //   큰 것 직전에는 비운다: 닿는 순간 "딱" → 멈춤 동안 정적 → 콰앙
 import { hz } from "../../core/dsp.js";
 import { clamp, lerp } from "../../core/kit.js";
-import { RICH, SWEET, FIELD } from "./sim.js";
+import { RICH, FIELD } from "./sim.js";
 import { ROOT } from "./sounds.js";
 import { FREEZE } from "./ending.js";
 
@@ -37,6 +37,8 @@ const PART = {
 const ROLL = { rumble: [0.075, 0.06], grit: [0.03, 0.05], cut: 0.09 };
 const CROWD = 30; // 이만큼 한꺼번에 울리면 꾸밈음은 쉰다
 const TOP_NOTE = 13; // 이보다 높은 음은 귀가 아프다
+const POP_GAP = 0.45; // 작은 것을 이 안에 또 부수면 한 음 오른다(초)
+const LEVEL = { soft: 1.45, plate: 1.12, steel: 0.6, stone: 1.1, ice: 1.15 }; // 재질마다 타고난 크기가 달라 고르게 맞춘다. 크기는 욕심만 말해야 한다
 
 export class Ear {
   constructor(snd) {
@@ -57,6 +59,8 @@ export class Ear {
     this.pace = 1;
     this.speed = 0;
     this.brinkT = -1;
+    this.note = 0;
+    this.popT = 9;
     this.rumble = snd.loop("brown", { f: 500, q: 0.6 });
     this.grit = snd.loop("crunch", { f: 4200, q: 0.5 });
     this.tension = snd.loop("tense", { bus: "top", f: 5200 });
@@ -68,11 +72,12 @@ export class Ear {
   }
 
   // ================================================================ 늘 나는 소리
-  frame(dt, s, { live, near, side, stop }) {
+  frame(dt, s, { live, dark, side, stop }) {
     this.pace = s.pace;
     this.level = s.tier;
     this.speed = clamp((s.v - 9) / 13);
     this.x = s.x / FIELD;
+    this.popT += dt;
     const v = clamp((s.v - 6) / 16),
       big = s.tier / 6,
       cut = Math.abs(side),
@@ -88,7 +93,7 @@ export class Ear {
     this.grit.pan(this.x * 0.4);
     if (this.brinkT >= 0) {
       this.brinkT += dt;
-      this.tension.g(0.13 * near, 0.04);
+      this.tension.g(0.13 * dark, 0.04);
       this.tension.rate(1 + this.brinkT * 0.75, 0.03);
       if (this.brinkT > this.beatAt) {
         this.beatAt += 0.27;
@@ -132,42 +137,64 @@ export class Ear {
   }
 
   // ================================================================ 부수기
-  crush(e, kind, wait, first) {
+  #smash(mat, o) {
+    this.play(mat, { ...o, g: o.g * (LEVEL[mat] ?? 1) });
+  }
+  /** 큰 것 직전의 숨 멎음 */
+  hold(sec) {
+    this.snd.hush(sec, 0.04, 0.04);
+  }
+  /** wait 초 뒤에 터진다. m = 대박의 세기(0~1). 잔챙이 < 금색 < 대박 < 가장 큰 대박이 귀로도 또렷하게 벌어져야 한다 */
+  crush(e, kind, wait, m, first) {
     const q = e.ratio,
       k = clamp((q - 0.25) / 0.75),
       heavy = lerp(1.22, 0.8, this.level / 6),
-      pan = clamp(e.x / 10, -0.6, 0.6);
+      pan = clamp(e.x / 10, -0.6, 0.6),
+      next = this.popT < POP_GAP ? Math.min(this.note + 1, TOP_NOTE - 1) : 0;
     if (q < RICH) {
-      // 잔챙이: 톡, 퍽
-      this.play("puff", { g: 0.12 + 0.3 * k, rate: heavy * lerp(1.6, 1.15, k), pan });
-      this.play(kind.mat, { g: 0.09 + 0.3 * k, rate: heavy * lerp(1.7, 1.2, k), pan, det: 0.08 });
-      if (q > 0.5) this.play("thud", { g: 0.22, rate: 1.25 * heavy, pan });
+      // 잔챙이: 뽁, 뽁, 뽁. 잇달아 부술수록 한 음씩 오르고, 그 끝의 금색이 다음 음을 받는다
+      this.note = next || Math.min(e.chain, 5);
+      this.popT = 0;
+      this.play("gayageum", { g: 0.1, rate: rateOf(this.note), pan, extra: true });
+      this.play("puff", { g: 0.08 + 0.13 * k, rate: heavy * lerp(1.6, 1.15, k), pan });
+      this.#smash(kind.mat, { g: 0.06 + 0.13 * k, rate: heavy * lerp(1.7, 1.2, k), pan, det: 0.08 });
+      if (q > 0.5) this.play("thud", { g: 0.1, rate: 1.25 * heavy, pan });
       return;
     }
-    const sweet = q > SWEET,
-      top = { t: wait, bus: "top", pan: pan * 0.6 },
-      chain = Math.min(e.chain - 1, 11);
+    const chain = Math.max(Math.min(e.chain - 1, 11), next),
+      note = { t: wait + 0.02, rate: rateOf(chain) },
+      loud = (a, b) => lerp(a, b, m ** 1.4);
+    this.popT = 9;
     if (this.brinkT >= 0) this.#clear(0.03);
-    this.play("knock", { g: 0.22 + 0.16 * k, rate: heavy, bus: "top", pan });
-    this.snd.hush(wait, 0.03, 0); // 딱 — 정적 —
-    this.play(kind.mat, { ...top, g: lerp(0.42, 0.72, k) * (e.close ? 1.15 : 1), rate: heavy * (first ? 0.94 : 1), det: 0.05 });
-    this.play("puff", { ...top, g: 0.4, rate: heavy });
-    this.play(sweet ? "boom" : "thud", {
-      ...top,
-      g: sweet ? (e.close ? 1.1 : 0.95) : lerp(0.35, 0.6, k),
-      rate: heavy * (sweet ? 1 : 1.1),
-    });
-    this.play("patter", { t: wait + 0.14, g: 0.12 + 0.16 * k, rate: heavy, pan });
-    // 이어 부술수록 한 음씩 올라간다
-    this.play("gayageum", { t: wait + 0.02, g: 0.3 + 0.14 * k, rate: rateOf(chain), send: 0.15 });
-    if (chain > 2) this.play("ding", { t: wait + 0.02, g: 0.12, rate: rateOf(chain - 5) });
-    if (sweet) {
-      this.play("jing", { t: wait, g: e.close ? 0.42 : 0.26, rate: 1.06, send: 0.3 });
-      this.#run(wait + 0.05, chain, e.close ? 6 : 3, 0.24);
-    }
+    this.play("knock", { g: e.peak ? lerp(0.18, 0.26, m) : 0.13, rate: heavy, bus: "top", pan });
+    this.snd.hush(wait, 0.01, 0); // 딱 — 정적 —
     if (first)
       for (let i = 0; i < 3; i++)
-        this.play("kkwaeng", { t: wait + 0.06 + i * 0.075, g: 0.13 - i * 0.02, rate: 1.05 + i * 0.05, pan: 0.2 });
+        this.play("kkwaeng", { t: wait + 0.06 + i * 0.075, g: 0.08 - i * 0.015, rate: 1.05 + i * 0.05, pan: 0.2 });
+    if (!e.peak) {
+      const more = lerp(0.85, 1.35, e.heat), // 이어 부술수록
+        at = { t: wait, pan: pan * 0.6 };
+      this.#smash(kind.mat, { ...at, g: lerp(0.18, 0.27, k) * more, rate: heavy, det: 0.05 });
+      this.play("puff", { ...at, g: 0.16, rate: heavy });
+      this.play("thud", { ...at, g: lerp(0.14, 0.22, k) * more, rate: heavy * 1.1 });
+      this.play("patter", { t: wait + 0.14, g: 0.05 + 0.08 * k, rate: heavy, pan });
+      this.play("gayageum", { ...note, g: 0.2 * more, send: 0.15 });
+      return;
+    }
+    // 대박: 욕심이 클수록 크고 낮고 길게. 이 소리만 다음 정적에도 끊기지 않는다(top)
+    const top = { t: wait, bus: "top", pan: pan * 0.6 };
+    this.#smash(kind.mat, { ...top, g: loud(0.27, 0.8), rate: heavy, det: 0.05 });
+    this.play("puff", { ...top, g: 0.22, rate: heavy });
+    this.play("boom", { ...top, g: loud(0.3, 1.15), rate: heavy * lerp(1.12, 0.86, m) });
+    this.play("thud", { ...top, t: wait + 0.1, g: loud(0.1, 0.55), rate: heavy * 0.7 }); // 쿠우웅 하고 남는 꼬리
+    this.play("patter", { t: wait + 0.14, g: 0.1 + 0.2 * m, rate: heavy, pan });
+    this.play("gayageum", { ...note, g: lerp(0.26, 0.42, m), send: 0.15 });
+    if (chain > 2) this.play("ding", { ...note, g: 0.1, rate: rateOf(chain - 5) });
+    this.play("jing", { t: wait, g: loud(0.07, 0.5), rate: lerp(1.2, 0.94, m), send: 0.3 });
+    this.#run(wait + 0.05, chain, 2 + Math.round(6 * m), lerp(0.14, 0.28, m));
+    if (m > 0.6)
+      for (let i = 0; i < 4; i++)
+        this.play("kkwaeng", { t: wait + 0.1 + i * 0.085, g: 0.2 * m, rate: 1 + i * 0.03, pan: i % 2 ? 0.3 : -0.3 });
   }
   /** 또르르: 가야금을 훑어 올린다 */
   #run(t, from, n, g) {
@@ -189,17 +216,19 @@ export class Ear {
       .slice(0, 6)
       .forEach(([t, near], i) => this.play("ding", { t, g: 0.09 + 0.24 * near, rate: rateOf(i), send: 0.15, det: 0.004 }));
   }
-  /** 이어지던 것이 끊겼다: 맥없이 두 음 내려앉는다 */
+  /** 이어지던 것이 끊겼다: 맥없이 두 음 내려앉고 푸시시 */
   cool(n) {
     if (n < 3) return;
     const d = Math.min(n - 1, 11);
-    [0, 2].forEach((k, i) => this.play("gayageum", { t: i * 0.1, g: 0.16 - i * 0.05, rate: rateOf(d - k - 1) * 0.5, lp: 1400 }));
+    [0, 2].forEach((k, i) => this.play("gayageum", { t: i * 0.1, g: 0.3 - i * 0.08, rate: rateOf(d - k - 1) * 0.5, lp: 1400 }));
+    this.play("whoosh", { t: 0.05, g: 0.1, rate: 1.5 });
   }
-  /** 새 단계: 징이 울리고 가야금이 끝까지 훑어 오르면 다음 악기가 들어온다 */
-  tier(n) {
-    this.play("jing", { t: 0.12, g: 0.5, send: 0.35 });
-    this.#run(0.12, 0, 10, 0.3);
-    this.play("whoosh", { t: 0.05, g: 0.3, rate: 0.6 });
+  /** 새 단계: 징이 울리고 가야금이 끝까지 훑어 오르면 다음 악기가 들어온다. k = 단계가 높을수록 1 에 가깝게 */
+  tier(n, k) {
+    this.play("jing", { t: 0.12, g: 0.5 * k, rate: lerp(1.12, 0.84, n / 6), send: 0.35 });
+    this.#run(0.12, 0, 10, 0.26 * k);
+    this.play("whoosh", { t: 0.02, g: 0.34 * k, rate: 0.6 });
+    this.play("buk", { t: 0.12, g: 0.55 * k, rate: 0.9 });
   }
 
   /** 내 기록을 넘었다: 꽹과리가 자지러지고 종이 줄줄이 */
@@ -233,8 +262,10 @@ export class Ear {
     this.snd.muffle(0, sec);
   }
 
-  graze(side, q, gap) {
-    this.play("whoosh", { g: lerp(0.3, 0.12, clamp(gap)), rate: lerp(1.25, 0.85, this.level / 6), pan: side * 0.7, gap: 0.06 });
+  /** 휙! k = 얼마나 아슬아슬했나(0~1) */
+  graze(side, k) {
+    this.play("whoosh", { g: lerp(0.18, 0.8, k), rate: lerp(1.25, 0.85, this.level / 6), pan: side * 0.7, gap: 0.06 });
+    if (k > 0.3) this.play("knock", { g: 0.2 * k, rate: 1.5, pan: side * 0.7 });
   }
   skid(cut, x) {
     this.play("squeak", { g: 0.1 + 0.16 * cut, rate: lerp(1.15, 0.8, this.level / 6), det: 0.12, pan: x * 0.5, gap: 0.11 });

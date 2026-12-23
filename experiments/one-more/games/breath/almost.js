@@ -1,6 +1,6 @@
 // "아깝다" 한 줄에 쓸 셈. 살아 나온 판을 되짚어, 화면에 보였는데 지나친 것을 마저 담고도 살아 나올 수 있었는지
 // 헤엄쳐 온 길에서 정말로 벗어나 헤엄쳐 본다. 빈말은 한마디도 하지 않는다.
-import { RULE, left, len, liftAt, speedOf, speedTo } from "./sim.js";
+import { RULE, left, len, liftAt, multAt, speedOf, speedTo } from "./sim.js";
 
 const SEEN = { x: 3, y: 7 }; // 그때 화면에 보이던 넓이(±m). 보지도 못한 것을 아까워할 수는 없다
 const MOST = 5; // 이보다 많이 더 담아야 하면 "조금만 더"가 아니다
@@ -9,9 +9,18 @@ const STEP = 0.02;
 const CATCH = 0.15; // 닿은 것이 그물에 들어오기까지(초)
 const FADE = Math.exp(-RULE.swimK * STEP); // 한 걸음 동안 옛 속도가 남는 비율
 
+/**
+ * 바닥에서 이만큼(sec) 더 버티다가 똑같은 길로 올라왔더라면 { sec, total }: 수면을 앞두고 숨이 끊기고,
+ * 물숨으로 마저 올라와 SPARE 초를 남기고 살아 나온다. 그때 걸렸을 배수까지 셈한 돈이다. 더 벌지 못하면 null
+ */
+export function linger(s) {
+  const at = s.path.findLast((p) => p.t <= s.t - RULE.dark + SPARE),
+    total = at ? Math.round(s.sum * s.n * multAt(at.y)) : 0;
+  return total > s.value ? { sec: at.left, total } : null;
+}
+
 /** 더 담을 수 있었던 것 가운데 가장 큰돈이 되는 하나 { k, n, total }. 없으면 null */
 export function almost(s) {
-  if (s.out) return null;
   const have = left(s) - SPARE;
   // 물살을 거슬러 버틴 길이 뒤에 남아 있으면, 더 무거운 몸으로도 해냈으리라고 장담할 수 없다. 그 뒤부터만 따진다
   const sure = 1 + s.path.findLastIndex((p) => liftAt(s, p.x, p.y) > 0.5 && p.vy > -1);

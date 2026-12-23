@@ -25,7 +25,9 @@ const FIRE = [
   ["#f66a24", "#ffc24c", "#fff4c4"],
   ["#fb7a2a", "#ffd25c", "#fffbe0"],
   ["#ff8c36", "#ffe070", "#ffffff"],
-  ["#f4617c", "#ffc9a8", "#ffffff"],
+  ["#ff9a4a", "#ffe88c", "#ffffff"],
+  ["#fb7c62", "#ffd9a0", "#ffffff"],
+  ["#ee5577", "#ffb3ac", "#ffffff"],
   ["#d9306f", "#ff86b6", "#fff4f8"],
 ];
 export const fireColors = (n) => FIRE[clamp(n, 0, FIRE.length - 1)];
@@ -79,27 +81,27 @@ function clouds() {
     return c;
   });
 }
+/** 구름 한 덩이, 반지름 r. 아래는 그늘, 위는 볕 */
+function billow(g, p, r, shade, sun) {
+  if (r < 0.6) return;
+  const c = CLOUD[floor3(p.w)];
+  g.scale(r, r);
+  g.fillStyle = shade;
+  g.fill(c);
+  g.translate(0.08, -0.2);
+  g.scale(0.8, 0.7);
+  g.fillStyle = sun;
+  g.fill(c);
+}
 const DRAW = {
-  /** 흙먼지: 훅 부풀며 옅어진다. 아래는 그늘, 위는 볕 */
+  /** 흙먼지: 훅 부풀며 옅어진다 */
   puff(g, p, k, s, fx) {
-    const r = min(p.cap, s * (0.4 + 0.85 * k ** 0.45));
-    if (r < 0.6) return;
-    const c = CLOUD[floor3(p.w)];
     g.globalAlpha = 0.95 * (1 - k ** 1.7);
-    g.scale(r, r);
-    g.fillStyle = fx.soil[0];
-    g.fill(c);
-    g.translate(0.08, -0.2);
-    g.scale(0.8, 0.7);
-    g.fillStyle = fx.soil[1];
-    g.fill(c);
+    billow(g, p, min(p.cap, s * (0.4 + 0.85 * k ** 0.45)), ...fx.soil);
   },
+  /** 꺼진 불의 연기: 뭉게뭉게 솟다가 오그라든다 */
   smoke(g, p, k, s) {
-    g.globalAlpha = p.alpha * (1 - k) ** 1.2;
-    g.fillStyle = p.color;
-    g.beginPath();
-    g.arc(0, 0, s * (0.5 + k * 0.8), 0, TAU);
-    g.fill();
+    billow(g, p, min(p.cap, s) * (k < 0.3 ? 0.5 + (0.5 * k) / 0.3 : 1 - ((k - 0.3) / 0.7) ** 2), p.color2, p.color);
   },
   clod(g, p, k, s) {
     s = min(s, p.cap);
@@ -125,23 +127,6 @@ const DRAW = {
     g.beginPath();
     tongue(g, 0, 0, s * 0.5, s * 1.1, p.bend);
     g.fill();
-  },
-  /** 발자국을 따라 땅에 붙은 불길 */
-  lick(g, p, k, s) {
-    s = min(s, p.cap) * (1 - k ** 1.6);
-    if (s < 1) return;
-    const f = sin(p.age * 34 + p.w * 9);
-    for (const [c, m] of [
-      [p.color, 1],
-      [p.color2, 0.58],
-    ]) {
-      g.fillStyle = c;
-      g.beginPath();
-      tongue(g, -s * 0.5 * m, 0, s * 0.66 * m, s * (1 + 0.3 * f) * m, -0.4);
-      tongue(g, s * 0.5 * m, 0, s * 0.66 * m, s * (1.1 - 0.3 * f) * m, 0.4);
-      tongue(g, 0, 0, s * 0.9 * m, s * (1.7 + 0.25 * f) * m, 0.3 * f);
-      g.fill();
-    }
   },
   /** 땀방울 */
   drop(g, p, k, s) {
@@ -194,6 +179,7 @@ const DRAW = {
   },
 };
 const floor3 = (w) => Math.floor(w * 10) % 3;
+const STRETCH = 0.32; // 발자국 불길의 밑동이 카메라 쪽으로 늘어지는 길이(세계 단위)
 
 export class Fx {
   constructor(most = 420) {
@@ -270,10 +256,44 @@ export class Fx {
       }
     }
   }
+  /** 발자국을 따라 땅에 붙은 불길(lick). 낱장마다 칠하면 딱지를 쌓은 것 같다. 한 겹씩 한꺼번에 칠해 타오르는 한 줄기로 잇는다. */
+  #trail(g, cam) {
+    const L = [];
+    for (const p of this.a) {
+      if (p.kind !== "lick") continue;
+      const a = cam(p.x, p.y, p.z),
+        b = cam(p.x, p.y, p.z - STRETCH); // 지나온 쪽(카메라 쪽)으로 늘어진 밑동
+      if (!(a[2] > 0) || !(b[2] > 0)) continue;
+      const w = (k) => min(p.size * k, p.cap) * (1 - (p.age / p.life) ** 1.6);
+      L.push({ a, b, wa: w(a[2]), wb: w(b[2]), f: sin(p.age * 34 + p.w * 9), p });
+    }
+    for (const [color, m] of [
+      ["color", 1],
+      ["color1", 0.66],
+      ["color2", 0.34],
+    ]) {
+      if (!L.length) return;
+      g.fillStyle = L.at(-1).p[color];
+      g.beginPath();
+      for (const { a, b, wa, wb, f } of L) {
+        const s = wa * m;
+        if (wa < 1) continue;
+        g.moveTo(a[0] - s * 0.45, a[1]);
+        g.lineTo(a[0] + s * 0.45, a[1]);
+        g.lineTo(b[0] + wb * 0.45 * m, b[1]);
+        g.lineTo(b[0] - wb * 0.45 * m, b[1]);
+        g.closePath();
+        tongue(g, a[0] - s * 0.35, a[1], s * 0.9, s * (1.7 + 0.7 * f), -0.5);
+        tongue(g, a[0] + s * 0.35, a[1], s * 0.9, s * (1.7 - 0.7 * f), 0.5);
+      }
+      g.fill();
+    }
+  }
   /** near=true 면 쥐보다 카메라 쪽의 것만, false 면 쥐 너머의 것만. z0 = 쥐의 세계 위치 */
   draw(g, cam, z0, near) {
+    if (near) this.#trail(g, cam);
     for (const p of this.a) {
-      if (p.z < z0 !== near) continue;
+      if (p.z < z0 !== near || p.kind === "lick") continue;
       const q = cam(p.x, p.y, p.z);
       if (!(q[2] > 0) || q[2] > 1600) continue;
       g.save();

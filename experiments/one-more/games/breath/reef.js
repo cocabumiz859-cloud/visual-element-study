@@ -226,21 +226,6 @@ export class Reef {
     }
     g.globalAlpha = 1;
   }
-  /** 살 길: 여기서 올라가며 탈 수 있는 물방울 기둥 가운데 가장 가까운 것의 x. 없으면 null */
-  way(s) {
-    let best = null,
-      near = 14;
-    for (const v of s.vents) {
-      if (s.y < v.top + 5 || s.y > v.bot + 9) continue;
-      const x = ventX(v, Math.min(s.y, v.bot)),
-        d = Math.abs(x - s.x);
-      if (d < near) {
-        near = d;
-        best = x;
-      }
-    }
-    return best;
-  }
   /** 물방울 기둥. beg = 숨이 모자란 정도: 살 길이 될 기둥이 환해진다 */
   vents(g, cam, s, t, beg = 0) {
     const A = this.art;
@@ -251,7 +236,7 @@ export class Reef {
       if (y1 < y0) continue;
       g.globalCompositeOperation = "lighter";
       for (let y = Math.ceil(y0 / 2.2) * 2.2; y < y1 + 1; y += 2.2) {
-        g.globalAlpha = (0.17 + 0.3 * beg) * clamp((y - v.top + 1.5) / 3) * clamp((v.bot + 1.5 - y) / 3);
+        g.globalAlpha = (0.17 + 0.6 * beg) * clamp((y - v.top + 1.5) / 3) * clamp((v.bot + 1.5 - y) / 3);
         g.save();
         g.translate(ventX(v, y), y);
         g.scale(v.w * 1.5, 2.6);

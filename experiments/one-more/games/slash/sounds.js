@@ -60,9 +60,9 @@ function hide(f, sec, slap, seed) {
   const skin = hiss(0.14, "pink", seed + 1, ["bp", f * 5.4, 1.2], [0.001, 0.006, 0.09]);
   const x = mix(
     [mode(1, 0.9), 1], [mode(1.59, 0.45), 0.5], [mode(2.14, 0.3), 0.34], [mode(3.6, 0.12), 0.24],
-    [skin, 1.1], [stick, slap],
+    [skin, 2], [stick, slap],
   );
-  return finish(x, { level: 0.92, grit: 1.9, open: 0.0004, close: 0.05 });
+  return finish(x, { level: 0.92, grit: 2.6, open: 0.0004, close: 0.05 });
 }
 
 export default {
@@ -142,11 +142,11 @@ export default {
     const wash = hiss(n, "white", 93, ["lp", (t) => 5200 * exp(-t * 9) + 420, 0.8], slosh);
     const body = hum(0.4, (t) => 230 * exp(-t * 22) + 74, [0.001, 0.02, 0.3]);
     const thick = hiss(0.2, "pink", 94, ["bp", (t) => 760 * exp(-t * 8) + 260, 1.3], [0.001, 0.02, 0.15]);
-    const parts = [[crack, 1.3], [wash, 1.25], [body, 1], [thick, 1.9]];
+    const parts = [[crack, 1.3], [wash, 1.25], [body, 1.7], [thick, 2.2]];
     for (let i = 0; i < 13; i++) {
       parts.push([drip(420 + r() * 1300, 0.025 + r() * 0.035), 0.26 * r() + 0.1, 0.1 + r() ** 1.4 * 0.45]);
     }
-    return finish(mix(...parts), { level: 0.97, grit: 2.6, open: 0.0003, close: 0.04 });
+    return finish(mix(...parts), { level: 0.97, grit: 3.2, open: 0.0003, close: 0.04 });
   },
   // 큰북과 징: 큰 획의 마침표
   drum: () => hide(68, 0.95, 1.2, 6),

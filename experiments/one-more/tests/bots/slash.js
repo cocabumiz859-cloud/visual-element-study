@@ -1,6 +1,6 @@
-// 베기를 하는 다섯 사람. 본 것에 늦게 반응하고, 겨누는 데 시간이 들고, 손이 조금 빗나간다.
-import { RULE, lineup, reach } from "../../games/slash/sim.js";
-import { TAU, clamp, hypot, lerp, rng, rr } from "../../core/kit.js";
+// 베기를 하는 여섯 사람. 본 것에 늦게 반응하고, 겨누는 데 시간이 들고, 손이 조금 빗나간다.
+import { RULE, fuse, lineup, reach } from "../../games/slash/sim.js";
+import { TAU, clamp, damp, hypot, lerp, rng, rr } from "../../core/kit.js";
 
 export const view = { w: 84, h: 172 }; // 휴대폰 세로(390×796)에서 view.js 가 쓰는 경기장 크기
 
@@ -142,8 +142,32 @@ export const policies = {
         return hot || c.n >= mem.goal ? c : null;
       },
     }),
-  // 보지도 않고 아무 데나 마구 두드리는 사람(1초에 서너 번). 이 손이 생각하는 손을 이기면 규칙이 고장 난 것이다
-  mash: (s, mem) => {
+  // 누른 채 버티는 사람: 베자마자 다시 누르고, 누른 채 손끝으로 좋은 줄을 따라다니며 "하나만 더"를 기다린다.
+  // 칼이 올라와도 놓지 않고, 가장 먼저 떨어질 칼의 시계를 읽어 떨어지기 직전에야 놓는다. 가끔은 너무 오래 버틴다
+  holder: (s, mem) => {
+    mem.free ??= rr(mem, 0.3, 0.6);
+    if (!mem.down) {
+      if (mem.t < mem.free) return { down: false, x: mem.px ?? s.x, y: mem.py ?? s.y - 20 };
+      Object.assign(mem, { down: true, line: null, goal: 9 + Math.floor(rng(mem) * 8) });
+    }
+    mem.look = (mem.look ?? 0) + 1;
+    if (!mem.line || mem.look % 9 === 0) {
+      const now = mem.line ? lineup(s.foes, s.x, s.y, ...reach(s, mem.line.x, mem.line.y)).length : -1;
+      const c = choose(s, mem, 36, (n) => n);
+      if (c.n > now) mem.line = { ...c, at: mem.t + rr(mem, 0.12, 0.24) * busy(s) }; // 더 좋은 줄이 보이면 손끝을 옮긴다
+    }
+    mem.px = damp(mem.px ?? s.x, mem.line.x, 16 / busy(s), 1 / 60);
+    mem.py = damp(mem.py ?? s.y - 20, mem.line.y, 16 / busy(s), 1 / 60);
+    const blade = Math.min(...s.foes.filter((f) => f.st === "raise" && hypot(f.x - s.x, f.y - s.y) < RULE.REACH + 1).map((f) => f.k));
+    if (blade === Infinity) mem.nerve = 0.32 + (rng(mem) + rng(mem) - 1) * 0.4; // 이번 칼은 떨어지기 몇 초 전까지 버틸까
+    const late = fuse(s, blade) < mem.nerve, n = lineup(s.foes, s.x, s.y, ...reach(s, mem.px, mem.py)).length;
+    if (!(n && late) && !(mem.t > mem.line.at && n >= mem.goal)) return { down: true, x: mem.px, y: mem.py };
+    mem.down = false;
+    mem.free = mem.t + rr(mem, 0.1, 0.22) * busy(s) + (n >= 5 ? 0.15 : 0);
+    return { down: false, x: mem.px, y: mem.py };
+  },
+  // 꼼수: 보지도 않고 아무 데나 마구 두드린다(1초에 서너 번). 이 손이 조심하는 손을 이기면 규칙이 고장 난 것이다
+  cheatMash: (s, mem) => {
     if (mem.tap) {
       const { x, y } = mem.tap;
       mem.tap = null;
@@ -175,4 +199,4 @@ export const escapes = () =>
     return { down: false, x: s.x, y: s.y };
   });
 export const lead = 0.5; // 죽기 몇 초 전으로 되감을까
-export const fairBots = ["novice", "normal", "greedy", "mash"]; // 마구 두드리다 죽어도 억울하지는 않아야 한다
+export const fairBots = ["novice", "normal", "greedy", "holder", "cheatMash"]; // 마구 두드리다 죽어도 억울하지는 않아야 한다

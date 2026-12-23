@@ -1,5 +1,5 @@
 // 종이와 그 위에 남는 것: 화선지 결, 먼 산, 먹 자국이 쌓이는 층, 낙관.
-import { TAU, clamp, lerp } from "../../core/kit.js";
+import { TAU, lerp } from "../../core/kit.js";
 import { PAPER, canvas, dice, inkify, load, noise } from "./ink.js";
 
 /** 화선지: 바탕색 + 얼룩덜룩한 농담 + 섬유. */
@@ -51,9 +51,9 @@ function moon(g, x, y, R) {
   g.arc(x, y, R, 0, TAU, true);
   g.fill();
 }
-/** 먼 산: 위는 진하고 아래는 안개에 묻히는 옅은 먹 봉우리 세 겹. 반 크기로 그려 번진 맛을 낸다. */
+/** 먼 산: 위는 진하고 아래는 안개에 묻히는 옅은 먹 봉우리 세 겹. 반 크기 아래로 그려 번진 맛을 낸다. */
 export function hillsArt(W, H, seed = 3) {
-  const c = canvas(W * 0.5, H * 0.5), g = c.getContext("2d", { willReadFrequently: true });
+  const half = Math.min(0.5, 430 / Math.sqrt(W * H)), c = canvas(W * half, H * half), g = c.getContext("2d", { willReadFrequently: true });
   const w = c.width, h = c.height, wide = W > H, top = wide ? 0.1 : 0.075, r = dice(seed);
   moon(g, w * (wide ? 0.22 : 0.25), h * (wide ? 0.17 : 0.115), Math.min(w, h) * (wide ? 0.125 : 0.155));
   for (let k = 0; k < 3; k++) {

@@ -1,6 +1,6 @@
 // 등장인물. 흰 도포에 먹 삿갓, 주홍 목도리의 검객과 먹물 도깨비들.
 // 자세마다 가장자리가 조금씩 다른 그림을 여러 장 만들어 돌려 쓴다(손으로 그린 듯 살아 있게).
-import { TAU, clamp, ease, hypot, lerp, noise1 } from "../../core/kit.js";
+import { TAU, clamp, ease, lerp, noise1 } from "../../core/kit.js";
 import { INK, PAPER, RED, blob, canvas, inkify, line, load, tint } from "./ink.js";
 
 /**
@@ -312,9 +312,9 @@ function hatArt(U, seed) {
   g.stroke();
   return c;
 }
-/** 겹쳐도 하나하나 보이도록 종이색 테두리를 두른다. */
-function halo(s, U, w = 0.42) {
-  const c = canvas(s.width, s.height), g = c.getContext("2d"), p = tint(s, PAPER), d = w * U;
+/** 겹쳐도 하나하나 보이도록 테두리를 두른다(보통 종이색). */
+function halo(s, U, w = 0.42, color = PAPER) {
+  const c = canvas(s.width, s.height), g = c.getContext("2d"), p = tint(s, color), d = w * U;
   for (let i = 0; i < 8; i++) g.drawImage(p, Math.cos((i / 8) * TAU) * d, Math.sin((i / 8) * TAU) * d);
   g.drawImage(p, 0, 0);
   g.drawImage(p, 0, 0);
@@ -325,8 +325,8 @@ function foeArt(U, look, seed) {
   const ink = { seed: seed * 1.7 + look * 5, rough: 1.15, streak: 0.08, wash: 0.06 };
   return halo(art(U, FOE_BOX, (g) => foeShape(g, FOES[look], seed), ink), U);
 }
-/** 도깨비 칼: 투박하게 휜 넓은 날. 손잡이가 (0,0), 날은 위로. */
-function bladeArt(U, color) {
+/** 도깨비 칼: 투박하게 휜 넓은 날. 손잡이가 (0,0), 날은 위로. edge = 테의 [굵기, 색] */
+function bladeArt(U, color, edge = [0.32]) {
   const draw = (g) => {
     line(g, [[0, 1.1], [0, -1.6]], 0.85);
     line(g, [[-1, -1.7], [1.1, -1.5]], 0.7);
@@ -339,32 +339,33 @@ function bladeArt(U, color) {
     g.fill();
   };
   const ink = { seed: 3, rough: 0.7, px: 0.14, streak: 0.12, wash: 0.05, color };
-  return halo(art(U, [-2.4, -10.4, 3.4, 1.8], draw, ink), U, 0.32);
+  return halo(art(U, [-2.4, -10.4, 3.4, 1.8], draw, ink), U, ...edge);
 }
 
 /**
  * 등장인물 그림 한 벌. U = 단위당 실제 픽셀.
- * 첫 장면에 필요한 것만 바로 그리고, 나머지(두 번째·세 번째 결, 다른 자세)는 rest 에 담아 돌려준다. 하나씩 불러 채우면 된다.
+ * 그리는 일은 조각조각 돌려준다: first 는 첫 장면에 꼭 있어야 하는 것, rest 는 나중(두 번째·세 번째 결, 다른 자세). 하나씩 불러 A 를 채운다.
  */
 export function castArt(U) {
-  const A = {
-    U,
-    foe: [0, 1, 2].map((look) => [foeArt(U, look, 1)]), // 생김새마다 결이 다른 그림 여러 장
-    blade: bladeArt(U),
-    bladeRed: bladeArt(U, [224, 48, 30]),
-    hat: hatArt(U, 1),
-    body: {}, // 자세 이름 → 그림 여러 장
-  };
+  const A = { U, foe: [[], [], []], body: {} }; // 생김새마다, 자세마다 결이 다른 그림 여러 장
   A.pose = (name) => (A.body[name] ??= [bodyArt(U, name, 1)]);
-  A.pose("stand");
-  A.pose("crouch");
-  const rest = [() => A.pose("land"), () => A.pose("sheathe"), () => A.pose("trip"), () => A.pose("dead")];
-  for (const seed of [2, 3]) for (const look of [0, 1, 2]) rest.push(() => A.foe[look].push(foeArt(U, look, seed)));
-  rest.push(() => A.body.stand.push(bodyArt(U, "stand", 2)), () => A.body.crouch.push(bodyArt(U, "crouch", 2)));
-  return { A, rest };
+  const foe = (seed) => [0, 1, 2].map((look) => () => A.foe[look].push(foeArt(U, look, seed)));
+  const first = [
+    ...foe(1), () => A.pose("stand"), () => A.pose("crouch"),
+    () => (A.hat = hatArt(U, 1)),
+    () => (A.blade = bladeArt(U)),
+    () => (A.bladeRed = bladeArt(U, [224, 48, 30], [0.6])), // 사람을 죽이는 것. 목도리와 겹쳐도 테가 갈라 준다
+    () => (A.bladeHot = bladeArt(U, [255, 254, 249], [0.6, RED])), // 떨어지기 직전 번갈아 번쩍이는 달아오른 날
+  ];
+  const rest = [
+    ...["land", "sheathe", "trip", "dead"].map((name) => () => A.pose(name)), ...foe(2), ...foe(3),
+    () => A.pose("stand").push(bodyArt(U, "stand", 2)), () => A.pose("crouch").push(bodyArt(U, "crouch", 2)),
+  ];
+  return { A, first, rest };
 }
 
 // ---- 그리기 --------------------------------------------------------------------
+export const HANG = 2.35; // 내려친 칼을 늘어뜨린 각도
 export const FEET = 4.6; // 판정 중심에서 발밑까지. 몸 한가운데가 곧 판정이다
 /** 눈 둘. wide 놀람 0..1, lid 눈꺼풀 기울기(화남), shut 감음, blank 눈동자 없음, (dx,dy) 보는 쪽 */
 function eyes(g, look, { wide = 0, lid = 0, shut = false, blank = false, dx = 0, dy = 0 }) {
@@ -407,7 +408,8 @@ const LUNGE = 0.2; // 달려들 때 몸을 앞으로 숙이는 각도
  * 도깨비 하나(칼은 drawBlade 로 따로 그린다. 무리에 가려 못 보고 죽는 일이 없게). f 는 sim 의 적, m 은 화면용 상태:
  *   ph 걸음, hop 걸음의 높이, face 보는 쪽, mark 겨눠짐 0..1, fear 옆 놈들이 터지는 걸 본 놀람 0..1,
  *   glee 비틀거리는 검객을 보고 달려드는 신남 0..1, hit 내려친 뒤 흐른 초, total 칼 드는 시간,
- *   side 칼을 젖혀 든 쪽(-1 왼, 1 오른), (ex,ey) 눈길, peek 실눈
+ *   side 칼을 젖혀 든 쪽(-1 왼, 1 오른), (ex,ey) 눈길, peek 실눈,
+ *   lead 가장 먼저 떨어질 칼인가 0..1, p 그 칼의 시계 0..1(1 이면 떨어진다), now 지금 당장!, stab 검객에게 박힌 칼의 자리와 뽑아서 늘어뜨릴 손·각도
  */
 export function drawFoe(g, A, f, m, time) {
   const st = f.st, set = A.foe[f.look], stride = Math.sin(m.ph);
@@ -420,10 +422,10 @@ export function drawFoe(g, A, f, m, time) {
     rot = b * 0.02;
     up = 0;
   } else if (st === "raise") {
-    const k = clamp(1 - f.k / m.total), a = ease.outBack(clamp((k * m.total) / 0.13), 2.4);
-    sy = 1 + 0.16 * a;
+    const a = ease.outBack(clamp((m.total - f.k) / 0.13), 2.4);
+    sy = 1 + 0.16 * a + 0.12 * m.p; // 시계가 찰수록 몸이 뒤로 젖고 솟는다
     up = 0.5 * a;
-    rot = noise1(time * 22, f.id) * 0.05 * k - 0.05 * m.face;
+    rot = noise1(time * 22, f.id) * 0.1 * m.p - (0.05 + 0.2 * m.p) * m.face;
   } else if (st === "rest") {
     const k = clamp(m.hit / 0.16);
     sy = lerp(0.72, 0.9 + 0.03 * Math.sin(time * 9), ease.outBack(k));
@@ -483,25 +485,30 @@ export function cock(f, m) {
   const a = Math.max(lerp(0.95, 0.3, Math.abs(m.ex)), 0.95 * clamp((15 - f.y) / 4));
   return { a, dx: 2.6 + 6 * Math.sin(a), dy: -2.6 - 6 * Math.cos(a) };
 }
-/** 도깨비 칼. 평소엔 짧게 늘어뜨리고, 들면 주홍으로 번쩍이며 머리 위로 솟는다. */
-export function drawBlade(g, A, f, m, time) {
+/**
+ * 도깨비 칼. 평소엔 짧게 늘어뜨리고, 들면 주홍으로 번쩍이며 머리 위로 솟는다.
+ * 가장 먼저 떨어질 칼은 시계다: 떨어지는 순간까지 점점 더 젖혀지고 커지고 떨리다가, 마지막에 달아올라 번쩍인다.
+ * ink 면 무엇을 하고 있든 먹빛(끝 그림에서 나를 벤 칼만 주홍으로 남긴다).
+ */
+export function drawBlade(g, A, f, m, time, ink) {
   const st = f.st;
   if (st === "nap") return;
-  let a = 1.15 + Math.sin(m.ph + 0.6) * 0.16, x = 3.7, y = -3.6, s = 0.62, red = false; // 늘어뜨린 칼: 각도, 자리, 크기
+  let a = 1.15 + Math.sin(m.ph + 0.6) * 0.16, x = 3.7, y = -3.6, s = 0.62, art = A.blade; // 늘어뜨린 칼: 각도, 자리, 크기
   if (st === "raise") {
-    const k = clamp(1 - f.k / m.total), q = ease.outBack(clamp((k * m.total) / 0.12), 2.2);
-    red = true;
-    a = lerp(1.3, cock(f, m).a * m.side * m.face, q) + noise1(time * 30, f.id) * 0.07 * k;
+    const q = ease.outBack(clamp((m.total - f.k) / 0.12), 2.2), way = m.side * m.face;
+    a = lerp(1.3, (cock(f, m).a + 0.35 * m.p) * way, q) + noise1(time * 30, f.id) * (0.04 + 0.2 * m.p * m.p);
     y = lerp(-3.6, -7.2, q);
-    x = lerp(3.7, 2.6 * m.side * m.face, q);
-    s = lerp(0.62, 1.18, q);
+    x = lerp(3.7, 2.6 * way, q);
+    s = lerp(0.62, 1 + 0.18 * m.lead + 0.5 * m.p ** 1.4, q);
+    art = m.now && Math.floor(time * 30) % 2 ? A.bladeHot : A.bladeRed;
   } else if (st === "rest") {
-    const q = ease.outExpo(clamp(m.hit / 0.07));
-    red = m.hit < 0.14;
-    a = lerp(0.4 * m.side * m.face, 2.35, q);
-    s = 1;
-    x = 4.6;
-    y = -3.2;
+    const q = ease.outExpo(clamp(m.hit / 0.07)), out = m.stab ? ease.io2(clamp((m.hit - 0.07) / 0.25)) : 1; // out: 박힌 칼이 뽑힌 정도
+    const { x: X, y: Y, a: B, k, lay } = m.stab ?? { x: 0, y: 0, a: 0, k: 1, lay: HANG };
+    a = lerp(B, lerp(0.4 * m.side * m.face, lay * k, q), out);
+    x = lerp(X, 4.6 * k, out);
+    y = lerp(Y, -3.2, out);
+    s = lerp(1.3, 1, out);
+    if (m.stab || m.hit < 0.14) art = A.bladeRed;
   }
   g.save();
   g.translate(f.x + (st === "rest" ? 1.4 * m.face : 0), f.y + FEET);
@@ -509,7 +516,7 @@ export function drawBlade(g, A, f, m, time) {
   g.translate(x, y);
   g.rotate(a);
   g.scale(s, s);
-  put(g, red ? A.bladeRed : A.blade);
+  put(g, ink ? A.blade : art);
   g.restore();
 }
 /** 베인 채 굳어 있는 도깨비: 획 방향으로 갈라져 어긋난다. k = 벌어진 정도 0..1 */
@@ -531,8 +538,8 @@ export function drawCut(g, A, c, ang, k) {
   }
 }
 
-/** 검객의 몸(목도리 아래). h = { x, y, face, pose, sq 눌림, lean, blade 칼 각도(없으면 null) } */
-export function drawBody(g, A, h, time, red = true) {
+/** 검객의 몸(목도리 아래). h = { x, y, face, pose, sq 눌림, lean, blade 칼 각도(없으면 null) }. red 목도리 매듭을 그릴까, cold 그 매듭이 먹빛으로 식은 정도 0..1 */
+export function drawBody(g, A, h, time, red = true, cold = 0) {
   const set = A.pose(h.pose), s = set[Math.floor(time * 4) % set.length], P = POSES[h.pose];
   g.save();
   g.translate(h.x, h.y + FEET);
@@ -541,9 +548,12 @@ export function drawBody(g, A, h, time, red = true) {
   g.scale(1 - h.sq * 0.7, 1 + h.sq);
   put(g, s);
   if (red) {
-    g.fillStyle = RED;
     g.beginPath();
     g.ellipse(P.neck[0] + 0.3, P.neck[1] + 0.3, 3, 1.35, P.hat ? P.hat[2] : 0.1, 0, TAU);
+    g.fillStyle = RED;
+    g.fill();
+    g.globalAlpha = cold;
+    g.fillStyle = INK;
     g.fill();
   }
   g.restore();

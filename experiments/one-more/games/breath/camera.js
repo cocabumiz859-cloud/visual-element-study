@@ -9,10 +9,12 @@ const LEAD = [0.2, 0.46]; // 속도 1m/s 마다 앞을 더 보여 주는 거리(
 const LEAD_MAX = [0.9, 2.2],
   LEAD_WIDE = 1.7; // 가로 화면은 낮아서 위아래로 덜 앞선다(고리 위에 숫자 자리가 남게)
 const LOW = 480; // 가로 화면의 높이가 이보다 낮으면(px) 누운 전화기로 본다: 숫자를 고리의 위아래가 아니라 옆에 쓴다
-const HANG = 2.8; // 테왁을 붙들고 출렁일 때 오리발 끝이 수면 아래로 내려가는 깊이(m)
-const FEET = 1.35; // 가라앉는 몸의 한가운데에서 오리발 끝까지(m)
+const HANG = 3.1; // 솟구쳤다 떨어진 몸의 오리발 끝이 수면 아래로 내려가는 깊이(m)
+const FEET = 2; // 가라앉는 몸의 한가운데에서 오리발과 그물 끝까지, 그리고 글자와의 틈(m)
 const SHORE_LINE = [0.425, 0.33]; // 솟구치는 동안 수면이 놓일 자리(위에서부터 화면 높이의 몫): 세로 화면, 가로 화면
-const NARROW = [0.5, 0.42]; // 잠긴 뒤 가장 멀리 물러난 배율: 세로 화면, 가로 화면
+const SKY = 0.16; // 잠긴 뒤 수면이 놓일 자리(빈자리 높이의 몫)
+const NEAR = 1.3; // 잠긴 뒤의 배율: 한 뼘 앞에서 멈췄으면 이만큼 다가가고,
+const FAR = 0.4; // 깊은 데서 멈췄으면 이만큼까지 물러난다
 const SETTLE = 0.75; // 뛰어든 뒤 카메라가 해녀를 따라잡기까지(초)
 const SAND = 3; // 맨 밑에서는 모래를 이만큼(m)만 보여 주고, 남는 화면으로 올라갈 길을 보여 준다
 
@@ -25,9 +27,6 @@ export class Camera {
     this.hh = 6; // 화면 절반의 너비와 높이
     this.wide = 0; // 0 세로 화면 … 1 가로 화면
     this.low = false; // 누운 전화기인가
-    this.free = this.rest = 0; // 결과 글자 위에 남는 높이, 쉴 때 수면이 놓일 자리(위에서부터 px)
-    this.aside = 0; // 위에 자리가 모자란 가로 창에서 글자 왼쪽으로 비켜서는 정도(화면 절반 너비의 몫)
-    this.early = 0; // 자리가 모자랄수록 일찍 물러난다(0..1)
     this.reset();
   }
   reset() {
@@ -42,21 +41,6 @@ export class Camera {
     this.wide = inv(0.62, 1.15, W / H);
     this.base = H / lerp(TALL, WIDE, this.wide);
     this.low = H < LOW && this.wide > 0.5;
-    this.#frame(W, H);
-  }
-  /** 끝장면의 구도: 글자는 창이 작아져도 그대로이므로, 이야기는 글자 위에 남은 자리에 담는다. 글자의 크기는 껍데기(style.css)와 같은 셈이다. */
-  #frame(W, H) {
-    const flat = H < 412,
-      em = flat ? 58 : clamp(W * 0.19, 68, 132), // 점수 글자의 크기
-      words = flat ? 217 : 158 + em + 1.15 * clamp(W * 0.064, 24, 38),
-      side = W / 2 - em * 2; // 점수 글자 왼쪽에 남는 너비
-    const free = H - words - 8,
-      rest = free - HANG * this.base;
-    const beside = this.wide > 0.5 && rest < H * 0.27 && side > 90;
-    this.aside = beside ? 1 - side / W : 0;
-    this.free = beside ? H * 0.5 : free; // 옆에 설 때도 어두운 아래쪽까지 내려가지는 않게
-    this.rest = beside ? H : Math.max(rest, H * 0.16);
-    this.early = inv(0.64, 0.56, free / H);
   }
 
   // ---- m ↔ 화면 px
@@ -77,7 +61,7 @@ export class Camera {
   // ---- 장면마다의 자리. punch = 순간적인 확대(흔들림에서 온다)
   /** 물 위에서 논다. port = 테왁을 띄운 자리. 빈손으로 올라왔을 때는 보던 곳에서 스르르 옮겨 간다. */
   ready(dt, punch, s, port) {
-    const x = lerp(port, s.x, 0.55),
+    const x = lerp(port, s.x, 0.15),
       y = this.#home();
     this.#set(dt, punch, dt ? damp(this.x, x, 5, dt) : x, dt ? damp(this.y, y, 5, dt) : y, 1, 6);
     this.x0 = this.x;
@@ -95,32 +79,29 @@ export class Camera {
     const y = Math.min(s.y + this.ly, RULE.floor + SAND - this.#half() / z);
     this.#set(dt, punch, lerp(this.x0, s.x + this.lx, k), lerp(this.y0, y, k), z, 4);
   }
-  /** 살아 나왔다: 솟구치면 조금 따라 올라가고, 결과 글자가 뜨면 오리발이 글자에 닿지 않을 만큼 수면을 올린다. */
-  out(dt, punch, last) {
-    const calm = ease.io2(clamp((last.t - 0.9) / 0.8)),
-      leap = lerp(...SHORE_LINE, this.wide) * this.H,
-      line = TOP + (this.H / 2 - lerp(leap, Math.min(leap, this.rest), calm)) / this.base,
-      rise = Math.min(0, last.y - TOP - 0.15) * lerp(0.3, 0.5, this.wide);
-    this.#set(dt, punch, damp(this.x, last.x + 0.3 + this.aside * this.hw, 5, dt), damp(this.y, line + rise, 6, dt), 1, 6);
+  // 끝장면은 늘 한가운데, 결과 글자가 덮지 않는 빈자리(free, 껍데기의 kit.free) 안에 담는다
+  /** 살아 나왔다: 솟구치면 조금 따라 올라간다. 물에 떨어진 오리발이 글자에 닿지 않을 만큼은 처음부터 수면을 올려 둔다. */
+  out(dt, punch, last, free) {
+    const line = Math.min(lerp(...SHORE_LINE, this.wide) * this.H, free.h - HANG * this.base),
+      rise = Math.min(0, last.y - TOP - 0.15) * lerp(0.3, 0.5, this.wide),
+      y = TOP + (this.H / 2 - line) / this.base + rise;
+    this.#set(dt, punch, damp(this.x, last.x + 0.3, 5, dt), damp(this.y, y, 6, dt), 1, 6);
   }
-  /** 잠겼다: 얼굴에 머물렀다가, 수면과 해녀가 글자 위에 함께 보이도록 물러난다. 너무 깊으면 마지막 물방울(bell)을 따라 올라간다. */
-  gone(dt, punch, last, bell) {
-    const k = ease.io2(clamp((last.t - lerp(0.8, 0.3, this.early)) / lerp(0.9, 0.75, this.early))),
-      least = lerp(...NARROW, this.wide),
-      fit = (this.free - this.H * 0.11) / ((last.y - TOP + FEET) * this.base), // 수면부터 발끝까지가 담기는 배율
-      z = lerp(1.06, clamp(fit, least, 1), k),
-      half = this.H / 2 / (this.base * z);
-    const body = last.y + half * 0.12,
-      surface = TOP + half * 0.78, // 수면은 위에서 11% 자리
-      chase = Math.max(surface, (bell ? bell.y : last.y) + half * 0.1);
-    this.#set(
-      dt,
-      punch,
-      damp(this.x, last.x + this.aside * this.hw * k, this.aside ? 11 : 4, dt),
-      damp(this.y, lerp(body, fit < least ? chase : surface, k), lerp(5, lerp(9, 14, this.early), k), dt),
-      z,
-      lerp(6, 11, this.early),
-    );
+  /**
+   * 잠겼다: 어둠 속에서는 얼굴에 머물다가, 징이 울리면(last.lit 0) 수면과 뻗은 손이 함께 보이는 자리로 단번에 건너뛴다.
+   * 너무 깊어 다 담기지 않으면 몸을 빈자리의 아래 끝에 두고, 그 위로 까마득한 물을 보인다.
+   */
+  gone(dt, punch, last, free) {
+    if (last.lit < 0) return this.#set(dt, punch, damp(this.x, last.x, 6, dt), damp(this.y, last.y, 5, dt), 1.06, 6);
+    const z = clamp((free.h * (1 - SKY)) / ((last.y - TOP + FEET) * this.base), FAR, NEAR), // 수면부터 발끝까지가 담기는 배율
+      at = (part) => (part * free.h - this.H / 2) / (this.base * z), // 빈자리 높이의 몫 → 화면 한가운데에서의 거리(m)
+      y = Math.max(TOP - at(SKY), last.y + FEET - at(1));
+    if (last.lit === 0) {
+      this.x = last.x;
+      this.y = y;
+      this.z = z;
+    }
+    this.#set(dt, punch, damp(this.x, last.x, 6, dt), damp(this.y, y, 6, dt), z, 6);
   }
   #half() {
     return this.H / 2 / this.base;

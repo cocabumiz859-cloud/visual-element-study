@@ -11,7 +11,8 @@ const RUN = { wait: 0.12, share: 0.55, max: 14 }; // 요리사: 던진 뒤 숨 �
 const PUSH = { up: 0.08, down: 0.32, height: 0.62 }; // 쟁반을 밀어 올렸다 내리는 시간과 높이
 const NEXT_DISH = 0.36; // 던진 뒤 새 쟁반을 창턱에 턱 올릴 때까지
 const DUCK = 1.3; // 층을 옮길 때 창턱 아래로 숨는 깊이(m)
-const WISH = 3; // 이 장수부터 생각 풍선이 뜬다
+const WISH = 3, // 이 장수부터 생각 풍선이 뜬다
+  BEG = 10; // 이 장수면 가장 다급하게 부른다
 const WISH_DOTS = [[0.02, 0, 0.045], [0.09, -0.13, 0.075]]; // 머리에서 풍선까지 방울: [안쪽으로, y, 반지름]
 const WISH_CLOUD = [-0.24, 0.02, 0.2, -0.1, -0.12, 0.22, 0.12, -0.12, 0.22, 0.25, 0.03, 0.19, 0.08, 0.13, 0.21, -0.1, 0.13, 0.2];
 const EAT = { first: 0.85, slow: 0.09, fast: 0.045 }; // 손님이 먹기 시작할 때까지, 한 장 비우는 시간
@@ -122,17 +123,19 @@ export class Table {
     this.eat = 0;
     this.cheer = 0; // 만세 남은 시간
     this.want = 0; // 몸이 단 정도 0..1
+    this.beg = 0; // 다급하게 부르는 정도 0..1. 쌓은 장수를 따라간다
+    this.sway = 0; // 풍선과 몸이 흔들리는 박자. 다급할수록 빨리 흐른다
     this.bump.set(0);
     this.jump.set(0);
     this.wish.set(0);
   }
-  /** 자리 잡기. guests: [가로 자리, FOLK 번호]. 세로 화면은 한 명, 가로 화면은 두 명 */
-  place(s, wide) {
+  /** 자리 잡기: 내려놓는 줄(s.touch)에 선 몸이 윗판에 막 닿는 곳. guests: [가로 자리, FOLK 번호]. 세로 화면은 한 명, 가로 화면은 두 명 */
+  place(s) {
     const d = this.side,
       left = d < 0;
-    this.x = d * (s.reach + (wide ? 0.86 : 0.7));
-    this.guests = [[d * (s.reach + (wide ? 0.62 : 0.64)), left ? 0 : 1]];
-    if (wide) this.guests.push([d * (s.reach + 1.36), left ? 5 : 2]);
+    this.x = d * (s.reach + 0.5);
+    this.guests = [[d * (s.reach + 0.45), left ? 0 : 1]];
+    if (s.wide) this.guests.push([d * (s.reach + 1.2), left ? 5 : 2]);
   }
   /** i 번째로 쌓일 쟁반의 높이(m) */
   topAt(i) {
@@ -146,8 +149,8 @@ export class Table {
     this.jump.kick(1.6);
     this.eat = EAT.first;
   }
-  /** hint: 아직 한 번도 내려놓아 본 적 없는 사람이면 참. 먹은 쟁반이 있으면 그 자리를 돌려준다(김 뿜기용). */
-  update(dt, s, hint) {
+  /** call: "여기 줘요" 하고 부를 때면 참. 먹은 쟁반이 있으면 그 자리를 돌려준다(김 뿜기용). */
+  update(dt, s, call) {
     this.t += dt;
     this.cheer = Math.max(0, this.cheer - dt);
     this.bump.step(dt);
@@ -166,7 +169,9 @@ export class Table {
     // 쟁반이 쌓일수록, 가까이 올수록 손님이 몸이 단다
     const near = inv(s.half * 1.4, 0.3, Math.abs(this.x - s.x));
     this.want = damp(this.want, s.over ? 0 : clamp(s.n / 5) * (0.45 + near * 0.55), 6, dt);
-    this.wish.t = hint && s.n >= WISH && !s.over && !s.unload ? 1 : 0;
+    this.beg = damp(this.beg, s.over || s.unload ? 0 : inv(WISH, BEG, s.n), 6, dt);
+    this.sway += dt * lerp(3, 15, this.beg);
+    this.wish.t = call && s.n >= WISH && !s.over && !s.unload ? lerp(0.95, 1.3, this.beg) : 0;
     this.wish.step(dt);
     return ate;
   }
@@ -180,7 +185,7 @@ export class Table {
     this.guests.forEach(([x, who], i) => {
       const hop = cheering
         ? Math.abs(Math.sin(this.t * 13 + i)) * 0.16
-        : Math.abs(Math.sin(beat * Math.PI + i * 0.7)) * 0.05 * (0.4 + this.want * 1.6);
+        : Math.abs(Math.sin(beat * Math.PI + i * 0.7)) * 0.05 * (0.4 + this.want * 1.6) + Math.abs(Math.sin(this.sway + i)) * 0.12 * this.beg;
       g.save();
       g.translate(x, 0.02 - TABLE_H - this.jump.x * 0.1);
       person(g, FOLK[who], {
@@ -201,7 +206,7 @@ export class Table {
     if (k < 0.03) return;
     const [x] = this.guests[0],
       inward = -this.side, // 풍선은 화면 안쪽으로 기운다
-      sway = Math.sin(this.t * 3 + this.side);
+      sway = Math.sin(this.sway + this.side) * (1 + this.beg);
     g.save();
     g.translate(x, -1.5);
     for (const [dx, dy, r] of WISH_DOTS) {

@@ -481,7 +481,7 @@ export const paintHalo = (q) =>
     for (let i = 0; i <= 14; i++) {
       const k = i / 14,
         d = (k - 0.64) / (k < 0.64 ? 0.24 : 0.17); // 안팎 모두 부드럽게 스러져야 원반이 아니라 번지는 빛으로 보인다
-      f.addColorStop(k, rgb([176, 226, 208], 0.6 * Math.exp(-d * d)));
+      f.addColorStop(k, rgb([118, 236, 212], 0.66 * Math.exp(-d * d)));
     }
     g.fillStyle = f;
     g.fillRect(-1, -1, 2, 2);

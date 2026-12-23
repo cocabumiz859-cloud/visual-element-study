@@ -3,6 +3,7 @@
 //   node tests/fonts.mjs            index.html 고치기
 //   node tests/fonts.mjs --check    빠진 글자가 있는지만 확인
 import fs from "node:fs"; import path from "node:path"; import { args, ROOT } from "./lib.mjs";
+globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} }); // 화면이 없는 곳에서 포스터 파일을 읽어 들이려고
 const a = args(), read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8"), strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1"), chars = (s) => new Set(strip(s).match(/[가-힣ㄱ-ㅎㅏ-ㅣ₩×÷·…—–~!?%+\-.,:/()]/g) ?? []);
 const dir = (id) => fs.readdirSync(path.join(ROOT, "games", id)).filter((f) => f.endsWith(".js")).map((f) => read(`games/${id}/${f}`)).join("\n"), { GAMES } = await import("../games.js");
 const base = "0123456789 .,:%+-×₩!?~/()초mkc" + "한판더첫기록신최고번평균만에이어서하기무궁화눈덩베물숨쟁반", fonts = new Map(); for (const g of GAMES) { const f = g.tone.font.replace(/"/g, ""); if (!fonts.has(f)) fonts.set(f, new Set(base)); for (const c of [...chars(dir(g.id)), ...g.name]) fonts.get(f).add(c); } if (!fonts.has("Black Han Sans")) fonts.set("Black Han Sans", new Set(base));

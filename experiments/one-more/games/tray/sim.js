@@ -1,10 +1,11 @@
 // 쟁반 — 순수 규칙. 단위는 m·초, x 는 오른쪽이 +, y 는 땅에서 위로 +.
 // 머리에 쟁반을 받아 쌓고(한 장마다 값이 두 배), 무너지기 전에 양쪽 끝 테이블에 내려놓는다.
-import { clamp, lerp, rng, rr } from "../../core/kit.js";
+import { clamp, lerp, rng } from "../../core/kit.js";
 
 /** 손맛을 정하는 숫자들. 모두 봇(tests/bots/tray.js)과 필름을 보며 맞췄다. [a, b] 는 "처음엔 a, 끝에는 b". */
 export const C = {
   DAY: 59.9, // 12시 → 1시 (1초 = 1분)
+  LAST: 10, // 마지막 몇 초: 시계가 붉어지고 요리사가 마구 던진다
 
   // --- 쟁반과 탑의 크기
   W: 0.9, // 쟁반 폭
@@ -14,6 +15,8 @@ export const C = {
   // --- 받기
   CATCH: [0.56, 0.46], // 이 안이면 받는다. 낮은 탑은 넉넉하게, 높은 탑은 모서리에 걸친 쟁반을 억지로 받지 않게
   PERFECT: 0.13, // 이 안이면 "착!"
+  LATE: 0.12, // 꼭대기를 이만큼 지난 것까지는 받아 준다
+  GRAZE: { reach: 0.8, vx: 2.5, vy: 2.2 }, // 받지는 못해도 이 안이면 탑 모서리에 맞고 바깥으로 튕겨 나간다(쟁반이 탑을 뚫고 지나가지 않게)
   STICK: 0.7, // 어긋난 거리의 이만큼이 그대로 남는다
   FIX: 0.5, // "착!" 하면 아래 쟁반들의 어긋남이 이만큼으로 준다
   MERCY: 0.84, // 받는 순간 바로 죽지는 않게: 새 쟁반이 만드는 위태로움의 최대
@@ -41,12 +44,15 @@ export const C = {
   SLIP: 0.62, // 위태로움이 이 정도를 넘은 칸은 가만히 있어도 조금씩 흘러내린다
   CREEP: 0.08, // 흘러내리는 빠르기
   HOLD: 0.22, // 한계를 이만큼 오래 넘어야 진짜로 무너진다(그 사이 받치면 산다)
-  SAVE: [0.8, 0.5], // 위태로움이 앞의 값을 넘었다가 뒤의 값 아래로 돌아오면 "휴~"
+  SAVE: [0.7, 0.45], // 위태로움이 앞의 값을 넘었다가 뒤의 값 아래로 돌아오면 "휴~"
 
   // --- 요리사
   GAP: [1.15, 0.75], // 던지는 간격
+  LAST_GAP: [0.6, 0.45], // 마지막 LAST 초의 간격: 높은 탑, 낮은 탑
+  LAST_FAR: 1, // 그때 다음 자리까지 거리의 최대(쏟아지는 대신 가까이. 그래야 큰 탑을 하나 더 쌓아 볼 만하다)
   HOP: 0.55, // 다음 자리까지 거리의 최소
   FAR: [1.5, 2.2], // 최대
+  AWAY: 0.7, // 탑이 낮지 않으면 주인공이 서 있는 자리에서 적어도 이만큼 떨어진 곳에 던진다(가만히 서서 받아먹지 못하게)
   GRAV: 15, // 쟁반이 떨어지는 가속도
   TOSS: 3, // 던질 때 위로 띄우는 속도
   // 탑이 낮을 때(공중의 것까지 QUICK 장이 안 될 때)는 뜸 들이지 않고 가까운 자리에 내리꽂듯 연달아 던진다
@@ -57,18 +63,20 @@ export const C = {
   AGAIN: 0.45, // 내려놓으면 요리사가 그 테이블 쪽으로 달려와 (적어도 이만큼 뒤에) 바로 다시 던진다
   DASH: 12, // 그때 달려오는 빠르기(m/초)
   HANDS: 0.12, // 창턱에 얹어 둔 쟁반의 높이
-  ROOM: 2.1, // 탑 꼭대기와 창턱 사이가 이보다 좁아지면 요리사가 한 층 올라간다
+  ROOM: 1.65, // 탑 꼭대기와 창턱 사이가 이보다 좁아지면 요리사가 한 층 올라간다(그때 카메라도 물러난다. 가로 화면은 일곱 장째)
 
   // --- 테이블
-  REACH: 0.95, // 경기장 끝에서 이만큼 안쪽이 테이블 앞
+  REACH: 0.95, // 경기장 끝에서 이만큼 안쪽이 주인공이 갈 수 있는 끝
+  TOUCH: 0.25, // 거기서 이만큼 앞까지만 와도 내려놓은 것이다(몸이 테이블에 닿아 보이면 닿은 것이다)
+  LUNGE: 0.2, // 탑이 넘어가는 중이면 이만큼 더 앞이어도 된다(몸이 벌써 테이블에 닿아 보인다. 거기서 무너지면 억울하다)
   PUT: 0.055, // 한 장 내려놓는 시간
   BASE: 1000, // 첫 장 값
 };
 
 export const price = (n) => (n > 0 ? C.BASE * 2 ** (n - 1) : 0);
-/** 경기장: half 는 폭의 절반, floors 는 창턱 높이들. 세로 화면은 좁고 높게, 가로 화면은 넓고 낮게. */
-const TALL = { half: 2.9, floors: [6, 8.6, 11.2] },
-  WIDE = { half: 4.6, floors: [5, 7.6, 10.2] };
+/** 경기장: half 는 폭의 절반, floors 는 창턱 높이들. 세로 화면은 좁고 높게, 가로 화면은 넓고 낮게(낮을수록 가까이 찍는다). */
+const TALL = { half: 2.9, floors: [6, 8.4, 10.8], wide: false },
+  WIDE = { half: 3.2, floors: [4.9, 7.3, 9.7], wide: true };
 export const arena = (w, h) => (w < h * 0.9 ? TALL : WIDE);
 /** 탑 꼭대기 높이. */
 export const topY = (s) => C.HEAD + s.n * C.H;
@@ -86,9 +94,11 @@ export function create(seed, view) {
     why: "",
     value: 0,
     half,
-    reach: half - C.REACH, // 주인공이 갈 수 있는 끝 = 테이블 앞
+    reach: half - C.REACH, // 주인공이 갈 수 있는 끝
+    touch: half - C.REACH - C.TOUCH, // 여기를 넘으면 내려놓는다
     zone: half - C.REACH - 0.5, // 쟁반이 떨어지는 구간
     floors: view?.floors ?? TALL.floors,
+    wide: !!view?.wide,
     x: 0, // 주인공
     v: 0,
     a: 0,
@@ -170,8 +180,8 @@ function chef(s, u) {
   s.dish = food(s);
   s.ev.push({ t: "throw", x: c.to, y: y0, id: s.id - 1 });
   const p = clamp(s.t / C.DAY),
-    [g0, g1] = low(s) ? C.QUICK_GAP : C.GAP;
-  run(s, nextSpot(s, c.to, p), lerp(g0, g1, p));
+    easy = low(s);
+  run(s, nextSpot(s, c.to, p), last(s) ? C.LAST_GAP[+easy] : lerp(...(easy ? C.QUICK_GAP : C.GAP), p));
   climb(s, topY(s));
 }
 /** 탑 꼭대기(높이 y)가 창턱에 가까워지면 한 층 위로, 탑이 사라지면 도로 아래로. */
@@ -182,6 +192,7 @@ function climb(s, y) {
   s.chef.floor = f;
   s.ev.push({ t: "floor", floor: f });
 }
+const last = (s) => s.t > C.DAY - C.LAST;
 /** 탑이 아직 낮은가(날아오는 것까지 세어서). */
 const low = (s) => s.n + s.drops.length < C.QUICK;
 /** 요리사가 자리를 옮겨 sec 초 뒤에 던진다. */
@@ -192,22 +203,27 @@ function run(s, to, sec) {
   c.to = to;
   s.throwAt = s.t + sec;
 }
-/** 다음에 떨어질 자리: 직전 자리에서 너무 멀지 않게, 주인공이 닿을 만한 쪽으로. */
+/**
+ * 다음에 떨어질 자리. 창턱을 열두 칸으로 나눠 훑으며 가장 마땅한 곳을 고른다:
+ * 직전 자리와 주인공이 서 있는 자리는 피하고(탑이 낮을 때는 서서도 받게 둔다), 되도록 한달음에 닿을 만한 곳.
+ */
 function nextSpot(s, x0, p) {
-  const far = low(s) ? C.QUICK_FAR : lerp(C.FAR[0], C.FAR[1], p),
-    near = C.HOP;
-  let best = x0,
-    score = -9;
-  for (let i = 0; i < 4; i++) {
-    const x = x0 + (rng(s) < 0.5 ? -1 : 1) * rr(s, near, far);
-    if (Math.abs(x) > s.zone) continue;
-    const v = -Math.abs(x - s.x) * 0.35 + rng(s); // 너무 먼 곳만 살짝 꺼린다
+  const easy = low(s),
+    far = easy ? C.QUICK_FAR : last(s) ? C.LAST_FAR : lerp(C.FAR[0], C.FAR[1], p);
+  let best = 0,
+    score = -99;
+  for (let i = 0; i < 12; i++) {
+    const x = s.zone * ((i + rng(s)) / 6 - 1),
+      hop = Math.abs(x - x0),
+      d = Math.abs(x - s.x),
+      near = Math.max(0, C.HOP - hop) + (easy ? 0 : Math.max(0, C.AWAY - d)),
+      v = rng(s) - d * 0.35 - near * 30 - Math.max(0, hop - far) * 6;
     if (v > score) {
       score = v;
       best = x;
     }
   }
-  return score > -9 ? best : clamp(x0 - Math.sign(x0) * rr(s, near, far), -s.zone, s.zone);
+  return best;
 }
 /** 여섯 가지 음식을 섞어 골고루. */
 function food(s) {
@@ -229,15 +245,20 @@ function fall(s, dt) {
     d.t += dt;
     d.vy -= C.GRAV * dt;
     d.y += d.vy * dt;
-    if (d.vy < 0 && was >= y - 0.45 && d.y <= y) {
+    if (d.side) d.x = clamp(d.x + d.side * C.GRAZE.vx * dt, -s.half, s.half);
+    if (d.vy < 0 && d.y <= y && was > y - C.LATE) {
       // 꼭대기를 지나는 순간(과 아주 조금 뒤까지)
-      const dx = d.x - topX(s),
-        reach = lerp(C.CATCH[0], C.CATCH[1], clamp((s.n - 3) / 4)),
-        lim = d.y > y - 0.12 ? reach : reach * 0.8;
-      if (Math.abs(dx) < lim) {
+      const dx = d.x - topX(s);
+      if (Math.abs(dx) < lerp(C.CATCH[0], C.CATCH[1], clamp((s.n - 3) / 4))) {
         s.drops.splice(i, 1);
         land(s, d, dx);
         continue;
+      }
+      if (s.n && !d.side && d.y <= y - C.LATE && Math.abs(dx) < C.GRAZE.reach) {
+        d.side = Math.sign(dx);
+        d.vy = C.GRAZE.vy;
+        d.t = 0; // 그림이 돌리기 시작할 때
+        s.ev.push({ t: "graze", x: d.x, y: d.y, side: d.side, n: s.n });
       }
     }
     if (d.y <= 0) {
@@ -381,7 +402,7 @@ function topple(s, at) {
     at,
     side: Math.sign(topX(s) - (at ? s.tx[at - 1] : s.x)) || 1,
     lost: s.lost,
-    gap: s.reach - Math.abs(s.x),
+    gap: s.touch - Math.abs(s.x),
   });
 }
 
@@ -395,7 +416,7 @@ function table(s, dt) {
     }
     return;
   }
-  if (!s.n || Math.abs(s.x) < s.reach - 0.02) return;
+  if (!s.n || Math.abs(s.x) < s.touch - (s.overT ? C.LUNGE : 0)) return;
   const n = s.n,
     won = price(n),
     side = Math.sign(s.x);
@@ -407,10 +428,17 @@ function table(s, dt) {
     s.best = won;
     s.bestN = n;
   }
-  s.ev.push({ t: "bank", n, won, side, left: C.DAY - s.t, peak: n >= 6 });
+  s.ev.push({ t: "bank", n, won, side, left: C.DAY - s.t, peak: n >= 6, air: sweep(s) });
   const near = side * (s.zone - 0.3);
   run(s, near, Math.max(C.AGAIN, n * C.PUT + 0.1, Math.abs(near - s.chef.to) / C.DASH + 0.15));
   climb(s, C.HEAD);
+}
+/** 내려놓는 순간 하늘에 있던 쟁반은 손님이 받아 더미에 얹는다. 잔칫상 한가운데서 그릇이 깨지지 않게. 머리 위로 떨어지는 것만 그대로 둔다. */
+function sweep(s) {
+  const mine = (d) => Math.abs(d.x - s.x) < C.CATCH[0],
+    air = s.drops.filter((d) => !mine(d)).map(({ x, y, food }) => ({ x, y, food }));
+  s.drops = s.drops.filter(mine);
+  return air;
 }
 function put(s) {
   const i = s.n - 1,
@@ -444,7 +472,7 @@ function bell(s) {
   s.why = "bell";
   s.lost = price(s.n);
   s.lostN = s.n;
-  s.bust = s.n >= 3;
+  s.bust = s.n >= 3 && s.lost > s.value * 0.1; // 이고 있던 것이 번 돈에 견줘 아까울 만큼이면
   s.ev.push({ t: "bell", n: s.n, lost: s.lost, need: s.n ? timeToTable(s) : 0 });
 }
 /** 지금 이 자세에서 가까운 테이블까지 곧장 가면 몇 초 걸리는가(실제 걸음 규칙으로 계산). */
@@ -453,7 +481,7 @@ function timeToTable(s) {
   for (const side of [-1, 1]) {
     const c = { n: s.n, x: s.x, v: s.v, a: 0, reach: s.reach };
     let t = 0;
-    while (t < 5 && c.x * side < s.reach - 0.02) {
+    while (t < 5 && c.x * side < s.touch) {
       move(c, { x: side * s.reach }, 1 / 240);
       t += 1 / 240;
     }

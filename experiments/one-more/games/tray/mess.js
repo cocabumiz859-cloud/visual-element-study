@@ -9,7 +9,7 @@ const STAIN = ["#e8432a", "#fffdf6", "#ffdf4f", "#8fc23e", "#7a3d16", "#ffedbc"]
 export const SPIN = 1.75; // 마지막 쟁반이 도는 시간
 export const spinTurns = (t) => 2.2 * t + (7 * t ** 3) / 3; // t 초까지 돈 바퀴 수. 점점 빨라진다. 소리(sounds.js 의 spin)도 이 식을 따른다
 const LITTER = { tray: 1.6, stain: 2.2 }; // 못 받은 쟁반과 얼룩이 사라지는 시간
-const BOWL = { y: 7.2, vy: -3, wait: 0.24 }; // 국수 그릇이 떨어지기 시작하는 높이, 속도, 기다림
+const BOWL = { y: 5, vy: -3, wait: 0.1 }; // 국수 그릇이 떨어지기 시작하는 높이, 속도, 기다림
 
 export class Mess {
   constructor() {

@@ -8,6 +8,7 @@ const BEST = [1, 0.78, 0.2]; // 내 기록을 넘어선 뒤로는 끝까지 금�
 const INK = "#16323f",
   RED = "#e5402a",
   PAPER = "rgba(255,255,255,.92)";
+const STEP = 8; // 두 키의 차이가 아무리 작아도 이만큼은 턱이 진다(px)
 const css = (c, a = 1) => `rgba(${c.map((v) => Math.round(v * 255)).join(",")},${a})`;
 
 export class Hud {
@@ -125,7 +126,7 @@ export class Hud {
   }
   #line(draw, width, color) {
     const g = this.g;
-    for (const [w, c] of [[width + 6, PAPER], [width, color]]) {
+    for (const [w, c] of [[width + 4, PAPER], [width, color]]) {
       g.lineWidth = w;
       g.strokeStyle = c;
       g.beginPath();
@@ -133,24 +134,22 @@ export class Hud {
       g.stroke();
     }
   }
+  /** 공 쪽은 공 꼭대기에 먹색, 상대 쪽은 상대 꼭대기에 빨강. 가운데 생기는 턱이 모자란 만큼이다. */
   #heights(ball, foe, k1, k2) {
-    const g = this.g,
-      x0 = Math.min(ball.x - ball.r, foe.x - foe.r) - 14,
-      x1 = Math.max(ball.x + ball.r, foe.x + foe.r) + 14,
-      mid = (x0 + x1) / 2,
-      across = (y, k) => (c) => {
-        const h = ((x1 - x0) / 2) * k;
-        c.moveTo(mid - h, y);
-        c.lineTo(mid + h, y);
-      };
+    const d = foe.x < ball.x ? -1 : 1,
+      mid = (ball.x + d * ball.r * 0.8 + foe.x - d * foe.r) / 2 + d * 2,
+      from = ball.x - d * (ball.r + 14),
+      to = foe.x + d * (foe.r + 14),
+      up = ball.top - Math.max(STEP, ball.top - foe.top),
+      g = this.g;
     if (k2 > 0) {
-      g.globalAlpha = k2 * 0.4;
       g.fillStyle = RED;
-      g.fillRect(x0, foe.top, x1 - x0, ball.top - foe.top);
+      g.globalAlpha = k2 * 0.35;
+      g.fillRect(Math.min(mid, to), up, Math.abs(to - mid) * k2, ball.top - up);
     }
     g.globalAlpha = 1;
-    if (k1 > 0) this.#line(across(ball.top, k1), 4, INK);
-    if (k2 > 0) this.#line(across(foe.top, k2), 4, RED);
+    this.#line((c) => (c.moveTo(from, ball.top), c.lineTo(from + (mid - from) * k1, ball.top)), 5, INK);
+    if (k2 > 0) this.#line((c) => (c.moveTo(mid, ball.top), c.lineTo(mid, up), c.lineTo(mid + (to - mid) * k2, up)), 5, RED);
   }
   #aside(ball, safe, k) {
     const g = this.g,

@@ -133,8 +133,8 @@ export function money(g, text, x, y, size, fill, stroke, w = 0.2) {
     };
   if (stroke) {
     g.strokeStyle = stroke;
-    for (const k of [1, 0.6, 0.3]) {
-      g.lineWidth = size * w * k; // 굵은 테 하나로는 8 의 작은 구멍이 덜 메워진다
+    for (const k of [1, 0.82, 0.6]) {
+      g.lineWidth = size * w * k; // 굵은 테 하나로는 6·8·9 의 작은 구멍에 바탕이 비친다
       g.strokeText(body, x0, y);
     }
     bars();

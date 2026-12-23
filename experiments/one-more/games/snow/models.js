@@ -3,7 +3,6 @@
 // 칠하는 법: 꼭짓점마다 색(color)과 "상태색을 얼마나 받는가"(aMix)가 있다.
 //   aMix=1 → 색 × 상태색(빨강·금색·회청) = 몸통,   aMix=0 → 자기 색 그대로 = 눈 모자, 창문, 바퀴
 import * as THREE from "../../vendor/three.module.min.js";
-import { KINDS } from "./kinds.js";
 
 const M4 = new THREE.Matrix4(),
   Q = new THREE.Quaternion(),
@@ -589,18 +588,15 @@ const PI = Math.PI,
     },
   };
 
-let cache = null;
-/** 모든 모형을 KINDS 순서대로. 한 번만 굽고 다시 쓴다. */
-export function models() {
-  return (cache ??= KINDS.map(({ id }) => {
-    const k = new Kit();
-    BUILD[id](k);
-    return k.done();
-  }));
+/** 이름표(kinds.js 의 id)에 맞는 모형 하나 */
+export function model(id) {
+  const k = new Kit();
+  BUILD[id](k);
+  return k.done();
 }
 
-/** 눈덩이: 꾹꾹 눌러 뭉친 눈. 구르는 것이 보이도록 울퉁불퉁하고 손바닥 자국이 몇 군데 움푹하다. */
-export function ballGeometry() {
+/** 눈덩이: 꾹꾹 눌러 뭉친 눈. 구르는 것이 보이도록 울퉁불퉁하고 손바닥 자국이 몇 군데 움푹하다. 오래 걸려서 쉬엄쉬엄 만든다. */
+export function* ballGeometry() {
   const g = new THREE.IcosahedronGeometry(1, 9),
     a = g.attributes.position,
     n = a.count,
@@ -627,6 +623,7 @@ export function ballGeometry() {
     return h;
   };
   for (let i = 0; i < n; i++) {
+    if (i % 1500 === 0) yield;
     v.fromBufferAttribute(a, i).normalize();
     v.multiplyScalar(1 + relief(v));
     a.setXYZ(i, v.x, v.y, v.z);
@@ -635,6 +632,7 @@ export function ballGeometry() {
     e2 = new THREE.Vector3(),
     p0 = new THREE.Vector3();
   for (let i = 0; i < n; i += 3) {
+    if (i % 1500 === 0) yield;
     p0.fromBufferAttribute(a, i);
     e1.fromBufferAttribute(a, i + 1).sub(p0);
     e2.fromBufferAttribute(a, i + 2).sub(p0);
@@ -655,13 +653,14 @@ export function ballGeometry() {
   }
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  g.setAttribute("aSpin", new THREE.BufferAttribute(new Float32Array(n), 1));
   return g;
 }
 
 /** 파편 하나. 토막(모서리가 삐뚤게 부러져, 길게 늘이면 널빤지가 되고 누르면 판때기가 된다) 또는 lump = 눈사람이 깨진 둥근 덩어리 */
 export function chunkGeometry(lump) {
   const k = new Kit();
-  if (lump) k.put(new THREE.IcosahedronGeometry(0.5, 0), BODY, 1, { rough: 0.34, size: [1, 0.8, 0.9], seed: 3 });
+  if (lump) k.put(new THREE.IcosahedronGeometry(0.5, 1), BODY, 1, { rough: 0.16, size: [1, 0.86, 0.94], seed: 3 });
   else k.put(new THREE.BoxGeometry(0.84, 0.84, 0.84), BODY, 1, { rough: 0.3, seed: 3 });
   const g = k.done(0);
   g.translate(0, -0.5, 0);

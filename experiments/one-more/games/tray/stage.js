@@ -272,15 +272,15 @@ export function drawTable(g, h, bounce = 0) {
   for (const y of [0.24, 0.46]) line(g, [-0.31, y, -0.1, y + 0.025, 0.12, y + 0.025, 0.31, y], 0.05);
   g.save();
   g.translate(0, bounce);
-  box(g, -0.56, -0.05, 1.12, 0.1, 0.05);
+  box(g, -0.46, -0.05, 0.92, 0.1, 0.05);
   ink(g, PAL.steel, 0.046);
-  line(g, [-0.46, -0.012, 0.1, -0.012], 0.024, "#fff");
+  line(g, [-0.36, -0.012, 0.1, -0.012], 0.024, "#fff");
   g.restore();
 }
 
 /** 벽의 방사형 햇살. (x,y) 가운데, r 길이, rot 돌아간 각도, a 또렷함 */
-export function drawRays(g, x, y, r, rot, a) {
-  g.fillStyle = "#ffd84f";
+export function drawRays(g, x, y, r, rot, a, color = "#ffd84f") {
+  g.fillStyle = color;
   g.globalAlpha = a;
   g.beginPath();
   for (let i = 0; i < 12; i++) {
@@ -295,10 +295,13 @@ export function drawRays(g, x, y, r, rot, a) {
   g.globalAlpha = 1;
 }
 /** 벽에 걸린 그림 간판(글자 없이). kind: 0 생선, 1 국밥 */
-export function drawSign(g, kind, size) {
+export function drawSign(g, kind, size, swing) {
   g.save();
   g.scale(size, size);
   line(g, [-0.5, -0.62, 0.5, -0.62], 0.07, LINE);
+  g.translate(0, -0.62);
+  g.rotate(swing); // 봉에 매달려 흔들린다
+  g.translate(0, 0.62);
   for (const q of [-0.3, 0.3]) line(g, [q, -0.62, q, -0.44], 0.045, LINE);
   box(g, -0.52, -0.45, 1.04, 0.9, 0.12);
   ink(g, "#ffe08a", 0.06, LINE);
@@ -336,17 +339,19 @@ export function drawSign(g, kind, size) {
 // ================================================================ 미리 구운 무대: 화면 크기가 바뀔 때만 다시 굽는다
 const MAX_PIXELS = 5e6; // 배경 한 장의 최대 화소(아주 큰 화면에서 메모리를 아낀다)
 export class Backdrop {
-  constructor() {
-    this.key = "";
-  }
-  /** X 좌우, top 위, bottom 아래로 보여야 하는 거리(m). res = 1m 당 실제 픽셀. */
-  bake({ X, top, bottom, res, floors }) {
+  /** 한 겹 구울 때마다 쉬어 가며 굽는다. 이미 구운 겹은 건너뛴다. X 좌우, top 위, bottom 아래로 보여야 하는 거리(m). res = 1m 당 실제 픽셀. */
+  *layers({ X, top, bottom, res, floors }) {
     res = Math.min(res, Math.sqrt(MAX_PIXELS / (X * 2 * (top + bottom))));
     const key = [X, top, bottom, res, ...floors].map((v) => v.toFixed(2)).join();
-    if (key === this.key) return;
-    this.key = key;
     this.X = X;
-    const layer = (up, down, paint) => {
+    for (const [name, up, down, paint] of [
+      ["back", top, bottom, (g) => paintBack(g, { X, top, floors })],
+      ["awning", -ROLL + 0.03, 0.35 - OPEN, (g) => paintAwning(g, X)],
+      ["sill", -ROLL + 0.15, 0.42, (g) => paintSill(g, X)],
+      ["shutter", OPEN, 0.02, (g) => paintShutter(g, X)],
+      ["counter", COUNTER + 0.45, -0.2, (g) => paintCounter(g, X)],
+    ]) {
+      if (this[name]?.key === key) continue;
       const c = document.createElement("canvas");
       c.width = Math.ceil(X * 2 * res);
       c.height = Math.ceil((up + down) * res);
@@ -354,13 +359,9 @@ export class Backdrop {
       g.scale(res, res);
       g.translate(X, up);
       paint(g);
-      return { c, up, w: c.width / res, h: c.height / res };
-    };
-    this.back = layer(top, bottom, (g) => paintBack(g, { X, top, floors }));
-    this.awning = layer(-ROLL + 0.03, 0.35 - OPEN, (g) => paintAwning(g, X));
-    this.sill = layer(-ROLL + 0.15, 0.42, (g) => paintSill(g, X));
-    this.shutter = layer(OPEN, 0.02, (g) => paintShutter(g, X));
-    this.counter = layer(COUNTER + 0.45, -0.2, (g) => paintCounter(g, X));
+      this[name] = { key, c, up, w: c.width / res, h: c.height / res };
+      yield;
+    }
   }
   /** 구운 그림을 y(m, 아래가 +) 높이에 놓는다. */
   put(g, name, y = 0) {

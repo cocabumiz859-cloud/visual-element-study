@@ -1,6 +1,6 @@
 // 뽕짝 악단: 쿵(베이스) 짝(화음). 쟁반이 쌓일수록 빨라지고, 조가 올라가고, 악기가 는다. 위태로우면 음이 비틀댄다.
 // 음높이는 모두 "라에서 몇 반음"으로 적는다. 곡은 라단조, 팡파르는 나란한조인 다장조.
-import { clamp, lerp, damp } from "../../core/kit.js";
+import { clamp, lerp, damp, inv } from "../../core/kit.js";
 import { C } from "./sim.js";
 
 const BPM = [126, 184], // 빈손 → 12장
@@ -55,9 +55,9 @@ export class Band {
     this.n = s.n;
     this.danger = danger;
     this.key = keyOf(s.n);
-    const hurry = C.DAY - s.t < 10 ? HURRY : 0;
+    const hurry = C.DAY - s.t < C.LAST ? HURRY : 0;
     this.bpm = damp(this.bpm, lerp(BPM[0], BPM[1], clamp(s.n / 12)) + hurry, 6, dt);
-    this.vol = damp(this.vol, mode === "play" ? 1 : 0.62, 4, dt);
+    this.vol = damp(this.vol, mode === "play" ? 1 - inv(0.5, 0.9, danger) * 0.45 : 0.62, 6, dt); // 위태로우면 달그락이 들리게 숨을 죽인다
     this.beat += (dt * this.bpm) / 60;
   }
   /** 위태로울수록 음이 술 취한 듯 흔들린다(반음). */
@@ -119,14 +119,13 @@ export class Band {
     if (n >= 10) ring(best + 12, g * 0.45, 0.09);
   }
 
-  /** 내려놓을 때의 팡파르: 장수가 많을수록 길고 높게. wait = 터지기 전의 정적(초) */
-  fanfare(n, wait) {
-    const k = clamp(n / 12),
+  /** 내려놓을 때의 팡파르: 장수가 많을수록 길고 높게. 여섯 장부터는 징이 먼저 */
+  fanfare(n) {
+    const k = inv(5, 13, n),
       u = 0.085, // 한 칸(초)
       tonic = keyOf(n) + 3 - 12; // 나란한장조의 으뜸음(도4)
     const horn = (semi, at, v) => {
-      const o = { g: (0.16 + k * 0.26) * v, rate: up(tonic + semi), det: 0, t: 0.02 + wait + at * u, send: 0.1 };
-      this.snd.play("brass", { ...o, bus: wait ? "top" : "sfx" });
+      this.snd.play("brass", { g: (0.07 + k * 0.4) * v, rate: up(tonic + semi), det: 0, t: 0.02 + at * u, send: 0.1 });
     };
     this.rest = n >= 6 ? 14 : n >= 3 ? 7 : 3;
     if (n < 3) return horn(0, 0, 1); // 빰
@@ -135,8 +134,13 @@ export class Band {
       horn(4, 1.6, 1);
       return;
     }
-    // 징— 빰빰빰 빠밤 (빠밤 (빠바밤—))
-    this.snd.play("gong", { g: 0.5 + k * 0.5, rate: up(tonic + 2), det: 0, t: wait + 0.01, bus: "top", send: 0.12 });
+    // 징— 빰빰빰 빠밤 (빠밤 (빠바밤—)). 백만 원부터는 징이 세 번: 온 시장이 두들겨 댄다
+    const gong = (at, v) => this.snd.play("gong", { g: (0.27 + k ** 2.2 * 0.78) * v, rate: up(tonic + 2), det: 0, t: at * u, bus: "top", send: 0.12 });
+    gong(0, 1);
+    if (n >= 11) {
+      gong(3, 0.85);
+      gong(7, 0.95);
+    }
     for (const at of [0, 1, 2]) horn(0, at, 0.7);
     horn(4, 3, 0.85);
     horn(7, 5, 1);

@@ -17,16 +17,16 @@ import {
   Flash,
   Spring,
 } from "../../core/kit.js";
-import { RULE, create, len, step } from "./sim.js";
-import { almost } from "./almost.js";
+import { RULE, create, len, margin, refuge, step } from "./sim.js";
+import { almost, linger } from "./almost.js";
 import { Camera } from "./camera.js";
 import { Sea, TOP } from "./sea.js";
 import { Reef, Lamps } from "./reef.js";
 import { Shore } from "./shore.js";
 import { Diver } from "./diver.js";
 import { Juice, Drift } from "./juice.js";
-import { Ring, Tally, bakeDigits, iris, payout } from "./hud.js";
-import { FONT } from "./digits.js";
+import { PAY, Ring, Tally, bakeDigits, iris, payout } from "./hud.js";
+import { CHARS, FONT } from "./digits.js";
 import { Ear } from "./ear.js";
 import { put } from "./paint.js";
 import sounds from "./sounds.js";
@@ -34,19 +34,28 @@ import sounds from "./sounds.js";
 const FULL_PUSH = 120,
   DEAD = 8; // 포인터가 이만큼(px) 떨어지면 힘껏, 이보다 가까우면 쉰다
 const STROKE = 0.36; // 톡 두드리기만 해도 발차기 한 번(초)은 끝까지 찬다. 이보다 오래 누르다 떼면 바로 미끄러진다
-const HEADLONG = 0.9; // "한 판 더" 뒤에는 손을 다시 대지 않아도 이만큼(초)은 힘차게 내려간다
+const HEADLONG = 0.9; // 뛰어든 뒤 이만큼(초)은 어디를 짚었든, 손을 뗐든 힘차게 내려간다. 첫 재미가 이 안에 있다
+const STILL = 24; // 뛰어들 때의 손끝이 이만큼(px) 움직이기 전까지는 "여기로 와"가 아니라 "들어가"다. 해녀를 짚고 있어도 내려간다
+const LOOSE = { turn: 0.35, up: 0.6 }; // 손을 떼면 이만큼(초)에 걸쳐 위로 돌아서, 이만한 힘으로 천천히 떠오른다
 const FLOAT = -TOP - 0.21; // 물에 떠 쉴 때 몸 한가운데의 높이(m): 가슴이 수면 아래로 0.21m 잠긴다
 const UNDER = 0.06; // 잠긴 뒤 떠오를 수 있는 가장 얕은 자리(m). 정수리가 수면 바로 밑이다
-const ROAM = 2.4; // 물 위에서 놀 수 있는 폭: 테왁에서 양옆으로(m)
+const ROAM = 1.6; // 물 위에서 놀 수 있는 폭: 테왁을 띄운 자리에서 양옆으로(m). 어디서 뛰어들든 첫 소라가 손 닿는 데 있을 만큼
+const FLICK = 1.5; // 가려는 쪽이 가슴과 이만큼(rad) 어긋나면 크게 꺾는 것이다
+const PADDLE = { speed: 2.8, near: 60, snap: 9, gap: 0.25 }; // 물 위에서 손끝을 쫓는 빠르기(m/s), 손끝이 이만큼(px) 떨어지면 힘껏, 따라잡는 세기(1/초), 물을 박차는 사이(초)
 const BELOW = 0.5; // 포인터가 가슴보다 이만큼(m) 아래에 있으면 물속을 가리키는 것이다. 물 위를 가리키는 동안에는 물 위에서 논다
 const WARM = 0.8, // 누르지 않아도 물속을 가리키며 이만큼(초) 움직이면 뛰어든다
   AGAIN = 0.12; // 빈손으로 나왔다가 다시 들어갈 때는 가리키기만 하면 된다
-const HUSH = { out: 0.12, blackout: 0.34, drown: 0.5 }; // 큰 순간 직전에 세상이 숨을 멈추는 시간(초)
-const RESULT = 0.9; // 끝나고 결과가 뜨기까지(초)
+const HUSH = { out: 0.12, blackout: 0.34, drown: 0.42 }; // 큰 순간 직전에 세상이 숨을 멈추는 시간(초)
+const RESULT = 0.9, // 끝나고 결과가 뜨기까지(초)
+  FADE = 0.35; // 징이 울리면 걸려 있던 돈이 떨어지며 이만큼(초) 만에 스러진다. 결과 글자와 겹치지 않는다
 const CATCH = 0.55; // 솟구쳤다 떨어질 때 물이 몸을 받아 내고 남는 빠르기. 크면 깊이 빠져 오리발이 결과 글자를 스친다
 const GLANCE = 0.7; // 눈금을 넘는 순간 수면을 돌아보는 시간(초)
 const RISE = { from: 32, full: 6, rate: 60 }; // 오르막에서 함께 치솟는 물방울: 나타나는 깊이, 가장 많은 깊이(m), 그때 1초에 몇 개
-const LEAK = { rate: 38, wide: 1.9, tall: 7, light: 0.75 }; // 화면 밖 물기둥에서 새어 드는 것: 1초에 물방울 몇 개, 빛의 너비와 높이(m), 세기
+const LEAK = { rate: 70, wide: 1.9, tall: 7, light: 1 }; // 화면 밖 물기둥에서 새어 드는 것: 1초에 물방울 몇 개, 빛의 너비와 높이(m), 세기
+const CLOSE = 0.12, // 숨이 이보다 적게 남았으면 "하나 더"보다 "조금만 더 버텼으면"이 아깝다
+  BOLD = 1.5; // 배수가 이만큼 걸렸으면 제대로 건 것이다. 아쉬움 대신 무엇에 몇 배를 받았는지 보여 준다
+/** 크게 번지는 차례인가: 다섯째마다 1, 열째마다 2 */
+const mark = (n) => (n % 10 === 0 ? 2 : n % 5 === 0 ? 1 : 0);
 const NAMES = ["소라", "전복", "진주조개", "큰 진주"];
 const COUNT = ["", "하나", "둘", "셋", "넷", "다섯"];
 
@@ -74,11 +83,10 @@ function mount(kit) {
     flash = new Flash();
   shake.calm = kit.calm ? 0.35 : 1;
   flash.calm = kit.calm ? 0.3 : 1;
-  const font = `700 40px ${FONT}`,
-    digits = "0123456789,×+";
-  if (!document.fonts?.check(font, digits))
+  const font = `700 40px ${FONT}`;
+  if (!document.fonts?.check(font, CHARS))
     document.fonts
-      ?.load(font, digits)
+      ?.load(font, CHARS)
       .then(() => bakeDigits(kit.dpr, true)) // 글꼴이 늦게 도착하면 숫자를 다시 굽는다
       .catch(() => {});
 
@@ -92,10 +100,15 @@ function mount(kit) {
     bell = null; // 흩어진 진주들, 마지막 숨방울
   let warm = 0,
     moved = -9,
-    paddle = 0; // 물 위 놀이: 물속을 가리킨 시간, 마지막으로 움직인 때, 물장구 속도
+    paddle = 0,
+    way = 0; // 물 위 놀이: 물속을 가리킨 시간, 마지막으로 움직인 때, 물장구 속도, 가고 있는 쪽(-1, 0, 1)
   let port = 0,
     dives = 0,
     entry = { t: 0, up: 0 }; // 테왁을 띄운 자리(x), 뛰어든 횟수, 마지막으로 뛰어든 때와 그때 몸이 떠 있던 높이
+  let u = { x: 0, y: 0, thrust: 0 }, // 이번 프레임의 조종
+    poke = null, // 뛰어들 때의 손끝 {x, y}(px). 떼거나 움직이면 사라진다
+    lax = 0, // 손을 뗀 지(초)
+    wary = false; // 숨이 모자라 간다: 심장이 뛴다
   const tap = { at: -9, till: -9, x: 0, y: 0 }; // 손끝이 닿은 때, 그 발차기가 끝나는 때, 두드린 자리(px)
   const buoy = new Spring(0, 46, 6); // 솟구쳤다 가라앉으며 물에 뜨는 몸. 0 = 떠 쉬는 높이
   let kick = 0,
@@ -123,16 +136,32 @@ function mount(kit) {
     look(0);
     draw(); // 껍데기는 한 프레임을 그린 뒤에 해상도를 바꾼다. 다시 그리지 않으면 지워진 화면이 한 번 번쩍인다
   }
-  /** 입력 → 가고 싶은 방향과 힘. 방향키가 먼저, 그다음 포인터(터치는 누르는 동안만) */
-  function steer() {
+  /** 입력 → 가고 싶은 방향과 힘. 방향키가 먼저, 그다음 포인터(터치는 누르는 동안만). 스페이스는 가던 쪽으로 힘껏. */
+  function steer(dt = 0) {
+    const { kind, down } = input,
+      diving = mode === "dive",
+      tapped = kind === "touch" && !down && t < tap.till,
+      p = tapped ? tap : (kind === "touch" ? down : kind === "mouse" && input.seen) ? input : null;
     let [x, y] = input.axis(),
       thrust = x || y ? 1 : 0;
-    const tapped = input.kind === "touch" && !input.down && t < tap.till;
-    if (!thrust && input.kind !== "key" && (input.kind === "touch" ? input.down || tapped : input.seen)) {
-      const p = tapped ? tap : input;
+    const keys = thrust;
+    if (!keys && p) {
       x = p.x - cam.X(s.x);
       y = p.y - cam.Y(s.y);
       thrust = clamp((len(x, y) - DEAD) / (FULL_PUSH - DEAD));
+    } else if (!keys && down) {
+      [x, y] = len(s.vx, s.vy) > 0.3 ? [s.vx, s.vy] : [s.dx, s.dy];
+      thrust = 1;
+    }
+    if (diving && !keys && (poke || s.t - entry.t < HEADLONG)) {
+      y = Math.max(y, FULL_PUSH, Math.abs(x) * 1.5);
+      thrust = 1;
+    }
+    lax = thrust || kind === "mouse" ? 0 : lax + dt;
+    if (lax && diving) {
+      // 손을 뗐다: 천천히 떠오른다. 심장이 뛰기 시작하면 제힘껏 헤엄친다
+      y = -1;
+      thrust = (wary ? 1 : LOOSE.up) * ease.io2(clamp(lax / LOOSE.turn));
     }
     const lean = Math.abs(x) / (Math.abs(y) * 0.2 + 1e-6);
     if (lean < 1) x *= lean * lean; // 곧장 위아래로 가려는 손은 조금 도와준다
@@ -145,7 +174,9 @@ function mount(kit) {
     cues = [];
     loose = [];
     last = bell = null;
-    warm = paddle = port = dives = kick = froth = glance = swirl = trail = sigh = 0;
+    warm = paddle = way = port = dives = kick = froth = glance = swirl = trail = sigh = lax = 0;
+    poke = null;
+    wary = false;
     moved = tap.at = tap.till = -9;
     buoy.set(0);
     if (first) t = 0;
@@ -167,9 +198,7 @@ function mount(kit) {
     look(0);
     shore.frame(0, cam.hw);
     ear.start(false);
-    if (first) return;
-    Object.assign(tap, { x: kit.W / 2, y: kit.H * 2, till: t + HEADLONG });
-    plunge();
+    if (!first) plunge();
   }
   /** 자맥질: 여기서 숨이 흐르기 시작한다. */
   function plunge() {
@@ -178,7 +207,9 @@ function mount(kit) {
     mode = "dive";
     dives++;
     entry = { t: s.t, up: her.y - s.y };
+    if (input.kind === "mouse" || (input.kind === "touch" && input.down)) poke = { x: input.x, y: input.y };
     s.vx = steer().x > 0 ? 0.8 : -0.8;
+    swirl = 0.5; // 뛰어드는 것은 꺾는 것이 아니다
     snd.play("dive", { g: 0.85, bus: "top", send: 0.25 });
     kit.buzz(18);
     shore.push(s.x, 4.5, 0.5);
@@ -194,28 +225,28 @@ function mount(kit) {
 
   // ---------------- 사건. 크기에 비례해 자세·입자·카메라·소리·멈춤이 함께 커진다
   const on = {
+    /** 손에 빨려 오기 시작했다. 다섯째·열째가 될 것이라면 손에 닿기까지의 틈(0.15초)에 바다가 숨을 죽인다. */
     reach() {
-      snd.play("bub", { g: 0.12, rate: 1.2, gap: 0.05 });
+      snd.play("bub", { g: 0.08, rate: 1.2, gap: 0.05 });
+      if (s.items.filter((o) => o.st === 1).some((_, i) => mark(s.n + 1 + i))) ear.still(0.18);
     },
     take(e) {
-      const z = clamp((Math.log10(Math.max(10, e.gain)) - 1) / 3.3),
-        h = her.hand[0]; // z = 늘어난 돈의 크기(0..1)
+      const z = clamp((Math.log10(Math.max(10, e.gain)) - 1) / 3.3), // 늘어난 돈의 크기(0..1)
+        big = z * z, // 세기는 그 제곱을 따른다: 첫 소라는 톡, 깊은 데의 큰 진주는 쿵
+        h = her.hand[0];
       her.stuff(e.k, z, e);
       tally.add(e, z);
       mood.flare = Math.max(mood.flare, 0.25 + z);
       fx.pick(h.x, h.y, z, s.vx, s.vy);
       fx.bubbles(h.x, h.y, 3 + Math.round(z * 9), { v: 1.4, vx: s.vx * 0.4, vy: s.vy * 0.4 });
-      snd.play("tok" + e.k, { g: 0.42 + z * 0.3, bus: "top", send: 0.2, rate: 1 + z * 0.12 });
-      ear.note(e.n, 0.5 + z * 0.32);
-      if (e.peak) {
-        ear.note(e.n + 2, 0.3, 0.07);
-        snd.play("tok3", { g: 0.3, bus: "top", send: 0.6, rate: 1.5, t: 0.02, gap: 0.05 });
-      }
-      clock.hit(0.018 + z * 0.05 + (e.peak ? 0.022 : 0));
-      shake.punch(0.012 + z * 0.05);
-      shake.add(z * 0.22);
-      kit.buzz(Math.round(6 + z * 18));
-      if (!tally.rich && kit.best && e.sum * e.n * (s.out ? 2 : 1) > kit.best) record(e);
+      snd.play("tok" + e.k, { g: 0.25 + big * 0.42, bus: "top", send: 0.2, rate: 1 + z * 0.12 });
+      ear.note(e.n, 0.3 + big * 0.38);
+      clock.hit(0.012 + big * 0.05);
+      shake.punch(0.008 + big * 0.05);
+      shake.add(big * 0.22);
+      kit.buzz(Math.round(5 + big * 18));
+      if (mark(e.n)) bloom(e.n, mark(e.n), big);
+      if (!tally.rich && kit.best && e.sum * e.n * s.mult > kit.best) record(e);
     },
     /** 물방울 기둥에 올라탔다. */
     ride() {
@@ -231,47 +262,34 @@ function mount(kit) {
       fx.bubbles(m.x, m.y, 18, { v: 0.5, vy: -3, z: 1.25, r: 0.1, spread: 0.25, lift: 7 });
       clock.hit(0.06);
       snd.play("bubs", { g: 0.22, rate: 1.1 });
-      snd.play("drum", { g: 0.9, bus: "top", send: 0.5, det: 0 });
+      snd.play("drum", { g: 0.38, bus: "top", send: 0.5, det: 0 });
       ear.beatIn = 0.55;
       kit.buzz([30, 40, 30]);
       ring.pop.kick(9);
       ring.thump(1.6);
       shake.punch(0.06);
     },
-    relief() {
-      snd.play("bubs", { g: 0.3 });
-      ring.pop.kick(-4);
-    },
+    /** 다시 여유가 생겼다. */
+    relief: () => saved(8, 0.8),
     /** 이대로는 모자라다: 더 낮은 북. 물방울 기둥이 환해지며 살 길을 비춘다. */
     doom() {
-      snd.play("drum", { g: 0.62, bus: "top", send: 0.6, rate: 0.72, det: 0 });
+      snd.play("drum", { g: 0.36, bus: "top", send: 0.6, rate: 0.72, det: 0 });
       ring.pop.kick(5);
       ring.thump(1.2);
       kit.buzz([20, 60, 20]);
     },
-    /** 다시 닿을 수 있게 되었다. */
-    hope() {
-      [
-        [6, 0.5],
-        [8, 0.55],
-        [11, 0.6],
-      ].forEach(([n, v], i) => ear.note(n, v, i * 0.09));
-      snd.play("bubs", { g: 0.4, bus: "top", send: 0.3 });
-      ring.pop.kick(11);
-      shake.punch(0.04);
-      fx.bubbles(s.x, s.y, 22, { r: 0.6, vy: -3, v: 2.2 });
-      kit.buzz(35);
-    },
+    /** 틀렸다고 생각했는데, 다시 닿을 수 있게 되었다. */
+    hope: () => saved(6, 1),
     /** 빈손으로 나왔다. 셈할 것이 없으니 숨만 고르고 테왁에 매달린다. 판은 이어진다. */
     breathe(e) {
       mode = "ready";
       port = s.x;
-      warm = paddle = 0;
+      warm = paddle = way = 0;
       buoy.x = FLOAT; // 정수리가 수면에 닿은 자리에서
       buoy.v = clamp(e.vy, -4.4, -2.6); // 올라오던 힘으로 솟는다
       snd.muffle(0, 0.02);
       ear.muf = 0;
-      snd.play("breach", { g: 0.42, bus: "top", send: 0.3, rate: 1.12 });
+      snd.play("breach", { g: 0.3, bus: "top", send: 0.3, rate: 1.12 });
       snd.play("gasp", { g: 0.42, bus: "top", t: 0.16, send: 0.3 });
       snd.play("sumbi", { g: 0.26, bus: "top", t: 0.62, send: 1.2, rate: 1.06 });
       shore.push(s.x, -5, 0.5);
@@ -284,16 +302,16 @@ function mount(kit) {
       kit.buzz(20);
     },
     /** 숨이 끊겼다: 소리가 끊기고 세상이 느려진다. */
-    blackout() {
+    blackout(e) {
       const m = her.mouth();
-      snd.hush(HUSH.blackout, 0.5, 0);
+      ear.still(HUSH.blackout, 0.5);
       hold = true;
       later(HUSH.blackout, () => {
         hold = false;
         ear.beatIn = 0;
         if (!s.n || mode !== "dive") return;
-        tally.dare();
-        if (kit.best && s.sum * s.n * 2 > kit.best) tally.crown();
+        tally.dare(e.mult);
+        if (kit.best && s.sum * s.n * e.mult > kit.best) tally.crown();
         snd.play("str1", { g: 0.5, bus: "top", rate: 0.75, send: 1.2, det: 0 }); // 어둠 속의 낮은 한 줄
       });
       fx.bubbles(m.x, m.y, 26, { v: 1.6, vy: -1, z: 1.3 });
@@ -304,14 +322,14 @@ function mount(kit) {
     },
     /** 살아 나왔다. 손끝이 수면에 닿은 채 세상이 숨을 멈추고, 그다음 터진다. */
     surface(e) {
-      const two = e.mult === 2,
-        miss = almost(s);
+      const risk = (e.mult - 1) ** 0.75; // 목숨을 건 정도(0..1). 클수록 높이 솟고 크게 터진다
       mode = "out";
-      last = { ...e, two, t: 0, pay: 0, wet: false, x: s.x, y: s.y, vx: s.vx * 0.35, vy: two ? -8.4 : e.n ? -6.2 : -4.6 };
+      if (tally.mult < e.mult) tally.dare(e.mult); // 숨이 끊기자마자 나왔다: 배수가 뜰 틈이 없었다
+      last = { ...e, risk, bet: tally.bet, t: 0, pay: 0, wet: false, x: s.x, y: s.y, vx: s.vx * 0.35, vy: -lerp(6.2, 12, risk), g: lerp(9.8, 15, risk) };
       hold = true;
       clock.hit(HUSH.out);
-      snd.hush(HUSH.out, 0.02, 0);
-      later(HUSH.out, () => burst(two));
+      ear.still(HUSH.out, 0.02);
+      later(HUSH.out, () => burst(risk));
       kit.end({
         value: e.value,
         score: comma(e.value),
@@ -319,30 +337,21 @@ function mount(kit) {
         ink: "#ffffff",
         shade: "rgba(2,28,38,.62)",
         delay: RESULT,
-        line: two ? `물숨 ${e.dark.toFixed(1)}초` : `숨이 ${Math.round(e.breath * 100)}% 남았다`,
-        sub: two ? (e.n ? "두 배" : "") : miss ? `${NAMES[miss.k]} ${COUNT[miss.n]} 더면 ${comma(miss.total)}원` : "",
+        ...regret(e),
       });
     },
-    /** 잠겼다. */
+    /** 잠겼다. 손끝만 남기고 캄캄해진 채 아무 소리도 없다가, 징이 울린다. */
     drown(e) {
       mode = "gone";
-      last = { ...e, t: 0, open: 0, vx: s.vx * 0.5, vy: s.vy * 0.35 };
+      last = { ...e, t: 0, lit: -1, open: 0, vx: s.vx * 0.5, vy: s.vy * 0.35 }; // lit = 징이 울린 뒤(초)
       hold = true;
-      snd.hush(0.55, 0.6, 0);
+      ear.still(HUSH.drown, 0.6);
       clock.hit(0.1);
-      later(HUSH.drown, () => {
-        hold = false;
-      });
-      kit.buzz(120);
-      snd.play("jing", { g: 0.7, bus: "top", t: 0.42, send: 0.9, det: 0 });
-      snd.play("bubs", { g: 0.4, bus: "top", t: 0.3, send: 0.6, rate: 0.8 });
+      later(HUSH.drown, strike);
+      snd.play("jing", { g: 0.66, bus: "top", t: HUSH.drown, send: 0.9, det: 0 });
+      snd.play("bubs", { g: 0.4, bus: "top", t: HUSH.drown, send: 0.6, rate: 0.8 });
       const n = Math.min(12, e.n);
       for (let i = 0; i < n; i++) ear.note(n - i, 0.34 * (1 - i / (n + 3)), 0.75 + i * 0.16 + i * i * 0.006); // 올라갔던 음이 하나씩 내려온다
-      later(0.3, () => {
-        const m = her.mouth();
-        bell = { x: m.x, y: m.y, v: 1.2, r: 0.14, done: false };
-        fx.bubbles(m.x, m.y, 16, { v: 0.9, spread: 0.5 });
-      });
       kit.end({
         value: 0,
         score: "0",
@@ -351,10 +360,61 @@ function mount(kit) {
         shade: "rgba(1,14,20,.72)",
         delay: RESULT,
         line: `수면까지 ${e.y < 0.995 ? `${Math.max(1, Math.round(e.y * 100))}cm` : `${e.y.toFixed(1)}m`}`, // 한 뼘이 모자랐다면 한 뼘으로 보인다
-        sub: e.total ? `${comma(e.total * 2)}원이 가라앉았다` : "", // 그때 물 위로 나왔다면 받았을 돈. 물숨이었으니 두 배다
+        sub: e.total ? `${comma(e.total * e.mult)}원이 가라앉았다` : "", // 그때 물 위로 나왔다면 받았을 돈
       });
     },
   };
+  /** 살아 나온 판의 아까움. 모두 실제로 셈한 것이다: 얼마나 아슬했는가, 조금만 더 버텼다면, 하나만 더 담았다면 */
+  function regret(e) {
+    const miss = e.breath > CLOSE && almost(s),
+      more = !miss && e.mult < BOLD && linger(s);
+    return {
+      line: s.out ? `${Math.max(0.1, RULE.dark - e.dark).toFixed(1)}초만 늦었으면 0원` : `숨이 ${Math.round(e.breath * 100)}% 남았다`,
+      sub: miss
+        ? `${NAMES[miss.k]} ${COUNT[miss.n]} 더면 ${comma(miss.total)}원`
+        : more
+          ? `${more.sec.toFixed(1)}초만 더 버텼으면 ${comma(more.total)}원`
+          : e.mult > 1
+            ? `${comma(e.total)} × ${e.mult}`
+            : "",
+    };
+  }
+  /** 다섯째(1)·열째(2)마다: 고리에서 테가 번져 나가고, 물빛이 환해지고, 화음이 터진다. */
+  function bloom(n, m, big) {
+    ear.still(0);
+    ear.chord(n, 0.24 + 0.24 * m + 0.2 * big);
+    snd.play("tok3", { g: 0.2 + 0.35 * m, bus: "top", send: 0.8, rate: m > 1 ? 1 : 1.5, gap: 0 });
+    snd.play("drum", { g: 0.18 * m, bus: "top", rate: 1.7 });
+    ring.wave(0.25 + 0.4 * m, "#ffe2cf");
+    fx.bloom(her.x, her.y, m);
+    ring.pop.kick(4 + 4 * m);
+    tally.pop.kick(7 * m);
+    mood.flare = 0.9 + 0.45 * m;
+    flash.hit("#a8f5e4", 0.1 * m, 9);
+    clock.hit(0.03 + 0.03 * m);
+    shake.add(0.2 * m);
+    fx.bubbles(her.x, her.y, 14 * m, { r: 0.5, v: 3.2, z: 1.1 });
+  }
+  /** 살았다: 아주 잠깐 아무 소리도 없다가 고리가 하얗게 번지고, 조였던 물빛이 풀린다. n = 화음의 첫 음, k = 세기 */
+  function saved(n, k) {
+    ear.still(0.05);
+    clock.hit(0.07);
+    ear.note(1, 0.7 * k, 0.05);
+    [0, 2, 5].forEach((d, i) => ear.note(n + d, k * (0.75 + i * 0.12), 0.05 + i * 0.06));
+    snd.play("tok3", { g: 0.9 * k, bus: "top", t: 0.05, send: 0.9 });
+    snd.play("drum", { g: 0.5 * k, bus: "top", t: 0.05, send: 0.4, rate: 1.5 });
+    snd.play("bubs", { g: 0.6 * k, t: 0.05, send: 0.3 });
+    snd.muffle(0, 0.02); // 먹먹하던 귀가 한순간 트였다가(ear 가 다시 덮는다)
+    ear.muf = 0;
+    flash.hit("#f3fffb", 0.28 * k, 7);
+    ring.pop.kick(12);
+    ring.wave(1.2 * k, "#ffffff");
+    fx.bloom(her.x, her.y, 2 * k);
+    shake.punch(0.05);
+    mood.flare = Math.max(mood.flare, 1);
+    fx.bubbles(s.x, s.y, 24, { r: 0.6, vy: -3, v: 2.2 });
+    kit.buzz(35);
+  }
   /** 그물이 최고 기록을 넘어섰다. 이제부터는 하나를 더 담을 때마다 신기록을 거는 것이다. */
   function record(e) {
     const N = her.net;
@@ -366,48 +426,95 @@ function mount(kit) {
     [3, 5, 7, 10].forEach((d, i) => ear.note(Math.min(e.n, 6) + d, 0.4 + i * 0.05, 0.1 + i * 0.07));
     kit.buzz([20, 30, 40]);
   }
-  /** 수면을 뚫는 순간. 물숨에서 살아 나왔으면(two) 모든 것이 두 배로 크다. */
-  function burst(two) {
-    const x = last.x,
-      n = last.n;
+  /**
+   * 수면을 뚫는 순간. risk = 목숨을 건 정도: 숨을 남기고 나왔으면 0, 두 배가 걸렸으면 1. 클수록 모든 것이 크다.
+   * 물이 터지고(0초) → 돈이 솟고 → 배수가 박히고(slam) → 가장 높은 데 걸린 채 결과가 뜬다.
+   */
+  function burst(risk) {
+    const { x, n } = last,
+      big = (a, b) => lerp(a, b, risk),
+      hit = PAY.from + PAY.hit;
     hold = false;
-    mood.dark = 0;
+    mood.dark = mood.danger = 0;
     snd.muffle(0, 0.01);
     ear.muf = 0;
-    kit.buzz(two ? [40, 30, 90] : 35);
-    flash.hit("#f3fffb", two ? 0.95 : 0.6, two ? 5 : 8);
-    shake.add(two ? 1 : 0.6);
-    shake.kick(0, two ? -20 : -11);
-    shake.punch(two ? -0.1 : -0.05);
-    fx.splash(x, two ? 1 : 0.62, true);
-    fx.gush(x, two ? 9 : 6.4, two ? 1.25 : 0.95, 0.24);
-    fx.crown(x, two ? 19 : 11, two ? 12.4 : 8, two ? 1.7 : 1.15);
-    shore.push(x, two ? -11 : -7, 0.55);
-    later(0.16, () => shore.push(x, two ? 9 : 5, 0.8));
-    snd.play("breach", { g: two ? 1.1 : 0.72, bus: "top", send: 0.4, det: 0.01 });
-    snd.play("drops", { g: two ? 0.5 : 0.32, bus: "top", t: 0.22, send: 0.2 });
+    kit.buzz(risk ? [40, 30, Math.round(90 * risk)] : 35);
+    flash.hit("#f3fffb", big(0.55, 0.95), big(10, 11));
+    shake.add(big(0.5, 1));
+    shake.kick(0, -big(9, 24));
+    shake.punch(-big(0.04, 0.12));
+    fx.splash(x, big(0.5, 1), true);
+    fx.gush(x, big(5.6, 9.6), big(0.85, 1.3), 0.24);
+    fx.crown(x, Math.round(big(13, 32)), big(7, 13.6), big(1, 1.8));
+    shore.push(x, -big(6, 12), 0.55);
+    later(0.16, () => shore.push(x, big(4, 10), 0.8));
+    later(big(0.42, 0.56), () => clock.slow(big(0.6, 0.34), big(0.2, 0.55), 4));
+    snd.play("breach", { g: 0.3 + 1.3 * risk ** 3, bus: "top", send: 0.4, det: 0.01 });
+    snd.play("drops", { g: big(0.25, 0.8), bus: "top", t: big(0.2, 0.05), send: 0.2 });
+    snd.play("gasp", { g: 0.6, bus: "top", t: 0.3, send: 0.3 });
     // 숨비소리: 참았던 숨이 휘파람으로 터진다
-    snd.play("gasp", { g: 0.5, bus: "top", t: 0.3, send: 0.3 });
-    snd.play("sumbi", { g: two ? 0.62 : 0.42, bus: "top", t: two ? 0.86 : 0.74, send: 1.1, det: 0.01 });
+    snd.play("sumbi", { g: big(0.32, 0.5), bus: "top", t: big(0.74, 0.86), send: 1.1, det: 0.01 });
     snd.play("sumbi", { g: 0.2, bus: "top", t: 2.5, send: 1.4, rate: 0.94 });
-    if (two) {
-      fx.gush(x, 6.4, 2.0, 0.75);
-      shore.flock(1, x);
-      later(0.2, () => clock.slow(0.42, 0.5, 4));
-      for (const [at, v] of [
-        [0.5, 0.2],
-        [1.2, 0.26],
-        [1.9, 0.16],
-      ])
-        snd.play("gull", { g: v, t: at, bus: "top", send: 0.5, rate: 0.9 + R(0.25), pan: R(-0.7, 0.7) });
-    }
-    if (!n) return;
-    // 망사리를 쏟아 놓는 소리와 돈이 오르는 가락
-    snd.play("pour", { g: 0.5, bus: "top", t: 0.2, send: 0.25 });
-    const base = Math.min(8, n);
-    [0, 2, 4, 5, 7, 9].forEach((d, i) =>
-      ear.note(base + d > 3 ? base + d - 3 : d + 1, 0.42 + i * 0.05, (two ? 0.62 : 0.5) + i * 0.045),
-    );
+    // 망사리를 쏟아 놓는 소리와 돈이 오르는 가락. 배수가 박힐 때 화음으로 맺는다
+    snd.play("pour", { g: 0.36, bus: "top", t: 0.12, send: 0.25 });
+    const base = Math.max(1, Math.min(8, n) - 3);
+    [0, 2, 4, 5, 7].forEach((d, i) => ear.note(base + d, 0.36 + i * 0.05, 0.16 + i * ((hit - 0.16) / 5)));
+    ear.note(base + 9, 0.6, hit);
+    if (!risk) return;
+    snd.play("breach", { g: risk * risk, bus: "top", t: 0.03, rate: 0.68, send: 0.3 });
+    fx.gush(x, 6.4, 2.2 * risk, 0.75);
+    shore.flock(1, x);
+    later(hit, () => slam(base + 9, risk));
+    for (const [at, v] of [
+      [0.5, 0.2],
+      [1.2, 0.26],
+      [1.9, 0.16],
+    ])
+      snd.play("gull", { g: v, t: at, bus: "top", send: 0.5, rate: 0.9 + R(0.25), pan: R(-0.7, 0.7) });
+  }
+  /** 배수가 돈에 박힌다. */
+  function slam(n, risk) {
+    ear.chord(n, 0.4 + 0.5 * risk);
+    snd.play("tok3", { g: 0.4 + 0.6 * risk, bus: "top", send: 0.8 });
+    snd.play("drum", { g: 0.7 * risk, bus: "top", rate: 1.4 });
+    flash.hit("#ffe2cf", 0.3 * risk, 9);
+    shake.punch(0.09 * risk);
+    shake.add(0.3 * risk);
+    kit.buzz(Math.round(60 * risk));
+  }
+
+  /** 징이 울리는 순간: 어둠이 단번에 걷히며 얼마나 가까웠는지가 한눈에 보인다. 그물이 터져 진주가 쏟아지고, 마지막 숨이 빠져나간다. */
+  function strike() {
+    const m = her.mouth(),
+      N = her.net;
+    hold = false;
+    last.lit = 0;
+    mood.dark = mood.danger = 0;
+    bell = { x: m.x, y: m.y, v: 1.2, r: 0.14, done: false };
+    fx.bubbles(m.x, m.y, 26, { v: 2.2, spread: 0.3 });
+    fx.bloom(N.x, N.y, 1.4);
+    for (let i = Math.ceil(N.items.length / 3); i > 0; i--) spill(6);
+    N.sq.kick(-9);
+    shake.kick(0, 18);
+    shake.add(0.6);
+    shake.punch(0.07);
+    kit.buzz([120, 60, 40]);
+  }
+  /** 그물에서 하나가 빠르기 v(m/s) 까지로 튀어나온다. */
+  function spill(v) {
+    const N = her.net,
+      a = R(TAU),
+      out = R(0.4, 1) * v;
+    loose.push({
+      k: N.items.pop().k,
+      x: N.x + Math.cos(a) * 0.2,
+      y: N.y + Math.sin(a) * 0.2,
+      vx: Math.cos(a) * out,
+      vy: Math.sin(a) * out * 0.7 - 0.5,
+      r: R(TAU),
+      w: R(-2, 2),
+      age: 0,
+    });
   }
 
   // ---------------- 매 프레임
@@ -415,31 +522,35 @@ function mount(kit) {
     for (let i = cues.length - 1; i >= 0; i--) if ((cues[i].sec -= real) <= 0) cues.splice(i, 1)[0].fn();
     const dt = clock.step(real);
     t += dt;
+    u = steer(dt);
     if (mode === "ready") idle(dt);
     else if (mode === "dive") {
-      advance(step, s, steer(), dt);
+      advance(step, s, u, dt);
       drain(s, (e) => on[e.t]?.(e));
     }
     if (mode === "out") rise(dt);
     else if (mode === "gone") sink(dt);
 
-    const diving = mode === "dive";
+    const diving = mode === "dive",
+      short = diving && margin(s) < RULE.alarm + (wary ? 0.5 : 0); // 심장은 고리보다 먼저 안다. 여유가 조금 돌아왔다고 바로 멎지는 않는다
+    if (short && !wary) glance = GLANCE; // 해녀도 안다: 심장이 뛰면 수면을 돌아본다
+    wary = short;
     pose(dt);
     wake(dt);
     fx.step(dt, (x) => shore.y(x));
     reef.step(dt, t, diving ? s : { x: her.x, y: her.y, vx: 0, vy: 0 });
-    shore.step(dt, (mode === "out" ? last.x : s.x) + 0.72, mode === "ready" || mode === "out" ? 4 : 1.2);
+    shore.step(dt, (mode === "out" ? last.x : s.x) + 0.72, { ready: 9, out: 4 }[mode] ?? 1.2);
     if (cam.y - cam.hh > 2.5) shore.frame(mode === "gone" ? last.x : s.x, cam.hw);
     if (diving) tally.place(her.net.x - s.x, her.net.y - s.y, cam.low);
     ring.step(real, s, diving);
     tally.step(real);
     flash.step(real);
     shake.step(real);
-    if (mode === "out") last.pay += real;
+    if (mode === "out" && !hold) last.pay += real;
     mood.flare = damp(mood.flare, 0, 3.2, real);
     mood.danger = damp(mood.danger, diving && s.edged ? 1 : 0, 3, real);
     mood.beg = damp(mood.beg, diving && s.doomed ? 1 : 0, 2.5, real);
-    const way = diving && s.doomed ? reef.way(s) : null,
+    const way = diving && s.doomed ? refuge(s) : null,
       hidden = way !== null && Math.abs(way - cam.x) > cam.hw + 0.2;
     mood.exit = damp(mood.exit, hidden ? Math.sign(way - cam.x) : 0, 4, real);
     mood.dark = damp(mood.dark, s.out && (diving || hold) ? 1 : 0, diving ? 7 : 5, real);
@@ -454,7 +565,7 @@ function mount(kit) {
       rush: diving ? rush() : 0,
       out: diving && s.out,
       exit: mood.exit,
-      alarm: diving && (s.edged || s.out),
+      alarm: wary,
       beat: (k) => {
         ring.thump(k);
         kit.buzz(12);
@@ -465,21 +576,45 @@ function mount(kit) {
   function look(dt) {
     if (mode === "ready") cam.ready(dt, shake.z, s, port);
     else if (mode === "dive") cam.dive(dt, shake.z, s, mood.danger, mood.dark);
-    else if (mode === "out") cam.out(dt, shake.z, last);
-    else cam.gone(dt, shake.z, last, bell);
+    else if (mode === "out") cam.out(dt, shake.z, last, kit.free);
+    else {
+      cam.gone(dt, shake.z, last, kit.free);
+      if (!hold) last.lit += dt;
+    }
   }
   /** 물 위: 테왁을 붙들고 포인터를 따라 물장구치며 논다. 포인터가 물속으로 내려가면 뒤따라 뛰어든다. */
   function idle(dt) {
-    const u = steer(),
-      m = len(u.x, u.y) || 1;
+    const side = input.axis()[0] || Math.sign(u.x) * clamp((Math.abs(u.x) - DEAD) / PADDLE.near),
+      to = Math.abs(side) > 0.35 ? Math.sign(side) : 0;
     buoy.step(dt);
-    paddle = damp(paddle, (u.x / m) * u.thrust * 1.7, 3.5, dt);
-    s.x = clamp(s.x + paddle * dt, Math.max(-RULE.wide, port - ROAM), Math.min(RULE.wide, port + ROAM));
-    if (Math.abs(s.x - port) >= ROAM) paddle = 0;
-    if (Math.abs(paddle) > 0.25)
-      shore.push(s.x - Math.sign(paddle) * 0.7, Math.abs(paddle) * 9 * dt * (1 + Math.sin(her.ph * 2)), 0.35);
+    swirl -= dt;
+    if (to !== way) {
+      way = to;
+      if (to && swirl < 0) lunge();
+    }
+    paddle = damp(paddle, side * PADDLE.speed, PADDLE.snap, dt);
+    const x = clamp(s.x + paddle * dt, Math.max(-RULE.wide, port - ROAM), Math.min(RULE.wide, port + ROAM));
+    if (dt) paddle = (x - s.x) / dt; // 끝까지 갔으면 멈춘다
+    s.x = x;
+    const v = Math.abs(paddle);
+    if (v > 0.25) shore.push(s.x - Math.sign(paddle) * 0.7, v * 9 * dt * (1 + Math.sin(her.ph * 2)), 0.35);
+    paddled(v / PADDLE.speed);
     if (u.thrust > 0.1 && u.y > BELOW * cam.ppm && (dives || t - moved < 0.18)) warm += dt;
     if (warm > (dives ? AGAIN : WARM) || input.axis()[1] > 0) plunge();
+  }
+  /** 물 위에서 손이 방향을 튼 그 순간: 몸이 따라가기 전에 먼저 물을 박찬다. */
+  function lunge() {
+    const f = her.fin(0);
+    swirl = PADDLE.gap;
+    paddle += way * 1.4;
+    her.amp = 0.5;
+    snd.play("bubs", { g: 0.2, rate: 1.25 });
+    snd.play("kick", { g: 0.3, rate: 1.1 });
+    shore.push(s.x + way * 0.35, 3, 0.4);
+    shore.tewak.dip.kick(2.5);
+    fx.splash(s.x - way * 0.4, 0.14, true);
+    fx.crown(s.x - way * 0.4, 5, 3.2, 0.6);
+    fx.bubbles(f.tx, f.ty, 8, { v: 1.2, vx: -way * 1.4 });
   }
   /** 살아 나온 뒤: 솟구쳤다가 떨어져 테왁을 붙든다. */
   function rise(dt) {
@@ -487,7 +622,7 @@ function mount(kit) {
       surf = shore.y(L.x) - TOP - FLOAT;
     L.t += dt;
     if (L.y < surf - 0.1) {
-      L.vy += 9.8 * dt;
+      L.vy += L.g * dt;
       if (Math.random() < dt * 90 * Math.exp(-L.t)) fx.drip(her.x, her.y, L.vx, L.vy);
     } else {
       L.vy += (-(L.y - surf) * 26 - L.vy * 4.2) * dt; // 떠 있으려는 힘
@@ -514,22 +649,10 @@ function mount(kit) {
     L.vy = Math.max(damp(L.vy, 0.3, 2.4, dt), (UNDER - L.y) * 4); // 오르던 힘이 풀려도 수면을 넘지는 못한다
     L.x += L.vx * dt;
     L.y += L.vy * dt;
-    if (L.t > 0.32)
+    if (!hold)
       for (L.open -= dt; L.open <= 0 && N.items.length; L.open += 0.55 / (N.items.length + 8)) {
-        const q = N.items.pop(),
-          a = R(TAU),
-          v = R(0.5, 2.3);
         N.sq.kick(-3);
-        loose.push({
-          k: q.k,
-          x: N.x + Math.cos(a) * 0.2,
-          y: N.y + Math.sin(a) * 0.2,
-          vx: Math.cos(a) * v,
-          vy: Math.sin(a) * v * 0.7 - 0.5,
-          r: R(TAU),
-          w: R(-2, 2),
-          age: 0,
-        });
+        spill(2.3);
       }
     for (const q of loose) {
       const k = Math.exp(-1.1 * dt);
@@ -538,7 +661,7 @@ function mount(kit) {
       q.vy = q.vy * k + 0.5 * dt;
       q.r += q.w * dt;
       q.x += (q.vx + Math.sin(q.age * 1.8 + q.r) * 0.16) * dt;
-      q.y += q.vy * dt;
+      q.y = Math.max(TOP + 0.25, q.y + q.vy * dt); // 물 밖으로는 튀어 나가지 않는다
     }
     if (!bell || bell.done) return;
     bell.v = Math.min(11, bell.v + dt * (3 + bell.v * 0.9));
@@ -558,23 +681,22 @@ function mount(kit) {
     const grip = { x: shore.tewak.x - 0.3, y: shore.y(shore.tewak.x) + 0.02 },
       UP = -Math.PI / 2;
     if (mode === "ready") {
-      const u = steer(),
-        bob = shore.y(s.x) - TOP;
+      const bob = shore.y(s.x) - TOP;
       her.step(dt, {
         pose: "hold",
         x: s.x,
         y: -FLOAT + buoy.x + bob * 0.8 + Math.sin(t * 1.7) * 0.02,
         vx: paddle,
         vy: buoy.v,
-        dir: UP + clamp(paddle * 0.28, -0.5, 0.5) + 0.12,
+        dir: UP + paddle * 0.2 + 0.12,
         thrust: 0,
+        hurry: Math.abs(paddle) / PADDLE.speed,
         side: 1,
         look: input.seen ? Math.atan2(u.y, u.x) : 0.9,
         grip,
       });
     } else if (mode === "dive") {
-      const u = steer(),
-        th = s.thrust,
+      const th = s.thrust,
         v = len(s.vx, s.vy),
         drifting = v < 0.5 && th < 0.1;
       const lie = her.chest + clamp(angDiff(her.chest, her.side > 0 ? -0.25 : Math.PI + 0.25), -1, 1) * 0.5; // 멈추면 편히 눕는다
@@ -600,7 +722,7 @@ function mount(kit) {
         dir: drifting ? lie : go,
         thrust: th,
         reach,
-        hurry: s.edged && s.dy < -0.4 ? 0.9 : 0,
+        hurry: wary && s.dy < -0.4 ? 0.9 : 0,
         shut: s.out && s.dark > 1.2,
         look: gaze,
       });
@@ -632,20 +754,37 @@ function mount(kit) {
   }
   /** 물방울과 함께 치솟는 정도(0..1): 빨리 오를수록, 수면이 가까울수록 크다 */
   const rush = () => clamp(-s.vy / 3) * inv(RISE.from, RISE.full, s.y);
+  /** 발이 물을 한 번 찰 때마다 물방울과 소리. k = 힘(0..1) */
+  function paddled(k) {
+    const beat = Math.floor(her.ph / Math.PI),
+      v = len(s.vx, s.vy);
+    if (beat === kick) return;
+    kick = beat;
+    if (k < 0.25) return;
+    const f = her.fin(beat & 1);
+    fx.bubbles(f.tx, f.ty, k > 0.8 ? 3 : 2, { v: 0.5, z: 0.7, r: 0.1 });
+    snd.play("kick", { g: (0.035 + 0.06 * k) * (beat & 1 ? 1 : 0.6) * (mode === "ready" ? 2 : 1), rate: 0.85 + v * 0.05 + R(0.2), det: 0.1 });
+  }
+  /** 물속에서 크게 꺾은 그 순간: 몸이 다 돌기 전에 먼저 물을 박찬다. v = 꺾기 전의 빠르기 */
+  function flick(v) {
+    const m = len(u.x, u.y) || 1;
+    swirl = 0.4;
+    thrash(-u.x / m, -u.y / m);
+    snd.play("turn", { g: 0.16 + Math.min(0.2, v * 0.045), rate: 0.9 + R(0.25) });
+  }
+  /** 힘찬 발차기 한 번: 오리발에서 물방울이 (dx, dy) 쪽으로 뿜긴다 */
+  function thrash(dx = 0, dy = 0) {
+    const f = her.fin(0);
+    fx.bubbles(f.tx, f.ty, 9, { v: 1.3, vx: dx * 2.6, vy: dy * 2.6, z: 1.05 });
+    her.amp = Math.min(0.62, her.amp + 0.25);
+    her.ph += 0.9;
+  }
   /** 헤엄이 남기는 것들: 오리발 물결, 꺾을 때 흩어지는 물방울, 새어 나오는 숨 */
   function wake(dt) {
     if (mode !== "dive" || dt <= 0) return;
-    const v = len(s.vx, s.vy),
-      beat = Math.floor(her.ph / Math.PI);
-    if (beat !== kick) {
-      kick = beat;
-      if (s.thrust > 0.25) {
-        const f = her.fin(beat & 1);
-        fx.bubbles(f.tx, f.ty, s.thrust > 0.8 ? 3 : 2, { v: 0.5, z: 0.7, r: 0.1 });
-        snd.play("kick", { g: (0.035 + 0.06 * s.thrust) * (beat & 1 ? 1 : 0.6), rate: 0.85 + v * 0.05 + R(0.2), det: 0.1 });
-      }
-    }
-    swirl -= dt;
+    const v = len(s.vx, s.vy);
+    paddled(s.thrust);
+    if ((swirl -= dt) < 0 && s.thrust > 0.3 && Math.abs(angDiff(her.chest, Math.atan2(u.y, u.x))) > FLICK) flick(v);
     if (Math.abs(her.turn) > 4.2 && v > 1.2) {
       if ((trail += dt) > 0.016) {
         const a = her.chest + ((her.turn > 0 ? -1 : 1) * Math.PI) / 2,
@@ -657,10 +796,6 @@ function mount(kit) {
           v: 0.6,
           z: 1.05,
         });
-      }
-      if (swirl < 0) {
-        swirl = 0.4;
-        snd.play("turn", { g: 0.12 + Math.min(0.2, v * 0.045), rate: 0.9 + R(0.25) });
       }
     }
     if ((sigh -= dt) < 0 && !s.out) {
@@ -723,7 +858,7 @@ function mount(kit) {
         clamp((0.25 + 0.5 * night) * full + mood.flare * 0.22),
       );
     for (const q of loose) {
-      glow(A.glow, q.x, q.y, 0.5 + q.k * 0.16, 0.65 * Math.exp(-q.age * 0.2));
+      glow(A.glow, q.x, q.y, 0.5 + q.k * 0.16, 0.65 * Math.exp(-q.age * 0.2) * clamp(q.age * 1.6)); // 뭉쳐 있을 때는 어둡게: 겹치면 하얗게 날아간다
       g.globalAlpha = clamp(1.6 * Math.exp(-q.age * 0.22));
       put(g, A.caught[q.k], q.x, q.y, 0.15 + q.k * 0.012, 1, q.r);
       g.globalAlpha = 1;
@@ -797,23 +932,26 @@ function mount(kit) {
       x = cam.X(her.x),
       y = cam.Y(her.y),
       D = mood.danger,
-      beat = 1 + ring.beat * 0.08;
-    iris(g, W, H, W / 2, H * 0.48, len(W, H) * lerp(0.62, 0.4, D * (1 - s.breath)), 0.16 + 0.3 * night + 0.34 * D);
+      beat = 1 + ring.beat * 0.08,
+      spent = D * (1 - s.breath); // 얕아져 물은 밝아지는데 숨은 바닥난다. 그래서 바닥날수록 시야가 조여들고, 심장이 뛸 때마다 한 번 더 조인다. 머리 위 수면의 빛은 남긴다
+    iris(
+      g,
+      W,
+      H,
+      W / 2,
+      H * (0.48 - 0.06 * spent),
+      len(W, H) * lerp(0.62, 0.25, spent) * (1 - 0.06 * ring.beat * D),
+      Math.min(0.95, 0.16 + 0.3 * night + 0.34 * D + 0.42 * spent * spent),
+    );
     if (mode === "gone") {
-      // 얼굴만 남기고 닫혔다가 서서히 열린다. 끝내 다 밝아지지는 않는다
-      const k = clamp((last.t - 0.3) / 1.2),
-        face = 1 - ease.io2(clamp(k * 1.4));
-      g.fillStyle = `rgba(1,14,22,${0.4 * ease.out2(k)})`;
-      g.fillRect(0, 0, W, H);
-      iris(
-        g,
-        W,
-        H,
-        lerp(x, cam.X(her.J.hx), face),
-        lerp(y, cam.Y(her.J.hy), face),
-        lerp(0.5, 11, ease.in3(k)) * px,
-        1 - 0.55 * k,
-      );
+      // 얼굴만 남기고 닫혔다가, 징과 함께 단번에 열린다. 한 번 번쩍 밝았다가 다시 가라앉아, 끝내 다 밝아지지는 않는다
+      if (hold) iris(g, W, H, cam.X(her.J.hx), cam.Y(her.J.hy), 0.5 * px, 1);
+      else {
+        const k = ease.out2(clamp(last.lit / 0.7));
+        g.fillStyle = `rgba(1,14,22,${0.42 * k})`;
+        g.fillRect(0, 0, W, H);
+        iris(g, W, H, x, y, 11 * px, 0.45 * k);
+      }
     } else if (mood.dark > 0.01 && (mode !== "out" || hold))
       iris(
         g,
@@ -830,9 +968,10 @@ function mount(kit) {
       x = cam.X(her.x),
       y = cam.Y(her.y);
     if (mode === "dive" || mode === "gone") ring.draw(g, x, y, r, s);
-    if (mode === "dive") tally.draw(g, x, y, r, W, H, ring.beat);
-    else if (mode === "gone" && last.t < 0.9) tally.draw(g, x, y + 60 * last.t ** 2, r, W, H, 0, 1 - last.t / 0.9);
-    if (mode === "out") payout(g, W, last, (up) => cam.Y(TOP) - cam.ppm * (3.2 + 0.4 * up));
+    if (mode === "dive" || hold) tally.draw(g, x, y, r, W, H, ring.beat);
+    else if (mode === "gone" && last.lit < FADE) tally.draw(g, x, y + 700 * last.lit ** 2, r, W, H, 0, 1 - last.lit / FADE);
+    // 세로 화면에서는 솟구친 머리 위에, 하늘이 낮은 가로 화면에서는 물보라 옆에
+    if (mode === "out" && !hold) payout(g, W, H, last, cam.Y(TOP) - cam.ppm * (W > H ? 2.4 : 3.2 + 1.6 * last.risk), W > H ? cam.ppm * 2.8 : 0);
   }
 
   resize();
@@ -845,17 +984,17 @@ function mount(kit) {
       tap.at = t;
       if (mode === "ready") return plunge();
       if (mode !== "dive") return;
-      const f = her.fin(0);
-      fx.bubbles(f.tx, f.ty, 7, { v: 1.3, z: 0.95 });
-      her.amp = Math.min(0.62, her.amp + 0.25);
-      her.ph += 0.9;
+      thrash();
       snd.play("kick", { g: 0.26, rate: 1.15 });
     },
     release(i) {
-      if (i.kind === "touch") Object.assign(tap, { x: i.x, y: i.y, till: tap.at + STROKE });
+      if (i.kind !== "touch") return;
+      Object.assign(tap, { x: i.x, y: i.y, till: tap.at + STROKE });
+      poke = null;
     },
     move(i) {
       moved = t;
+      if (poke && len(i.x - poke.x, i.y - poke.y) > STILL) poke = null;
       // "한 판 더" 단추를 누른 채 끄는 손가락: 껍데기는 눌림을 모르지만, 손가락이 움직인다는 것은 닿아 있다는 뜻이다
       if (i.kind === "touch" && !i.down) Object.assign(tap, { x: i.x, y: i.y, till: t + STROKE });
     },

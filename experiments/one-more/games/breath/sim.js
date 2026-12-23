@@ -4,15 +4,17 @@ import { rr, ri, rng, pick, clamp, lerp } from "../../core/kit.js";
 
 export const RULE = {
   speed: 4.5, // 빈 그물로 힘껏 헤엄칠 때 (m/s)
-  heavy: 0.975, // 하나 담을 때마다 올라가는 빠르기에 곱한다
+  heavy: 0.985, // 하나 담을 때마다 올라가는 빠르기에 곱한다
   swimK: 3.4, // 힘껏 찰 때 뜻한 빠르기를 따라잡는 세기 (1/초)
   glideK: 0.85, // 힘을 뺐을 때. 작을수록 오래 미끄러진다
   breath: 28, // 힘껏 헤엄치면 숨이 이만큼 간다 (초)
   rest: 42, // 미끄러지기만 하면
   dark: 2, // 물숨: 숨이 끊긴 뒤 버티는 시간 (초)
+  alarm: 2.5, // 여유가 이만큼(초) 남으면 심장이 먼저 뛴다. 내려가는 중이라면 눈금을 넘기 1초쯤 전이다
+  stake: 6, // 이만큼(m) 아래에서 숨이 끊기면 두 배. 얕을수록 덜 준다: 목숨을 건 만큼만 받는다
   reach: 1.5, // 이 안에 들어온 것은 손에 빨려 온다. 숨 고리의 반지름이기도 하다
   plunge: 7, // 첫 자맥질 빠르기 (m/s)
-  earnest: 3, // 여기까지는 내려가야 손을 뻗는다 (m). 들어가자마자 되돌아 나온 것은 잠수가 아니니, 하나 스쳤다고 판이 끝나서는 안 된다
+  earnest: 2, // 여기까지는 내려가야 손을 뻗는다 (m). 들어가자마자 되돌아 나온 것은 잠수가 아니니, 하나 스쳤다고 판이 끝나서는 안 된다
   wide: 18,
   floor: 63.5,
   lift: 3, // 물방울 기둥이 밀어 올리는 빠르기 (m/s)
@@ -29,6 +31,8 @@ const TURN = 55; // 휘어진 길은 이만큼 걷는다 (1.1초)
 const FLIGHT = 7.5; // 닿은 것이 그물에 들어오기까지의 걸음 (0.15초)
 const FADE = Math.exp(-RULE.swimK * STEP); // 한 걸음 동안 옛 속도가 남는 비율
 const GRAZE = 0.09; // 손끝에 스치는 폭(m). 이만큼은 눈금이 셈한 대로 담기거나 지나친다 (고리의 선 하나 두께)
+
+const BIG = 25; // 이보다 깊은 데(진주가 나는 데)서 담는 것은 대박이다. 얕은 데서는 다섯째마다
 
 const TRAIL = 0.2; // 헤엄친 자취를 적는 사이(초). 판이 끝나고 almost.js 가 이 길을 되짚는다
 
@@ -78,7 +82,7 @@ const PILLAR = 5; // 마지막 것은 가느다란 기둥 둘. 하나씩 놓인 
 
 /** 바다의 놓임새 */
 const SEA = {
-  first: [4.6, 8.4], // 뛰어들면 바로 닿는 두 턱의 깊이(m)
+  first: [3.7, 7.6], // 뛰어들면 0.6초 안에 닿는 턱과, 그다음 턱의 깊이(m)
   row: [4.1, 4.8], // 턱이 늘어선 줄 사이(m)
   bed: 62.6, // 바닥 진주밭의 깊이(m)
 };
@@ -99,7 +103,10 @@ const APART = 1.1; // 서로 다른 턱의 물건 사이 가장 가까운 거리
  * 곁눈질: 어디서 곧게 오르내리든 옆으로 near~far(m) 떨어진 곳, 위아래 h(m) 안에 탐나는 것이 하나는 있다. 손은 안 닿고 눈에는 보이는 거리다.
  * 수면이 보이는 last(m) 안에서는 더 촘촘하다(hLast): 다 왔는데, 숨이 없는데, 하나가 더 있다.
  */
-const LURE = { from: 3.9, near: 1.7, far: 3, h: 5.5, last: 7.5, hLast: 2.1, side: 14, sideLast: 10 };
+const LURE = { from: 3.9, near: 1.4, far: 2.8, h: 3.4, last: 7.5, hLast: 2.1, side: 14, sideLast: 10 };
+
+/** 이 깊이에서 숨이 끊기면 걸리는 배수(1~2). 화면에 보이는 숫자 그대로 곱하도록 소수 한 자리로 끊는다 */
+export const multAt = (y) => Math.round(10 + 10 * clamp(y / RULE.stake)) / 10;
 
 /** 깊이에 따라 놓인 것의 종류: 0 소라, 1 전복, 2 진주조개, 3 큰 진주 */
 const kindAt = (d) => (d < 11.5 ? 0 : d < 25 ? 1 : d < 39 ? 2 : 3);
@@ -125,6 +132,7 @@ export function create(seed) {
     breath: 1,
     dark: 0,
     out: false,
+    mult: 1, // 지금 살아 나가면 돈에 곱할 배수. 숨이 끊긴 순간의 깊이가 정한다
     n: 0,
     sum: 0,
     need: 0, // need = 여기서 곧장 올라가는 데 드는 시간(초)
@@ -146,7 +154,7 @@ export function create(seed) {
 // ---- 바닷속 꾸미기
 function lay(s) {
   const side = rng(s) < 0.5 ? -1 : 1;
-  ledge(s, side * rr(s, 0.9, 1.5), SEA.first[0], 0, 2);
+  ledge(s, side * rr(s, 0.5, 1.1), SEA.first[0], 0, 2);
   ledge(s, -side * rr(s, 0.6, 1.3), SEA.first[1], 1, 2);
   let odd = 0; // 줄마다 반 칸씩 어긋나게
   for (let y = 6; y < 59.5; y += rr(s, ...SEA.row), odd ^= 1) {
@@ -164,11 +172,11 @@ function lay(s) {
   lure(s);
   // 바닥의 진주밭
   for (let cx = -14; cx <= 14; cx += 5.6) ledge(s, cx + rr(s, -1, 1), SEA.bed, 4, 5);
-  // 위로 뿜는 물방울 기둥
+  // 위로 뿜는 물방울 기둥. 토막토막 끊겨 있다: 1, 2초 늦은 사람을 가끔 살려 낼 뿐, 수면까지 데려다주는 승강기가 아니다
   const v = rng(s) < 0.5 ? -1 : 1;
-  s.vents.push({ x: v * rr(s, 3.2, 5.8), top: 3, bot: rr(s, 32, 38), w: 1.25, ph: rr(s, 0, 6) });
-  s.vents.push({ x: -v * rr(s, 3.2, 7), top: rr(s, 8, 13), bot: rr(s, 48, 54), w: 1.35, ph: rr(s, 0, 6) });
-  if (rng(s) < 0.6) s.vents.push({ x: rr(s, -6, 6), top: rr(s, 28, 34), bot: 63, w: 1.4, ph: rr(s, 0, 6) });
+  s.vents.push({ x: v * rr(s, 3.2, 5.8), top: rr(s, 8, 12), bot: rr(s, 20, 24), w: 1.25, ph: rr(s, 0, 6) });
+  s.vents.push({ x: -v * rr(s, 3.2, 7), top: rr(s, 28, 32), bot: rr(s, 40, 44), w: 1.35, ph: rr(s, 0, 6) });
+  if (rng(s) < 0.6) s.vents.push({ x: rr(s, -6, 6), top: rr(s, 48, 52), bot: 63, w: 1.4, ph: rr(s, 0, 6) });
 }
 /** 좁은 세로 화면에서도 내려가고 올라오는 내내 "저기 하나만 더" 가 있게, 빈 자리마다 작은 턱을 하나씩 세운다. */
 function lure(s) {
@@ -285,6 +293,26 @@ function near(o, x0, y0, x1, y1) {
     k = clamp(((o.x - x0) * dx + (o.y - y0) * dy) / (dx * dx + dy * dy || 1));
   return len(o.x - x0 - dx * k, o.y - y0 - dy * k);
 }
+/**
+ * 곧장 올라가서는 늦었을 때 남은 살 길: 비스듬히 올라가 타면, 돌아가는 값을 치르고도 가장 많이 버는 물방울 기둥의 x.
+ * 화면의 빛은 이것만 가리킨다. 가까이 있어도 돌아가는 값이 더 비싼 기둥은 살 길이 아니다. 없으면 null
+ */
+export function refuge(s) {
+  const V = speedOf(s.n);
+  let best = null,
+    most = 0.2; // 적어도 이만큼(초)은 벌어야 길이다
+  for (const v of s.vents) {
+    if (s.y > v.bot + 8) continue; // 아직 저 위 화면 밖이다
+    const d = Math.abs(ventX(v, s.y) - s.x),
+      y = Math.min(s.y - d * 0.7, v.bot), // 닿는 깊이
+      up = s.y - y,
+      gain = (y - v.top) * (1 / V - 1 / (V + RULE.lift)) - (len(d, up) - up) / V;
+    if (gain <= most) continue;
+    most = gain;
+    best = ventX(v, y);
+  }
+  return best;
+}
 /** 남은 숨으로 힘껏 헤엄칠 수 있는 시간(초). */
 export const left = (s) => s.breath * RULE.breath;
 /** 눈금까지 남은 여유(초). 0 보다 작으면 물숨 구간, -2 보다 작으면 늦었다. */
@@ -352,7 +380,8 @@ export function step(s, u, dt) {
     if (s.breath <= 0) {
       s.breath = 0;
       s.out = true;
-      s.ev.push({ t: "blackout", y: s.y, total: s.sum * s.n });
+      s.mult = multAt(s.y);
+      s.ev.push({ t: "blackout", y: s.y, mult: s.mult, total: s.sum * s.n });
     }
   } else s.dark += dt;
   if (s.t >= s.mark) {
@@ -370,7 +399,7 @@ export function step(s, u, dt) {
       s.ev.push({ t: "edge", y: s.y });
     } else if (s.edged && spare > 0.5) {
       s.edged = false;
-      s.ev.push({ t: "relief" });
+      s.ev.push({ t: "relief", peak: true });
     }
   }
   if (!s.doomed && spare < -RULE.dark) {
@@ -378,7 +407,7 @@ export function step(s, u, dt) {
     s.ev.push({ t: "doom", y: s.y });
   } else if (s.doomed && spare > -RULE.dark + 0.15) {
     s.doomed = false;
-    s.ev.push({ t: "hope" });
+    s.ev.push({ t: "hope", peak: true });
   }
 }
 
@@ -386,7 +415,7 @@ export function step(s, u, dt) {
 function breathe(s) {
   s.ev.push({ t: "breathe", vy: s.vy });
   s.dived = s.earnest = s.out = s.edged = s.doomed = s.riding = false;
-  s.breath = 1;
+  s.breath = s.mult = 1;
   s.dark = s.y = s.vx = 0;
   s.vy = RULE.plunge;
   s.path = [];
@@ -419,7 +448,7 @@ function pull(s, dt) {
       o.st = 2;
       s.n++;
       s.sum += o.v;
-      const deep = s.y >= 30 && s.n >= 5;
+      const big = s.n >= 5 && (s.y >= BIG || s.n % 5 === 0);
       s.ev.push({
         t: "take",
         v: o.v,
@@ -429,7 +458,7 @@ function pull(s, dt) {
         gain: s.sum * s.n - was,
         x: s.x,
         y: s.y,
-        peak: deep || undefined,
+        peak: big || undefined,
       });
     }
   }
@@ -437,9 +466,9 @@ function pull(s, dt) {
 
 function finish(s, alive) {
   s.over = true;
-  const mult = alive ? (s.out ? 2 : 1) : 0,
-    total = s.sum * s.n;
-  s.value = total * mult;
+  const total = s.sum * s.n,
+    mult = s.mult;
+  s.value = alive ? Math.round(total * mult) : 0;
   s.bust = !alive;
   s.why = !alive ? "drown" : s.out ? "mulsum" : "surface";
   if (alive)
@@ -451,7 +480,7 @@ function finish(s, alive) {
       n: s.n,
       breath: s.breath,
       dark: s.dark,
-      peak: (mult === 2 && s.n > 0) || total >= 2000 || undefined,
+      peak: mult > 1 || total >= 2000 || undefined,
     });
-  else s.ev.push({ t: "drown", x: s.x, y: s.y, total, n: s.n, peak: undefined });
+  else s.ev.push({ t: "drown", x: s.x, y: s.y, mult, total, n: s.n });
 }

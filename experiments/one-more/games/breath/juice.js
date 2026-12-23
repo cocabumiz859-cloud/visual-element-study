@@ -107,9 +107,14 @@ export class Juice {
       p.kind = (g, q, k, s) => put(g, this.art.spark, q.x, q.y, s, 1, q.rot);
     });
   }
-  /** 더해지는 빛 한 덩이가 from 에서 to 까지 커지며 사라진다. */
+  /** 큰 순간: 물속으로 빛의 테가 크게 번져 나간다. k = 크기 */
+  bloom(x, y, k) {
+    this.#light("glow", x, y, 1.6, 2.4 + 2.2 * k, 0.5, 0.3 + 0.12 * k);
+    this.#light("halo", x, y, 1.8, 3.4 + 3.4 * k, 0.55, 0.45 + 0.2 * k);
+  }
+  /** 더해지는 빛 한 덩이가 from 에서 to 까지 커지며 사라진다. 몸 뒤에서 번져, 아무리 눈부셔도 검은 몸은 또렷하다. */
   #light(name, x, y, from, to, life, alpha) {
-    this.under.emit(1, (p) => {
+    this.mist.emit(1, (p) => {
       p.x = x;
       p.y = y;
       p.life = life;
@@ -151,7 +156,7 @@ export class Juice {
       } else p.kind = "dot";
     });
     // 뽀얀 물안개. 몸 뒤에서 피어올라 솟구치는 몸이 또렷하게 보인다
-    this.mist.emit(Math.round(6 + power * 14), (p) => {
+    this.mist.emit(Math.round(power * 20), (p) => {
       p.x = x + R(-0.4, 0.4);
       p.y = TOP - R(0.2);
       p.vx = R(-1.9, 1.9) * (0.6 + power);
@@ -176,7 +181,7 @@ export class Juice {
       const u = R(-1, 1),
         k = R(1) ** 0.75,
         tall = v * (1 - 0.62 * Math.abs(u) ** 1.5) * (0.16 + 0.84 * k),
-        front = i % 5 < 2; // k: 0 밑동의 큰 덩이 … 1 꼭대기의 작은 알
+        front = i % 5 < 1; // k: 0 밑동의 큰 덩이 … 1 꼭대기의 작은 알
       this.foam.push({
         x: x + u * wide * 0.5,
         y: TOP + 0.1,
@@ -195,7 +200,7 @@ export class Juice {
   crown(x, n, v, wide) {
     for (let i = 0; i < n; i++) {
       const u = ((i + R(0.1, 0.9)) / n) * 2 - 1,
-        front = i % 4 === 1, // 몸 앞의 것은 낮게. 얼굴을 가리지 않는다
+        front = i % 8 === 1, // 몸 앞의 것은 낮게. 얼굴을 가리지 않는다
         k = R(1), // 0 굵고 낮은 것 … 1 가늘고 높은 것
         tall = v * (1 - 0.42 * Math.abs(u) ** 1.3) * lerp(0.5, 1, k) * (front ? 0.5 : 1);
       this.jets.push({
@@ -204,7 +209,7 @@ export class Juice {
         vy: tall,
         bend: R(-2.4, 2.4) + u * 1.2, // 꼬리로 갈수록 옆으로 휘는 정도(m/s)
         run: R(0.13, 0.25), // 뿜기는 시간(초)
-        r: wide * lerp(0.15, 0.07, k) * R(0.8, 1.2),
+        r: wide * lerp(0.095, 0.035, k) * R(0.8, 1.2),
         age: R(-0.05, 0),
         front,
       });
@@ -228,10 +233,10 @@ export class Juice {
     const loose = clamp((j.age - j.run) / 0.3),
       longest = lerp(3.4, j.r * 2, ease.out2(loose)), // 지금 늘어나 있을 수 있는 길이(m)
       spent = Math.min(j.age, j.run) * Math.min(1, longest / (j.vy * SLACK * j.age)),
-      rooted = j.age < j.run ? 1 : Math.exp(-(j.age - j.run) * 7), // 아직 수면에 붙어 있는 정도
+      rooted = j.age < j.run ? 1 : Math.exp(-(j.age - j.run) * 14), // 아직 수면에 붙어 있는 정도
       thin = Math.exp(-j.age * 0.7),
       root = lerp(0.05, 1.5, rooted),
-      neck = lerp(0.62 * Math.exp(-j.age * 2), 0.95, loose); // 목은 갈수록 가늘어지다가, 끊어지면 물방울의 어깨가 된다
+      neck = lerp(0.4 * Math.exp(-j.age * 2), 0.95, loose); // 목은 갈수록 가늘어지다가, 끊어지면 물방울의 어깨가 된다
     let hx = 0,
       hy = 0,
       px = 0,
@@ -292,9 +297,10 @@ export class Juice {
   drawFoam(g, front) {
     for (const [grow, dy, color] of [
       [1.16, 0.05, "#a4dcd2"],
-      [1, 0, "#ffffff"],
+      [1, 0, "#dff3ee"],
+      [0.82, -0.035, "#ffffff"],
     ]) {
-      // 그늘, 흰 몸
+      // 그늘, 물빛 도는 몸, 해를 받는 위쪽
       g.fillStyle = color;
       g.beginPath();
       for (const j of this.jets) if (j.front === front) this.#jet(g, j, grow, dy);

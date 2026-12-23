@@ -141,6 +141,19 @@ const owl = {
     const parts = [[modal(0.16, body), 1], [grit(0.008, 1200, 5000, 0.005, 4), 0.4]]; // prettier-ignore
     return blend(parts, { tail: 0.02, peak: 0.8 });
   },
+  /** 목이 삐걱: 마른 이음매가 걸렸다 풀렸다 하며 갈리다가 뚝 멈춘다 */
+  creak() {
+    const rub = tone(0.16, (t) => 58 + 900 * t * t + 260 * t, "saw"); // 걸렸다 풀리는 빠르기
+    mul(rub, (t) => clamp(t / 0.02) * (0.55 + 3 * t) * clamp((0.13 - t) / 0.02));
+    const parts = [
+      [filt(rub, "bp", (t) => 560 + 3600 * t, 4), 1.5],
+      [filt(rub, "bp", (t) => 1250 + 5200 * t, 5), 0.8],
+      [modal(0.1, material("wood", 300, { decay: 0.8 })), 0.5],
+      [modal(0.13, material("wood", 470, { decay: 1 })), 0.9, 0.118],
+      [grit(0.012, 700, 4500, 0.008, 33), 0.4, 0.118],
+    ];
+    return blend(parts, { hard: 1.8, tail: 0.03 });
+  },
   /** 목뼈 우드드득: 점점 높아지는 일곱 마디 */
   crack() {
     const r = seeded(9);
@@ -181,11 +194,11 @@ const owl = {
     const x = mix(
       [cry(930, 2.6, 0.503), 0.75],
       [cry(1240, 1.8, 1.49), 0.4],
-      [filt(noise(sec, "white", 37), "bp", (t) => 2300 * bend(t), 1.1), 1.25],
+      [filt(noise(sec, "white", 37), "bp", (t) => 1700 * bend(t), 1.1), 1.25],
       [filt(growl, "lp", 900), 0.75],
     );
     mul(x, (t) => clamp(t / 0.012) * exp(-max(0, t - 0.34) * 5));
-    return blend([[filt(x, "lp", 5000)]], { hard: 1.7, head: 0.001, tail: 0.08 });
+    return blend([[filt(x, "lp", 3600)]], { hard: 1.7, head: 0.001, tail: 0.08 }); // 첫 판에 몇 번이고 듣는 소리라 귀를 찌르지 않게
   },
   /** 덮쳐 오는 날개: 점점 가까워지는 퍼덕임 */
   wings() {
@@ -205,8 +218,8 @@ const owl = {
         [grit(0.02, 700, 6000, 0.012, 21), 0.9],
         [thud(0.5, 160, 40, 13), 1.25],
         [grit(0.3, 60, 1600, 0.2, 22), 0.5],
-        [blip(0.16, (t) => 330 * exp(-t * 9) + 80, { a: 0.004, h: 0.03, d: 0.12 }), 0.75, 0.2],
-        [blip(0.15, (t) => 130 + 1300 * t, { a: 0.004, h: 0.02, d: 0.1 }), 0.6, 0.33],
+        [blip(0.16, (t) => 330 * exp(-t * 9) + 80, { a: 0.004, h: 0.03, d: 0.12 }), 0.75, 0.13],
+        [blip(0.15, (t) => 130 + 1300 * t, { a: 0.004, h: 0.02, d: 0.1 }), 0.6, 0.22],
       ],
       { hard: 2.1, tail: 0.05 },
     ),

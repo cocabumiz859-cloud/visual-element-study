@@ -1,4 +1,4 @@
-// 화면의 유일한 계기: 해녀를 감싼 숨 고리. 그리고 그물 옆의 `합 × 개수`, 물 위에서 치솟는 돈, 물숨의 좁아지는 시야.
+// 화면의 유일한 계기: 해녀를 감싼 숨 고리. 그리고 그물 옆의 `합 × 개수`와 물숨에 걸린 배수, 물 위에서 치솟는 돈, 물숨의 좁아지는 시야.
 import { TAU, clamp, lerp, damp, ease, comma, Spring } from "../../core/kit.js";
 import { RULE } from "./sim.js";
 import { ORANGE } from "./shore.js";
@@ -7,23 +7,28 @@ import { Digits } from "./digits.js";
 const FULL = RULE.breath;
 const HATCH = RULE.dark / FULL; // 빗금(물숨 2초)이 고리에서 차지하는 몫
 const LINE = 6.6; // 고리 굵기(px)
+const TICKS = 48; // 숨이 끊긴 뒤 고리 한 바퀴를 이루는 빗금의 수
 const DOT_GAP = 9; // 모자란 숨을 나타내는 점 사이(px)
 const WHITE = "#ffffff",
   INK = "#07404d",
   NIGHT = "1,11,16";
-// 숫자 도장들: 그물 옆의 합계(하양, 담는 순간의 살빛, 곱하기표의 옥빛, 물숨에 걸린 ×2 의 주황), 방금 늘어난 돈, 물 위에서 치솟는 돈(먹빛, 두 배의 주황), 날아드는 ×2
+// 숫자 도장들: 그물 옆의 합계(하양, 담는 순간의 살빛, 곱하기표의 옥빛), 물숨에 걸린 배수, 방금 늘어난 돈, 물 위에서 치솟는 돈(먹빛, 불어난 주황), 그 돈에 박히는 배수
 const SHADE = "rgba(2,28,38,.6)";
-const TALLY = new Digits([28, 42], 0.17, SHADE, [WHITE, "#ffe2cf", "#cfe9e2", "#ff8648"]);
+const TALLY = new Digits([28, 42], 0.17, SHADE, [WHITE, "#ffe2cf", "#cfe9e2"]);
+const WAGER = new Digits([66], 0.15, SHADE, ["#ff8648"]);
 const GAIN = new Digits([28, 50], 0.2, SHADE, ["#ffdcc6"]);
 const PAID = new Digits([76], 0.14, "rgba(255,255,255,.8)", [INK, ORANGE]);
-const TWICE = new Digits([90], 0.18, WHITE, [ORANGE]);
+const STAMP = new Digits([110], 0.16, WHITE, [ORANGE]);
+/** 배수 쓰는 법: ×1.7, ×2 */
+const times = (m) => "×" + (m % 1 ? m.toFixed(1) : m);
 let sharp = 0; // 도장을 구운 해상도
 /** 도장을 굽는다. 글꼴이 도착했을 때(force)와 해상도가 올라갔을 때만 */
 export function bakeDigits(dpr, force) {
   if (!force && dpr < sharp * 1.12) return;
   sharp = dpr;
-  for (const d of [TALLY, GAIN, PAID, TWICE]) d.bake(dpr);
+  for (const d of [TALLY, WAGER, GAIN, PAID, STAMP]) d.bake(dpr);
 }
+const WAVE = 0.5; // 고리에서 번진 테가 스러지기까지(초)
 const angle = (f) => -Math.PI / 2 + clamp(f) * TAU; // 고리 위의 자리(0..1) → 12시에서 시계방향 각도
 
 export class Ring {
@@ -36,6 +41,11 @@ export class Ring {
     this.hot = 0; // 주황으로 바뀐 정도
     this.need = 0; // 부드럽게 따라가는 눈금
     this.pop = new Spring(0, 300, 16); // 큰 사건 때 튀는 크기
+    this.waves = []; // 고리에서 번져 나가는 테들
+  }
+  /** 큰 순간: 고리에서 테 하나가 번져 나간다. k = 크기 */
+  wave(k, color) {
+    this.waves.push({ k, color, t: 0 });
   }
   /** 심장이 뛴다 */
   thump(k = 1) {
@@ -47,22 +57,24 @@ export class Ring {
     this.need = damp(this.need, s.need, 22, dt);
     this.hot = damp(this.hot, s.edged || s.out ? 1 : 0, 16, dt);
     this.pop.step(dt);
+    for (const w of this.waves) w.t += dt;
+    if (this.waves[0]?.t > WAVE) this.waves.shift();
   }
   /**
    * (x, y) 를 중심으로 반지름 r(px). 12시에서 시계방향으로 채워진 것이 남은 숨,
    * 주황 구슬이 "여기서 곧장 올라가는 데 드는 숨". 구슬 앞 빗금 2초는 목숨을 거는 구간이다.
+   * 숨이 끊기면 그 빗금 2초만 남는다: 고리 한 바퀴가 모두 빗금이 되어 하나씩 꺼지며 조여든다.
    */
   draw(g, x, y, r, s) {
     if (this.show < 0.02) return;
     const z = clamp(r / 92, 0.85, 1.25),
-      W = LINE * z * (1 + this.beat * 0.45);
-    const R = r * (0.7 + 0.3 * this.show) * (1 + this.beat * 0.045 + this.pop.x * 0.12);
-    // 물숨에 들면 눈금판이 2초짜리로 바뀐다: 남은 2초와 남은 길
+      W = LINE * z * (1 + this.beat * 0.45),
+      gone = s.out ? s.dark / RULE.dark : 0;
+    const R = r * (0.7 + 0.3 * this.show) * (1 + this.beat * 0.045 + this.pop.x * 0.12) * (1 - 0.4 * gone);
     const full = s.out ? RULE.dark : FULL,
-      have = (s.out ? RULE.dark - s.dark : s.breath * FULL) / full,
+      have = s.out ? 1 - gone : s.breath,
       need = this.need / full;
-    const hatch = s.out ? 0 : HATCH,
-      last = Math.max(0, need - hatch),
+    const last = Math.max(0, need - HATCH),
       hot = this.hot > 0.5,
       main = hot ? ORANGE : WHITE;
     const spot = (a, rad) => [Math.cos(a) * rad, Math.sin(a) * rad];
@@ -83,21 +95,33 @@ export class Ring {
 
     g.save();
     g.translate(x, y);
+    for (const { k, color, t } of this.waves) {
+      const q = clamp(t / WAVE);
+      g.globalAlpha = this.show * (1 - q) ** 1.4;
+      g.strokeStyle = color;
+      g.lineWidth = W * (0.5 + 1.1 * k) * (1 - q);
+      g.beginPath();
+      g.arc(0, 0, R * (1 + k * ease.out3(q)), 0, TAU);
+      g.stroke();
+    }
     g.globalAlpha = this.show;
     g.lineCap = "butt";
     arc(0, 1, W + 6 * z, "rgba(2,28,38,.2)");
     arc(0, 1, W * 0.4, "rgba(255,255,255,.14)");
-    // 돌아갈 숨(가늘게)과 써도 되는 숨(굵게)
-    arc(0, Math.min(have, last), hot ? W : W * 0.55, hot ? ORANGE : "rgba(255,255,255,.6)");
-    arc(need, have, W, main);
-    // 모자란 숨: 빗금까지 비어 있는 자리를 점으로 비워 보인다. 물방울 기둥을 타면 이 틈이 메워진다
-    if (last > have) {
-      const a0 = angle(have),
-        a1 = angle(last),
-        n = Math.floor(((a1 - a0) * R) / (DOT_GAP * z));
-      for (let i = 1; i <= n; i++) bead(a0 + (i / (n + 0.5)) * (a1 - a0), R, 1.9 * z * (1 + this.beat * 0.5), "#ffb48e");
+    if (s.out) this.#hatch(g, R, W * 1.15, z * 1.6, TICKS, angle(0), angle(1), angle(have), 0.16);
+    else {
+      // 돌아갈 숨(가늘게)과 써도 되는 숨(굵게)
+      arc(0, Math.min(have, last), hot ? W : W * 0.55, hot ? ORANGE : "rgba(255,255,255,.6)");
+      arc(need, have, W, main);
+      // 모자란 숨: 빗금까지 비어 있는 자리를 점으로 비워 보인다. 물방울 기둥을 타면 이 틈이 메워진다
+      if (last > have) {
+        const a0 = angle(have),
+          a1 = angle(last),
+          n = Math.floor(((a1 - a0) * R) / (DOT_GAP * z));
+        for (let i = 1; i <= n; i++) bead(a0 + (i / (n + 0.5)) * (a1 - a0), R, 1.9 * z * (1 + this.beat * 0.5), "#ffb48e");
+      }
+      this.#hatch(g, R, W, z, Math.max(3, Math.round(((angle(need) - angle(last)) * R) / (6.2 * z))), angle(last), angle(need), angle(have));
     }
-    if (hatch) this.#hatch(g, R, W, z, angle(last), angle(need), angle(have));
     bead(angle(have), R, W * 0.78, main); // 숨의 끝
     if (need < 1) {
       // 눈금: 테왁 빛깔 구슬
@@ -113,13 +137,12 @@ export class Ring {
     }
     g.restore();
   }
-  /** 빗금 2초. 숨이 닿아 있는 곳은 또렷하게, 이미 지나간 곳은 흐리게 */
-  #hatch(g, R, W, z, from, to, end) {
-    const n = Math.max(3, Math.round(((to - from) * R) / (6.2 * z))),
-      lean = 0.05,
+  /** 빗금 n 개로 그린 2초. 숨이 닿아 있는 곳은 또렷하게, 이미 지나간 곳은 흐리게(dim) */
+  #hatch(g, R, W, z, n, from, to, end, dim = 0.4) {
+    const lean = 0.05,
       half = W * 0.85;
     for (const alive of [false, true]) {
-      g.strokeStyle = alive ? ORANGE : "rgba(255,170,130,.4)";
+      g.strokeStyle = alive ? ORANGE : `rgba(255,170,130,${dim})`;
       g.lineWidth = 2.7 * z;
       g.beginPath();
       for (let i = 0; i <= n; i++) {
@@ -135,7 +158,8 @@ export class Ring {
 
 /** 그물 옆 숫자 `900 × 6` */
 const FINS = 0.27; // 곧게 섰을 때 오리발이 고리 밖으로 나오는 길이(고리 반지름의 몇 배). 합계는 그만큼 물러난다
-const ABOVE = [28, 66], // 합계의 밑줄이 화면 위 끝, 아래 끝에서 떨어져 있어야 하는 거리(px): 혼자일 때, 늘어난 돈 한 줄이 함께 있을 때
+const BET = 60; // 물숨에 걸린 배수의 글자 크기(px). 합계보다 두 배 크다
+const ABOVE = [38, 80], // 합계의 밑줄이 화면 위 끝, 아래 끝에서 떨어져 있어야 하는 거리(px): 혼자일 때, 늘어난 돈 한 줄이 함께 있을 때
   BELOW = [14, 58];
 export class Tally {
   constructor() {
@@ -153,8 +177,9 @@ export class Tally {
     this.warm = 0; // 자리를 옮긴 뒤 다시 나타나는 정도, 방금 담은 살빛
     this.room = 0; // 늘어난 돈에게 자리를 내준 정도
     this.rich = false; // 최고 기록을 넘어섰다: 끝까지 살빛으로 빛난다
-    this.two = 0; // 물숨에 들어 두 배가 걸린 정도
-    this.lure = new Spring(0, 260, 12); // 그 ×2 의 튐
+    this.mult = 1; // 물숨에 들어 걸린 배수
+    this.lure = new Spring(0, 260, 12); // 그 배수의 튐
+    this.bet = { x: 0, y: 0, size: BET }; // 그 배수가 쓰인 자리(px). 수면을 뚫으면 여기서 튀어 오른다
     this.gain = null;
   }
   add(e, z) {
@@ -164,9 +189,9 @@ export class Tally {
     this.warm = 1;
     this.gain = { v: e.gain, z, age: 0, life: 0.95 + z * 0.4 };
   }
-  /** 물숨에 들었다: 지금 나가면 두 배다. 어둠 속에서 ×2 가 유혹한다. */
-  dare() {
-    this.two = 1;
+  /** 물숨에 들었다: 지금 나가면 돈이 이만큼 불어난다. 어둠 속에서 배수가 유혹한다. */
+  dare(mult) {
+    this.mult = mult;
     this.lure.kick(15);
   }
   /** 지금 나가면 신기록이다. */
@@ -210,7 +235,8 @@ export class Tally {
     const a = TALLY.width(sum, 24 * z),
       b = TALLY.width("×", 18 * z),
       c = TALLY.width(n, 34 * z),
-      d = this.two ? TALLY.width("×2", 36 * z) + gap * 1.6 : 0,
+      bet = this.mult > 1 ? times(this.mult) : "",
+      d = bet ? WAGER.width(bet, BET * z) + gap * 1.6 : 0,
       all = a + b + c + d + gap * 2;
     const past = r + (this.flank > 0 ? 38 : 20) * z, // 오른쪽에는 눈금이 고리 밖으로 나와 있다
       spot = this.low ? x + this.flank * (past + all / 2) : x + this.x * r * 0.25,
@@ -223,9 +249,12 @@ export class Tally {
     bump(sum, left + a / 2, 24 * z, 1 + this.pop.x * 0.1, warm);
     bump("×", left + a + gap + b / 2, 18 * z, 1, 2);
     bump(n, left + all - d - c / 2, 34 * z, 1 + this.pop.x * 0.32, warm);
-    if (this.two) {
-      const k = 1 + this.lure.x * 0.5 + beat * 0.12; // 심장과 함께 뛴다
-      bump("×2", left + all - (d - gap * 1.6) / 2, 36 * z, k, 3);
+    if (bet) {
+      const B = this.bet;
+      B.size = BET * z * (1 + this.lure.x * 0.4 + beat * 0.12); // 심장과 함께 뛴다. 개수를 덮지 않게 오른쪽으로 자란다
+      B.x = left + all - d + gap * 1.6 + WAGER.width(bet, B.size) / 2;
+      B.y = base - 11 * z;
+      WAGER.drawMid(g, bet, B.x, B.y, B.size);
     }
     if (this.gain && alpha === 1) this.#gain(g, cx, base, z, W, H);
     g.restore();
@@ -240,7 +269,7 @@ export class Tally {
     const away = 26 * z * (1 - ease.out3(clamp(k * 1.6))), // 아직 다가붙지 않은 거리
       up = base - 36 * z - away,
       down = base + 12 * z + full * 0.8 + away;
-    const y = this.low || this.side < 0 ? Math.max(size * 0.85, up) : Math.min(H - 12, down),
+    const y = this.low || this.side < 0 ? Math.max(size * 0.85 + 10, up) : Math.min(H - 12, down),
       half = GAIN.width(text, size) / 2 + 10,
       x = clamp(cx, half, W - half);
     g.globalAlpha = 1 - clamp((k - 0.6) / 0.4);
@@ -248,37 +277,43 @@ export class Tally {
   }
 }
 
-/** 물 위로 나온 돈이 치솟는 시간표(초): 나타나 오른다 → 물숨이면 ×2 가 날아와 → 박히며 두 배 → 결과 글자에 자리를 비켜 준다 */
-const PAY = { from: 0.14, grow: 0.28, stamp: 0.2, twice: 0.4, till: 0.76, away: 0.1 };
-/** L = 마지막 장면, high = 숫자가 놓일 높이를 정하는 함수(솟은 정도 0..1 → y px) */
-export function payout(g, W, L, high) {
-  const T = L.pay - PAY.from;
-  if (T < 0 || T > PAY.till || !L.n) return;
+/** 물이 터진 뒤의 시간표(초): 솟구친 몸이 먼저 보인다 → 돈이 나타나(from) 오른다 → 날아온 배수가 박히며(hit) 불어난다 → 결과 글자에 자리를 비켜 준다 */
+export const PAY = { from: 0.16, grow: 0.24, hit: 0.36, till: 0.64, away: 0.1 };
+/** L = 마지막 장면(total, mult, risk, bet), y0 = 숫자가 놓일 높이(px), aside = 화면 한가운데의 몸에서 옆으로 비켜서는 거리(px). 0 이면 몸 위 한가운데 */
+export function payout(g, W, H, L, y0, aside) {
+  const T = L.pay - PAY.from,
+    bet = L.mult > 1;
+  if (T > PAY.till) return;
   const up = ease.out3(clamp(T / PAY.grow)),
-    dbl = L.two ? ease.out3(clamp((T - PAY.twice) / PAY.grow)) : 0;
-  const hit = L.two && T > PAY.twice ? Math.exp(-(T - PAY.twice) * 9) : Math.exp(-T * 10); // 숫자가 바뀌는 순간의 튐
-  const size = (W < 600 ? 50 : 68) * (1 + 0.34 * hit + 0.18 * dbl),
+    more = bet ? ease.out3(clamp((T - PAY.hit) / PAY.grow)) : 0;
+  const jolt = more > 0 ? L.risk * Math.exp(-(T - PAY.hit) * 9) : Math.exp(-Math.max(0, T) * 10); // 숫자가 바뀌는 순간의 튐
+  const size = Math.min(W < 600 ? 50 : 68, H * 0.14) * (1 + 0.34 * jolt + 0.18 * more * L.risk),
     away = ease.in2(clamp((T - PAY.till + PAY.away) / PAY.away)), // 결과가 뜨기 직전, 그쪽으로 내려앉으며 스러진다
-    y = Math.max(size * 0.62 + 8, high(up)) + away * size * 1.2,
-    text = comma(L.total * up * (1 + dbl));
-  g.globalAlpha = 1 - away;
-  PAID.drawMid(g, text, W / 2, y, size, dbl > 0 ? 1 : 0); // 밝은 하늘 위의 먹빛 숫자. 두 배가 되면 테왁 빛깔로
-  g.globalAlpha = 1;
-  if (L.two) stamp(g, T, W, y, size, PAID.width(text, size) / 2);
+    y = Math.max(size * 0.62 + 18, y0 - up * size * 0.5) + away * size * 1.2,
+    text = comma(L.total * up * lerp(1, L.mult, more)),
+    half = PAID.width(comma(L.total * L.mult), size) / 2,
+    x = W / 2 + (aside && aside + half);
+  if (T >= 0) {
+    g.globalAlpha = 1 - away;
+    PAID.drawMid(g, text, x, y, size, more > 0 ? 1 : 0); // 밝은 하늘 위의 먹빛 숫자. 불어나면 테왁 빛깔로
+    g.globalAlpha = 1;
+  }
+  const most = Math.min(size * lerp(1.3, 2.4, L.risk), aside ? H : H * 0.15); // 낮은 화면에서는 작게: 솟구치는 얼굴을 가리지 않는다
+  if (bet) stamp(g, L.pay / (PAY.from + PAY.hit), T - PAY.hit, W, x, y, size, most, half * (aside ? 0.4 : 1), L);
 }
-/** 두 배가 되는 까닭: ×2 가 날아와 숫자에 박히는 순간 돈이 두 배로 뛴다. */
-function stamp(g, T, W, y, size, half) {
-  const fly = clamp((T - PAY.stamp) / (PAY.twice - PAY.stamp)),
-    sink = clamp((T - PAY.twice) / 0.12);
-  if (fly <= 0 || sink >= 1) return;
-  const big = size * lerp(2.4, 1.05, ease.out3(fly)),
-    k = ease.in2(sink);
-  // 숫자의 오른쪽 어깨에서 날아든다. 위쪽에 자리가 없으면(가로 화면) 그만큼 옆으로 비켜 숫자를 가리지 않는다
-  const y0 = Math.max(big * 0.62 + 6, y - size * 0.75),
-    aside = lerp(0.72, 0.2, clamp((y - y0) / (size * 0.75))),
-    x0 = Math.min(W - big * 0.75, W / 2 + half + big * aside);
-  g.globalAlpha = Math.min(1, fly * 3) * (1 - k);
-  TWICE.drawMid(g, "×2", lerp(x0, W / 2, k), lerp(y0, y, k), big * (1 - 0.4 * k));
+/** 돈이 불어나는 까닭: 고리 곁에 걸려 있던 배수가 물보라와 함께 튀어 올라 숫자의 오른쪽 아래에 떴다가(fly 0..1), 박히는 순간(hit 0초) 돈이 뛴다. most = 가장 커졌을 때의 글자 크기(px) */
+function stamp(g, fly, hit, W, x, y, size, most, half, L) {
+  const sink = ease.in2(clamp(hit / 0.12));
+  if (sink >= 1) return;
+  const text = times(L.mult),
+    leap = ease.out3(clamp(fly / 0.7)),
+    drop = ease.in2(clamp((fly - 0.7) / 0.3)),
+    big = lerp(lerp(L.bet.size, most, leap), size * 1.1, drop),
+    wide = STAMP.width(text, big) / 2;
+  const y0 = y + size * 0.5 + big * 0.42,
+    x0 = Math.min(W - wide - 14, x + half + wide * 0.5);
+  g.globalAlpha = 1 - sink;
+  STAMP.drawMid(g, text, lerp(lerp(L.bet.x, x0, leap), x, sink), lerp(lerp(L.bet.y, y0, leap), y, sink), big * (1 - 0.4 * sink));
   g.globalAlpha = 1;
 }
 

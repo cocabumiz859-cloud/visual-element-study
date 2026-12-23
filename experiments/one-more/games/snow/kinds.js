@@ -44,24 +44,19 @@ export const tierOf = (D) => {
   return t;
 };
 
-const comma = (n) =>
-  Math.floor(n)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-const one = (n) => (Math.floor(n * 10 + 1e-6) / 10).toFixed(1);
-const M = 100,
-  KM = 1e5,
-  MAN = 1e9,
-  EOK = 1e13; // cm 로 적은 1m, 1km, 1만km, 1억km
-
-/** 지름을 사람이 읽는 글자로. [숫자, 단위] */
-export function sizeText(cm) {
-  if (cm < M) return [String(Math.floor(cm + 1e-6)), "cm"];
-  if (cm < 100 * M) return [one(cm / M), "m"];
-  if (cm < KM) return [comma(cm / M), "m"];
-  if (cm < 100 * KM) return [one(cm / KM), "km"];
-  if (cm < MAN) return [comma(cm / KM), "km"];
-  if (cm < 10 * MAN) return [one(cm / MAN), "만km"];
-  if (cm < EOK) return [comma(cm / MAN), "만km"];
-  return [comma(cm / EOK), "억km"];
+/** 자: [단위 하나의 cm, 이름] */
+const RULER = [[1e13, "억km"], [1e9, "만km"], [1e5, "km"], [100, "m"], [0, "cm"]];
+/** 지름을 사람이 읽는 글자로. [숫자, 단위]. 늘 세 자리라서 무엇을 부숴도 숫자가 움직인다. more = 몇 자리 더(빼려면 음수) */
+export function sizeText(cm, more = 0) {
+  const [one, unit] = RULER.find((r) => cm >= r[0]),
+    v = cm / (one || 1),
+    d = Math.max(0, 2 + more - Math.max(0, Math.floor(Math.log10(v)))),
+    [n, rest] = (Math.floor(v * 10 ** d + 1e-6) / 10 ** d).toFixed(d).split(".");
+  return [n.replace(/\B(?=(\d{3})+$)/g, ",") + (rest ? "." + rest : ""), unit];
+}
+/** 두 크기를 나란히 보여 줄 때: 똑같은 글자로 찍히지 않을 때까지 자리를 늘린다. */
+export function twoSizes(a, b) {
+  let i = 0;
+  while (i < 4 && sizeText(a, i).join() === sizeText(b, i).join()) i++;
+  return [sizeText(a, i), sizeText(b, i)];
 }

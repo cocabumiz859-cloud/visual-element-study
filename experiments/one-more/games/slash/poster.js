@@ -6,32 +6,32 @@ import { FEET, castArt, drawBlade, drawBody, drawCut, drawFoe, drawHat, eyeball,
 import { hillsArt, paperArt } from "./paper.js";
 import { Scarf } from "./scarf.js";
 
-const LOOP = 5.6; // 한 바퀴(초)
-const AIM = 0.55, CUT = 0.9, POP = 1.65, FADE = 4.9; // 겨눔 → 획 → 첫 터짐 → 사라지기 시작
+const LOOP = 4.2; // 한 바퀴(초)
+const AIM = 0.55, CUT = 0.9, POP = 1.9, FADE = 3.2; // 겨눔 → 획 → 첫 터짐 → 사라지기 시작
+const STILL = 1.3; // 움직임을 줄인 기기에는 획이 그어지고 모두 멎은 이 순간을 한 장으로 보여 준다
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const GAP = 0.08; // 하나씩 터지는 간격
 const PX = 10; // 그림 재료의 해상도(단위당 픽셀)
 /** 칸 모양마다의 구도. a → b 가 획(칸 크기에 대한 비율), at 은 획 위에 선 도깨비들, U 는 단위당 CSS px */
 const LAYOUT = {
-  wide: { a: [0.28, 0], b: [0.82, 0.68], at: [0.2, 0.39, 0.57, 0.75], U: (w, h) => h / 23.5 },
+  wide: { a: [0.3, 0.22], b: [0.86, 0.74], at: [0.2, 0.39, 0.57, 0.75], U: (w, h) => h / 26 },
   tall: { a: [0.92, 0.05], b: [0.4, 0.6], at: [0.17, 0.33, 0.48, 0.63, 0.78], U: (w) => w / 27 },
 };
 
 // ---- 재료 ------------------------------------------------------------------------
-const art = { A: null, stroke: null, splats: [] }; // 두 칸 모양이 함께 쓴다
-/** 첫 화면이 끊기지 않게 한 번에 하나씩 만든다. */
+const { A, first } = castArt(PX), art = { A, stroke: null, splats: [] }; // 두 칸 모양이 함께 쓴다
+/** 첫 화면이 끊기지 않게 조금씩 만든다. */
 const todo = [
-  () => (art.A = castArt(PX).A).pose("land"),
+  ...first,
+  () => A.pose("land"),
   () => (art.stroke = strokeArt(46 * PX, 13 * PX, { seed: 41, px: PX * 0.22, dry: 0.5 })),
   ...[2, 5, 8].map((seed) => () => art.splats.push(splatArt(24 * PX * 0.8, seed))),
-  () => art.A.pose("sheathe"),
+  () => A.pose("sheathe"),
 ];
-/** 재료가 다 되었는가. 아니면 하나 더 만든다(시험 사진은 첫 장부터 다 그려져 있어야 하므로 한꺼번에). */
+/** 재료가 다 되었는가. 아니면 8ms 만큼 더 만든다. 시험 사진과 움직임을 줄인 기기에서는 한 번만 그리므로 한꺼번에. */
 function ready() {
-  const all = document.documentElement.dataset.test;
-  while (todo.length) {
-    todo.shift()();
-    if (!all) break;
-  }
+  const all = calm || document.documentElement.dataset.test, t0 = performance.now();
+  while (todo.length && (all || performance.now() - t0 < 8)) todo.shift()();
   return !todo.length;
 }
 
@@ -56,7 +56,7 @@ function makeScene(L, w, h) {
     a: Math.atan2(by - ay, bx - ax), // 획의 각도
     len: hypot(bx - ax, by - ay) + 5,
     t: null, // 바로 앞 장을 그린 때
-    scarf: new Scarf(15, 21, 2.8, 1),
+    scarf: new Scarf(15, 21, 2.8, 1, 8), // 작은 칸에서는 출렁이다 제목을 덮지 않게
     paper: paperArt(w, h, 1),
     hills: hillsArt(w, h),
   };
@@ -86,6 +86,7 @@ export default function poster(g, w, h, t) {
   g.fillRect(0, 0, w, h);
   if (!ready()) return;
   const q = sceneFor(w, h);
+  if (calm) t = STILL;
   const k = t % LOOP; // 한 바퀴 안의 때
   const first = q.t === null, dt = first ? 0 : clamp(t - q.t, 0, 0.05);
   const left = 1 - ease.io2(clamp((k - FADE) / (LOOP - FADE))); // 끝에 가서 모두 스러진다
@@ -108,8 +109,10 @@ export default function poster(g, w, h, t) {
 
   const still = k < POP - 0.05; // 정적
   const he = hero(q, still ? "land" : k < POP + 0.9 ? "sheathe" : "stand", t), [nx, ny] = neckOf(he);
-  if (k - CUT < dt * 1.5 || (first && k < POP)) q.scarf.whip(q.ax, q.ay, nx, ny);
-  q.scarf.step(still ? dt * 0.25 : dt, nx, ny, -q.face * (52 + 20 * Math.sin(t * 0.9)), -14);
+  // 목도리는 획의 옆(바람이 가는 쪽)을 스친다. 휘둥그레진 눈들도, 제목도 가리지 않게
+  const off = 7 * q.face;
+  if (k - CUT < dt * 1.5 || (first && k < POP)) q.scarf.whip(q.ax - off * Math.sin(q.a), q.ay + off * Math.cos(q.a), nx, ny);
+  q.scarf.step(still ? dt * 0.2 : dt, nx, ny, -q.face * (330 + 60 * Math.sin(t * 1.7)), -90);
   g.globalAlpha = left;
   g.fillStyle = "rgba(20,20,20,.13)";
   g.beginPath();

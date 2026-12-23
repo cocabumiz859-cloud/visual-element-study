@@ -1,7 +1,7 @@
 // 숫자 도장. 테두리 있는 글자를 글꼴로 그리면 크기가 바뀔 때마다 몇 ms 씩 걸리는데, 하필 담는 순간마다 숫자가 튄다.
 // 그래서 숫자들을 미리 구워 두고 도장처럼 찍는다.
 export const FONT = '"Gowun Batang"';
-const CHARS = "0123456789,×+";
+export const CHARS = "0123456789,.×+";
 
 export class Digits {
   /** sizes = 구워 둘 글자 크기들(px, 작은 것부터), edge = 테두리 굵기(글자 크기의 몇 배), line = 테두리 색, fills = 속 색들 */

@@ -1,6 +1,6 @@
 // 튀고 날고 사라지는 것들: 먼지, 동전, 지폐, 별, 만화 글자. 파티클 좌표는 m(아래가 +y), 글자와 날아가는 동전은 화면 px.
 import { TAU, clamp, lerp, ease, Particles, R } from "../../core/kit.js";
-import { INK, ink, oval, box, burst, word, money, price } from "./draw.js";
+import { INK, ink, oval, box, burst, word, money } from "./draw.js";
 
 // core Particles 는 크기 0.05 이하를 그리지 않는다(px 를 생각하고 만든 것이라).
 // 그래서 파티클 크기는 cm 로 주고, 그릴 때 m 로 바꾼다.
@@ -231,22 +231,27 @@ export class Bits extends Particles {
       p.color = "#ffe9a8";
     });
   }
-  /** 하늘에서 내리는 만 원짜리 한 장 */
-  bill(x, y) {
+  /** 만 원짜리 한 장. 처음 속도 (vx, vy), 떨어지는 가속도 grav */
+  bill(x, y, vx, vy, grav = 0) {
     this.emit(1, (p) => {
       p.kind = bill;
       p.x = x;
       p.y = y;
-      p.vx = R(-0.4, 0.4);
-      p.vy = R(1.6, 2.8);
-      p.life = 4;
-      p.size = p.end = R(17, 23);
+      p.vx = vx;
+      p.vy = vy;
+      p.grav = grav;
+      p.life = 2.2;
+      p.size = p.end = R(18, 25);
       p.fade = 4;
       p.data = R(9);
-      p.vr = R(-2, 2);
+      p.vr = R(-3, 3);
       p.floor = R(-0.05, 0.6);
       p.bounce = 0;
     });
+  }
+  /** 큰돈: 테이블에서 지폐가 분수처럼 솟는다. k = 욕심의 크기 0..1 */
+  fountain(x, y, n, k) {
+    for (let i = 0; i < n; i++) this.bill(x + R(-0.3, 0.3), y, R(-1, 1) * (1.6 + 3.4 * k), -R(8, 10 + 5 * k), 15);
   }
   /** 무너질 때 가격의 글자 하나가 툭 떨어진다. size 는 m */
   letter(c, x, y, size) {
@@ -276,7 +281,7 @@ export class Words {
   clear() {
     this.a.length = 0;
   }
-  /** o: size, fill, stroke, rim(가격이면 먹선 한 겹 더), rot, life, vy, star(뒤에 까는 폭발 무늬 색), to(마지막에 날아가 꽂힐 곳 {x,y}. 이미 떠 있던 글자이므로 부풀기만 한다), room(옆으로 부풀 여유) */
+  /** o: size, fill, stroke, rot, life, vy, star(뒤에 까는 폭발 무늬 색) */
   add(text, x, y, o = {}) {
     this.a.push({
       text,
@@ -289,10 +294,7 @@ export class Words {
       rot: 0,
       life: 0.7,
       vy: -20,
-      rim: false,
       star: null,
-      to: null,
-      room: 0.3,
       ...o,
     });
     if (this.a.length > 8) this.a.shift();
@@ -306,22 +308,12 @@ export class Words {
   }
   draw(g) {
     for (const w of this.a) {
+      const pop = w.age < 0.13 ? ease.outBack(w.age / 0.13, 3.2) : 1,
+        k = Math.max(0.01, pop * clamp((w.life - w.age) / 0.12));
       g.save();
-      if (w.to) {
-        // 부풀었다가 → 간판으로 빨려 들어간다
-        const fly = ease.in3(clamp((w.age / w.life - 0.52) / 0.48)),
-          swell = Math.sin(Math.PI * clamp(w.age / 0.26)),
-          far = 1 - fly * 0.6;
-        g.translate(lerp(w.x, w.to.x, fly), lerp(w.y, w.to.y, fly));
-        g.rotate(w.rot * (1 - fly));
-        g.scale((1 + swell * w.room) * far, (1 + swell * 0.38) * far);
-      } else {
-        const pop = w.age < 0.13 ? ease.outBack(w.age / 0.13, 3.2) : 1,
-          k = Math.max(0.01, pop * clamp((w.life - w.age) / 0.12));
-        g.translate(w.x, w.y);
-        g.rotate(w.rot + (1 - pop) * 0.4);
-        g.scale(k, k);
-      }
+      g.translate(w.x, w.y);
+      g.rotate(w.rot + (1 - pop) * 0.4);
+      g.scale(k, k);
       if (w.star) {
         const r = w.size * (0.36 * w.text.length + 0.44);
         g.save();
@@ -330,8 +322,7 @@ export class Words {
         ink(g, w.star, w.size * 0.09);
         g.restore();
       }
-      if (w.text[0] === "₩") price(g, w.text, 0, 0, w.size, w);
-      else word(g, w.text, 0, w.size * 0.04, w.size, w.fill, w.stroke, 0.24);
+      word(g, w.text, 0, w.size * 0.04, w.size, w.fill, w.stroke, 0.24);
       g.restore();
     }
   }
@@ -347,7 +338,7 @@ export class CoinFlight {
     this.a.length = 0;
   }
   add(x, y, delay, part) {
-    this.a.push({ x, y, t: -delay, T: R(0.42, 0.56), bx: R(-90, 90), by: R(-150, -40), rot: R(6), part });
+    this.a.push({ x, y, t: -delay, T: R(0.2, 0.34), bx: R(-90, 90), by: R(-150, -40), rot: R(6), part });
   }
   step(dt, tx, ty) {
     for (const c of this.a) {

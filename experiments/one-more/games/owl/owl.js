@@ -9,9 +9,10 @@ const { sin, cos, PI, min, max } = Math;
 /** 정수리까지의 키(단위)와 귀깃 끝까지의 키 */
 export const TALL = 104,
   TOP = 123;
-const NECK = -64; //            고개가 도는 축의 높이
-const EYE = { x: 14, y: -84, r: 11.4 };
+export const NECK = -64, //     고개가 도는 축의 높이
+  EYE = { x: 14, y: -84, r: 11.4 };
 const BLACK = "#0b0f0d";
+const UPRIGHT = { big: 1, low: 0 };
 
 const BODY = [
   [0, -84],
@@ -369,10 +370,11 @@ export class Owl {
 
   /**
    * (x,y) 에 발, 키 h.
-   * st: yaw 1=뒤통수 ~ 0=우리를 봄, open 눈 뜬 정도, pupil 눈동자 0.1(점)~1, gx·gy 눈길(-1..1), puff 부풀기, tilt 갸웃
+   * st: yaw 1=뒤통수 ~ 0=우리를 봄, open 눈 뜬 정도, pupil 눈동자 0.1(점)~1, gx·gy 눈길(-1..1), puff 부풀기, tilt 갸웃,
+   *     perk 귀 세우기, whirl 고개가 도는 빠르기(목에 감기는 바람 줄), lean 들이민 얼굴 { big 배율, low 내려온 높이 }
    */
   draw(g, x, y, h, st = {}) {
-    const { yaw = 1, open = 0, pupil = 0.6, gx = 0, gy = 0.4, puff = 0, tilt = 0 } = st,
+    const { yaw = 1, open = 0, pupil = 0.6, gx = 0, gy = 0.4, puff = 0, tilt = 0, perk = 0, whirl = 1, lean = UPRIGHT } = st,
       k = h / TALL;
     g.save();
     g.translate(x, y);
@@ -381,10 +383,13 @@ export class Owl {
     g.scale(1 + puff * 0.05, 1 + puff * 0.035);
     put(g, this.s.back);
     g.restore();
-    g.translate(0, NECK - puff * 3);
+    g.translate(0, NECK - puff * 3 + lean.low);
     g.rotate(tilt);
+    g.scale((1 - perk * 0.05) * lean.big, (1 + perk * 0.1) * lean.big);
     g.translate(0, -NECK);
     this.head(g, yaw, open, pupil, gx, gy);
+    const wind = whirl * sin(yaw * PI);
+    if (wind > 0.1) this.whirl(g, wind);
     g.restore();
   }
   /** 몸은 그대로 두고 머리만 돌린다. 얼굴 원반이 옆에서 미끄러져 들어온다. */
@@ -413,7 +418,6 @@ export class Owl {
       this.face(g, open, pupil, gx, gy);
       g.restore();
     }
-    if (side > 0.15) this.whirl(g, side);
   }
   face(g, open, pupil, gx, gy) {
     put(g, this.s.mask);
@@ -445,12 +449,16 @@ export class Owl {
       g.arc(x, y, r + 1.7, 0, TAU);
       g.fill();
       if (open <= 0.02) {
-        // 감은 눈: 아래로 처진 선 하나
-        g.strokeStyle = css(p.face);
-        g.lineWidth = 1.4;
+        // 감은 눈: 눈꺼풀을 덮고 아래로 처진 굵은 선 하나. 멀리서도 "아직 안 봤다"가 읽혀야 한다
+        g.fillStyle = css(mix(p.owl, p.face, 0.42));
+        g.beginPath();
+        g.arc(x, y, r + 0.6, 0, TAU);
+        g.fill();
+        g.strokeStyle = BLACK;
+        g.lineWidth = 3;
         g.lineCap = "round";
         g.beginPath();
-        g.arc(x, y - 4.6, 10, 0.24 * PI, 0.76 * PI);
+        g.arc(x, y - 6, 11, 0.2 * PI, 0.8 * PI);
         g.stroke();
         continue;
       }
@@ -496,10 +504,10 @@ export class Owl {
     }
     put(g, this.s.chest);
     put(g, this.s.front);
-    put(g, this.s.mask);
+    paintMask(g, this.s.p); // 화면을 가득 채우는 얼굴은 구운 그림을 늘리면 가장자리가 뭉개진다. 그 자리에서 그린다
     this.eyes(g, 1, 0.13, 0, 0.3);
     this.mouth(g, gape);
-    put(g, this.s.brow);
+    paintBrow(g, this.s.p);
     for (const m of [-1, 1]) this.talon(g, m, clamp((u - 0.12) * 2.2));
     g.restore();
   }
@@ -540,16 +548,33 @@ export class Owl {
     g.fillStyle = css(mix(p.owl, p.owlHi, 0.5));
     g.fill();
   }
+  /** 벌어진 부리 속(k 0..1): 입천장에서 목구멍으로 갈수록 어두워지고, 혀가 파르르 떤다 */
   mouth(g, k) {
     if (k <= 0.01) return;
-    g.fillStyle = "#5d0f26";
+    for (const [color, y, rx, ry] of [
+      ["#8a1a38", -66 + k * 6, 5 + k * 17, 3 + k * 23],
+      ["#560d24", -66 + k * 5.4, 4 + k * 14.6, 2 + k * 20],
+      ["#2a0713", -66.4 + k * 4.6, 3 + k * 12, 1.4 + k * 16.6],
+      ["#050a09", -67 + k * 3.6, 2 + k * 9.4, 1 + k * 13],
+    ]) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.ellipse(0, y, rx, ry, 0, 0, TAU);
+      g.fill();
+    }
+    const tip = -62 + k * 9 + sin(k * 40) * 0.8; // 혀끝의 높이
+    g.fillStyle = "#d0506c";
     g.beginPath();
-    g.ellipse(0, -66 + k * 6, 5 + k * 17, 3 + k * 23, 0, 0, TAU);
+    g.moveTo(-2 - k * 7.6, -62 + k * 23);
+    g.bezierCurveTo(-2 - k * 7, tip + k * 4, -1 - k * 3.4, tip, 0, tip + k * 2.6);
+    g.bezierCurveTo(1 + k * 3.4, tip, 2 + k * 7, tip + k * 4, 2 + k * 7.6, -62 + k * 23);
     g.fill();
-    g.fillStyle = "#050a09";
+    g.strokeStyle = "#8a1a38";
+    g.lineWidth = 0.4 + k * 0.9;
     g.beginPath();
-    g.ellipse(0, -64 + k * 7, 2 + k * 14, 1 + k * 20, 0, 0, TAU);
-    g.fill();
+    g.moveTo(0, tip + k * 5);
+    g.lineTo(0, -62 + k * 22);
+    g.stroke();
     g.fillStyle = "#15120f"; // 아랫부리
     g.beginPath();
     g.moveTo(-5 - k * 6, -62 + k * 26);

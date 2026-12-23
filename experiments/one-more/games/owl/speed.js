@@ -45,10 +45,12 @@ export class Speed {
       this.#line(g, q[0], q[1], max(0.7, w * 0.62));
     }
   }
-  /** 양옆으로 찢어지는 풀잎과 바람: 소실점을 향한 바늘. a = 진하기 0..1 */
+  /** 양옆으로 찢어지는 풀잎과 바람: 소실점을 향한 바늘. a = 진하기 0..1. 불이 밀어 올린 만큼(cam.over) 길고 굵어진다 */
   sides(g, cam, p, pace, a, wide) {
-    const len = min(16, pace * 0.11),
-      inks = [css(mix(p.tip, p.disc, 0.35), 0.8 * a), css(mix(p.grassB, "#04100e", 0.3), 0.85 * a), css(p.disc, 0.36 * a)];
+    const { over } = cam,
+      len = min(16, pace * 0.11) * (1 + 0.6 * over),
+      fat = 1 + 0.9 * over,
+      inks = [css(mix(p.tip, p.disc, 0.35), 0.8 * a), css(mix(p.grassB, "#04100e", 0.3), 0.85 * a), css(p.disc, (0.36 + 0.3 * over) * a)];
     inks.forEach((ink, kind) => {
       g.fillStyle = ink;
       g.beginPath();
@@ -59,7 +61,7 @@ export class Speed {
           x = side * ((air ? 1.1 : 0.62) + o.x * o.x * wide),
           y = air ? 1 + o.y * 2.6 : o.y * o.y * 0.9;
         const q = this.#flow(cam, o, 21, x, y, len);
-        if (q) needle(g, q[0], q[1], clamp(q[0][2] * (air ? 0.006 : 0.013) * o.size, 0.7, 9));
+        if (q) needle(g, q[0], q[1], clamp(q[0][2] * (air ? 0.006 : 0.013) * o.size * fat, 0.7, 9 * fat));
       });
       g.fill();
     });

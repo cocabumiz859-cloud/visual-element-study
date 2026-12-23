@@ -19,7 +19,6 @@ export const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 // ---- 상태색: 색이 진실을 말한다
 export const RED = rgb("#e5402a"),
-  ORANGE = rgb("#ff8a1f"),
   GOLD = rgb("#ffc02e"),
   SLATE = rgb("#7fa3b5"),
   WHITE = [1, 1, 1];
@@ -35,38 +34,47 @@ export const TRUE_COLOR = Object.fromEntries(
   }).map(([k, v]) => [k, rgb(v)]),
 );
 
-// ---- 단계마다 바뀌는 하늘과 눈빛
+// ---- 단계마다 바뀌는 하늘과 땅. 한눈에 다른 세상이어야 하고, 어디서나 빨강과 금색이 가장 또렷해야 한다
 // top 하늘 위 / low 지평선 / fog 안개 / lit 눈 밝은 쪽 / cool 눈 그늘 / cast 그림자 / hill 먼 산 / ink 숫자 / sun 해
+// land 땅 볕 / dip 땅 그늘 / mark 땅 무늬(무늬의 모양은 groundMaterial 의 marks)
 export const MOODS = [
   { // 들판의 아침
     top: "#8cc4de", low: "#e9f3f3", fog: "#dcebf0", lit: "#f8fcfd", cool: "#bcd7e6",
     cast: "#7fadca", hill: "#a9cbdb", ink: "#16323f", sun: "#fff6dc",
+    land: "#f8fcfd", dip: "#bcd7e6", mark: "#d3e4ec",
   },
   { // 마당의 한낮
-    top: "#5fb2da", low: "#dcf0f5", fog: "#cfe7f0", lit: "#f9fdff", cool: "#b3d4e6",
-    cast: "#73a7c9", hill: "#8fbfd6", ink: "#14303e", sun: "#fffbe8",
+    top: "#45aae2", low: "#d3f0fb", fog: "#c4e6f5", lit: "#fbfeff", cool: "#aad2ea",
+    cast: "#65a3cd", hill: "#7fbbdc", ink: "#14303e", sun: "#fffbe8",
+    land: "#f3fbff", dip: "#9ccbe9", mark: "#c3e0f2",
   },
-  { // 시골의 오후
-    top: "#4fb0c2", low: "#eef3e4", fog: "#dbeae8", lit: "#fffdf5", cool: "#b7d8de",
-    cast: "#79acbf", hill: "#8cc3c9", ink: "#13343d", sun: "#fff1b0",
+  { // 시골의 오후: 눈 사이로 보리밭 고랑
+    top: "#57b8a8", low: "#fbf0c4", fog: "#eeeccb", lit: "#fffdf2", cool: "#bcd9d2",
+    cast: "#7eae9f", hill: "#93c2a8", ink: "#13343d", sun: "#ffe58a",
+    land: "#fbf9e8", dip: "#c9dcc0", mark: "#b2d3a2",
   },
-  { // 마을의 해 질 녘
-    top: "#5fa9c0", low: "#ffdcc6", fog: "#f2ddd2", lit: "#fff5ee", cool: "#c0d0de",
-    cast: "#86a3c0", hill: "#a5b8ca", ink: "#1b3342", sun: "#ffe2bd",
+  { // 마을의 해 질 녘: 다랑이논
+    top: "#4f97ad", low: "#ffc7a1", fog: "#f7d3bc", lit: "#fff3ea", cool: "#bccbdc",
+    cast: "#8a9dbd", hill: "#b3a9b5", ink: "#1b3342", sun: "#ffd9a8",
+    land: "#ffe7d8", dip: "#c3c4d4", mark: "#f1c4ab",
   },
-  { // 도시의 눈구름
-    top: "#3d8496", low: "#cfe4df", fog: "#bcd8d8", lit: "#eff8f6", cool: "#a5c9cf",
-    cast: "#5f94a4", hill: "#7eb0b8", ink: "#0f2f38", sun: "#f3fff4",
+  { // 도시의 눈구름: 눈 녹은 찻길
+    top: "#2f6f84", low: "#a8cbd1", fog: "#9ec3ca", lit: "#eff8f6", cool: "#9cc0c9",
+    cast: "#507f92", hill: "#5e93a1", ink: "#0f2f38", sun: "#eafbf6",
+    land: "#cfe2e4", dip: "#94b7c0", mark: "#6f98a6",
   },
-  { // 산꼭대기의 찬 하늘
-    top: "#2b94bd", low: "#c4ebf0", fog: "#b8e2ea", lit: "#f5fdff", cool: "#a2d1e2",
-    cast: "#5a9fc1", hill: "#74b7d0", ink: "#0e2f40", sun: "#ffffff",
+  { // 산꼭대기의 찬 하늘: 빙하의 금
+    top: "#1183c6", low: "#b4ebfa", fog: "#a3dcf0", lit: "#f7fdff", cool: "#93cbe4",
+    cast: "#3f8fbd", hill: "#4fa3cf", ink: "#0b2c3f", sun: "#ffffff",
+    land: "#bfe9f7", dip: "#6bb7dc", mark: "#2f8abb",
   },
-  { // 하늘 밖
-    top: "#123c44", low: "#7fc0bd", fog: "#8cc6c2", lit: "#e8f8f3", cool: "#8fc4c4",
-    cast: "#4d919b", hill: "#5ba3a6", ink: "#f2fffb", sun: "#fffbe0",
+  { // 하늘 밖: 구름바다
+    top: "#0c2f37", low: "#5fb0aa", fog: "#79bdb6", lit: "#e8f8f3", cool: "#8fc4c4",
+    cast: "#35767f", hill: "#3f8b8d", ink: "#f2fffb", sun: "#fffbe0",
+    land: "#d9f3ea", dip: "#8ccac0", mark: "#3f9094",
   },
 ].map((m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, rgb(v)])));
+const LAND = ["land", "dip", "mark", "land0", "dip0", "mark0"]; // 땅만 쓰는 색: 새 땅, 옛 땅
 const DARK_TEXT = rgb("#0f2f38");
 const LIVE = { uFog: "fog", uLow: "low", uTop: "top", uLit: "lit", uCool: "cool", uCast: "cast", uHill: "hill", uSunCol: "sun" }; // 단계 따라 섞이는 유니폼
 
@@ -92,6 +100,7 @@ export function sharedUniforms() {
     uStars: { value: 0 },
     uDim: { value: 0 },
     uFocus: { value: new THREE.Vector3(0, 0, 5) }, // 될까 안 될까: 어두운 정도, 밝게 남는 동그라미(x, z, 반지름)
+    uGlow: { value: new THREE.Vector4(0, 0, 1, 0) }, // 대박의 금빛: x, z, 닿는 거리, 세기
   };
   for (const [u, n] of Object.entries(LIVE)) U[u] = { value: new THREE.Vector3(...MOODS[0][n]) };
   return U;
@@ -109,13 +118,17 @@ export function setMood(U, t) {
 }
 
 // ---- 셰이더 조각
-/** 공기: 멀면 안개에 묻히고, 될까 안 될까의 순간에는 공과 상대 둘레만 남기고 어둑해진다 */
+/** 공기: 멀면 안개에 묻히고, 될까 안 될까의 순간에는 공과 상대 둘레만 남기고 어둑해지고, 대박이 터지면 그 둘레가 금빛으로 물든다 */
 const AIR = `
-uniform vec3 uFog, uEye, uFocus; uniform vec2 uFogR; uniform float uDim;
+uniform vec3 uFog, uEye, uFocus; uniform vec4 uGlow; uniform vec2 uFogR; uniform float uDim;
 float fogAt(vec3 w) { return smoothstep(uFogR.x, uFogR.y, length(w.xz - uEye.xz)) * .94; }
-float awayAt(vec3 w) { return uDim * smoothstep(uFocus.z, uFocus.z * 1.8, length(w.xz - uFocus.xy)); }
+/** 양수면 어두운 정도, 음수면 금빛에 물든 정도 */
+float awayAt(vec3 w) {
+  return uDim * smoothstep(uFocus.z, uFocus.z * 1.8, length(w.xz - uFocus.xy)) - uGlow.w * smoothstep(uGlow.z, 0., length(w.xz - uGlow.xy));
+}
 vec3 dusk(vec3 c) { return c * vec3(.42, .53, .63); }
-vec3 air(vec3 c, float fog, float away) { return mix(mix(c, dusk(c), away), mix(uFog, dusk(uFog), uDim), fog); }
+vec3 tinge(vec3 c, float away) { return away < 0. ? mix(c, c * vec3(.95, .74, .3) + vec3(.16, .13, .04), -away) : mix(c, dusk(c), away); }
+vec3 air(vec3 c, float fog, float away) { return mix(tinge(c, away), mix(uFog, dusk(uFog), uDim), fog); }
 `;
 const WHERE = `
 #ifdef USE_INSTANCING
@@ -209,7 +222,7 @@ void main() {
 varying vec2 vA;
 uniform vec3 uCast;
 ${AIR}
-void main() { gl_FragColor = vec4(mix(uCast, dusk(uCast), vA.y), .62 * (1. - vA.x)); }`,
+void main() { gl_FragColor = vec4(tinge(uCast, vA.y), .62 * (1. - vA.x)); }`,
   });
 }
 
@@ -260,17 +273,21 @@ void main() {
 }
 
 // ================================================================ 땅과 하늘
-/** 눈밭. 무늬가 실제 크기에 묶여 있어서 내가 커지면 땅의 결도 함께 촘촘해진다(두 겹을 섞어 이음매 없이). */
+/** 눈밭. 무늬가 실제 크기에 묶여 있어서 내가 커지면 땅의 결도 함께 촘촘해진다(두 겹을 섞어 이음매 없이). 새 단계의 땅은 공에서부터 번져 나간다. */
 export function groundMaterial(U, noise) {
+  const own = {
+    uNoise: { value: noise },
+    uScale: { value: new THREE.Vector2(1 / 30, 1 / 60) },
+    uOff: { value: new THREE.Vector4() },
+    uBlend: { value: 0 },
+    uBall: { value: new THREE.Vector4(0, 0, 1, 1) },
+    uKind: { value: new THREE.Vector2() }, // 땅 무늬의 종류(단계): 새 땅, 옛 땅
+    uWave: { value: new THREE.Vector4(0, 0, 0, 0) }, // 새 땅이 번지는 가운데(x, z), 반지름, 앞머리 금빛의 세기
+    uGold: { value: new THREE.Vector3(...GOLD) },
+  };
+  for (const n of LAND) own["u" + n] = { value: new THREE.Vector3() };
   return new THREE.ShaderMaterial({
-    uniforms: {
-      ...U,
-      uNoise: { value: noise },
-      uScale: { value: new THREE.Vector2(1 / 30, 1 / 60) },
-      uOff: { value: new THREE.Vector4() },
-      uBlend: { value: 0 },
-      uBall: { value: new THREE.Vector4(0, 0, 1, 1) },
-    },
+    uniforms: { ...U, ...own },
     vertexShader: `
 varying vec3 vW;
 void main() {
@@ -280,26 +297,59 @@ void main() {
 }`,
     fragmentShader: `
 uniform sampler2D uNoise;
-uniform vec3 uLit, uCool, uCast, uSunCol;
-uniform vec2 uScale;
-uniform vec4 uOff, uBall;
+uniform vec3 uland, udip, umark, uland0, udip0, umark0, uCast, uSunCol, uGold;
+uniform vec2 uScale, uKind;
+uniform vec4 uOff, uBall, uWave;
 uniform float uBlend;
 varying vec3 vW;
 ${AIR}
+/** 단계마다 다른 땅 무늬(0~1). p 무늬 한 장이 1 인 좌표, h 그 자리의 높낮이 */
+float marks(vec2 p, float h, float kind) {
+  if (kind < 1.5) return 0.;
+  if (kind < 2.5) { // 보리밭: 밭마다 고랑의 방향이 다르고 사이에 두렁이 있다
+    vec2 c = p * 3., f = fract(c), e = min(f, 1. - f);
+    float turn = step(.5, fract(dot(mod(floor(c), 3.), vec2(.37, .61))));
+    return smoothstep(.1, .8, sin(mix(f.x, f.y, turn) * 88.)) * smoothstep(.03, .05, min(e.x, e.y));
+  }
+  if (kind < 3.5) { // 다랑이논: 높낮이를 따라 굽이치는 논두렁
+    float l = fract(h * 4.);
+    return smoothstep(.0, .03, l) * smoothstep(.14, .1, l) * .8 + (1. - l) * .3;
+  }
+  if (kind < 4.5) { // 도시: 큰길과 골목
+    vec2 e = abs(fract(p * 3.) - .5), a = abs(fract(p * 9.) - .5);
+    return max(smoothstep(.44, .455, max(e.x, e.y)), smoothstep(.45, .47, max(a.x, a.y)) * .4);
+  }
+  if (kind < 5.5) return smoothstep(.035, .01, abs(fract(h * 3. + .5) - .5)) + smoothstep(.55, .1, h) * .45; // 빙하: 푸른 금과 골
+  return smoothstep(.56, .47, h); // 하늘 밖: 구름 사이로 보이는 바다
+}
 void main() {
-  vec2 q = vW.xz - uBall.xy;
-  vec4 a = texture2D(uNoise, q * uScale.x + uOff.xy), b = texture2D(uNoise, q * uScale.y + uOff.zw), m = mix(a, b, uBlend);
+  vec2 q = vW.xz - uBall.xy, p1 = q * uScale.x + uOff.xy, p2 = q * uScale.y + uOff.zw;
+  vec4 a = texture2D(uNoise, p1), b = texture2D(uNoise, p2), m = mix(a, b, uBlend);
   float d = length(vW.xz - uEye.xz), near = 1. - smoothstep(10., 46., d), bank = smoothstep(7.6, 10.5, abs(vW.x));
+  float edge = uWave.z - length(vW.xz - uWave.xy), fresh = step(0., edge), kind = mix(uKind.y, uKind.x, fresh);
+  vec3 land = mix(uland0, uland, fresh), dip = mix(udip0, udip, fresh), mark = mix(umark0, umark, fresh);
   // 눈결의 기울기: 해 쪽은 밝고 등진 쪽은 푸르다
   float relief = (m.r - .5) * 1.5 + (m.g - .5) * mix(.25, .95, near);
-  vec3 c = mix(uLit, uCool, clamp(.2 - relief + bank * .12, 0., 1.));
+  float line = mix(marks(p1, a.a, kind), marks(p2, b.a, kind), smoothstep(.35, .65, uBlend)) * (1. - smoothstep(18., 48., d));
+  vec3 c = mix(mix(land, mark, line), dip, clamp(.2 - relief + bank * .12, 0., 1.));
   c += (uSunCol - c) * max(0., relief - .32) * .5;
+  // 번져 나가는 앞머리
+  c = mix(c, uGold, uWave.w * smoothstep(-.4, 0., edge) * smoothstep(1.2 + uWave.z * .09, .3, edge));
   // 공이 눌러앉은 자리
   float r = length((vW.xz - uBall.xy) * vec2(1., 1.12)) / uBall.w;
   c = mix(c, uCast * .86, uBall.z * smoothstep(1.18, .3, r) * .8);
   gl_FragColor = vec4(air(c, fogAt(vW), awayAt(vW)), 1.);
 }`,
   });
+}
+/** n 단계의 땅으로 바꾼다. 여태의 땅은 옛 땅이 된다. */
+export function setLand(material, n) {
+  const u = material.uniforms;
+  for (const k of ["land", "dip", "mark"]) {
+    u["u" + k + "0"].value.copy(u["u" + k].value);
+    u["u" + k].value.set(...MOODS[n][k]);
+  }
+  u.uKind.value.set(n, u.uKind.value.x);
 }
 
 /** 하늘: 지평선 위만 덮는 한 장(아래는 땅이 가리므로 칠하지 않는다). 지평선 높이만 카메라에서 받아 온다. */
@@ -399,7 +449,7 @@ void main() {
   vec3 c = mix(uCool, uCast, .35);
   c = mix(c, x < 0. ? uCast * .9 : uLit, wall * .9);
   c = mix(c, x < 0. ? vec3(1.) : uCool, rim);
-  gl_FragColor = vec4(mix(c, dusk(c), vD), max(inside * .92, rim * .85) * vA.y);
+  gl_FragColor = vec4(tinge(c, vD), max(inside * .92, rim * .85) * vA.y);
 }`,
   });
 }
@@ -450,29 +500,32 @@ void main() {
 }
 
 // ================================================================ 눈가루
-/** 눈가루 뭉치: 동그라미 다섯이 엉긴 구름. 나이가 들면(0~1) 덩이가 하나씩 쪼그라들며 흩어진다. */
+/** 눈가루 뭉치: 동그라미 다섯이 엉긴 구름. 나이가 들면(0~1) 덩이가 하나씩 쪼그라들며 흩어진다. 주인공(uHero: x, y, z, 반지름)을 가리는 큰 덩이는 잘게 줄어든다. */
 export function puffMaterial(U) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, uPx: { value: 800 } },
+    uniforms: { ...U, uPx: { value: 800 }, uHero: { value: new THREE.Vector4(0, 1, 0, 1) } },
     transparent: true,
     depthWrite: false,
     vertexShader: `
 attribute float aSize;
 attribute vec3 aLook; // 투명도, 나이, 씨앗
 uniform float uPx;
+uniform vec4 uHero;
 varying vec4 vL;
 varying vec2 vA;
 ${AIR}
 void main() {
-  vec4 v = viewMatrix * vec4(position, 1.);
-  float z = max(.1, -v.z);
+  vec4 v = viewMatrix * vec4(position, 1.), hero = viewMatrix * vec4(uHero.xyz, 1.);
+  float z = max(.1, -v.z), body = -uHero.w / hero.z,
+    over = smoothstep(body + aSize * .5 / z, body * .5, distance(v.xy / z, -hero.xy / hero.z)) * step(hero.z, v.z),
+    size = mix(aSize, min(aSize, .2), over);
   vL = vec4(aLook, smoothstep(1.6, 5., z)); // 마지막 칸: 카메라 코앞이면 옅게
   vA = vec2(fogAt(position), awayAt(position));
   gl_Position = projectionMatrix * v;
   // 깊이만 반지름만큼 앞으로: 땅에 반쯤 잘려 보이지 않게
-  vec4 near = projectionMatrix * vec4(v.xy, min(-.35, v.z + aSize * .6), 1.);
+  vec4 near = projectionMatrix * vec4(v.xy, min(-.35, v.z + size * .6), 1.);
   gl_Position.z = near.z / near.w * gl_Position.w;
-  gl_PointSize = min(420., aSize * uPx / z);
+  gl_PointSize = min(420., size * uPx / z);
 }`,
     fragmentShader: `
 uniform vec3 uCool, uCast;
@@ -542,8 +595,8 @@ void main() {
 }
 
 // ================================================================ 잡음 그림
-/** 이어 붙는 잡음 한 장(256²). r 큰 눈결, g 잔물결, b 별 알갱이. 해 쪽 기울기를 미리 구워 둬서 셰이더는 읽기만 한다. */
-export function noiseTexture() {
+/** 이어 붙는 잡음 한 장(256²). r 큰 눈결, g 잔물결, b 별 알갱이, a 높낮이. 해 쪽 기울기를 미리 구워 둬서 셰이더는 읽기만 한다. 오래 걸려서 쉬엄쉬엄 만든다. */
+export function* noiseTexture() {
   const N = 256,
     d = new Uint8Array(N * N * 4),
     wrap = (v) => (v + N) % N;
@@ -557,13 +610,14 @@ export function noiseTexture() {
   };
   const smooth = (t) => t * t * (3 - 2 * t);
   /** 격자 잡음을 겹친다. layers = [[가로 칸, 세로 칸, 세기, 씨앗], …] */
-  const field = (layers) => {
+  const field = function* (layers) {
     const f = new Float32Array(N * N);
     for (const [nx, ny, amp, seed] of layers) {
       const W = Math.max(nx, ny),
         L = lattice(W, seed),
         at = (i, j) => L[(j % ny) * W + (i % nx)];
-      for (let y = 0; y < N; y++)
+      for (let y = 0; y < N; y++) {
+        if (y % 64 === 0) yield;
         for (let x = 0; x < N; x++) {
           const u = (x / N) * nx,
             v = (y / N) * ny,
@@ -574,22 +628,24 @@ export function noiseTexture() {
           f[y * N + x] +=
             amp * ((at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t);
         }
+      }
     }
     return f;
   };
-  const big = field([
-      [4, 5, 1, 1],
-      [9, 11, 0.45, 2],
-      [19, 23, 0.2, 3],
-    ]),
-    ripple = field([[9, 34, 1, 4], [21, 60, 0.5, 5], [44, 90, 0.22, 6]]),
-    grain = lattice(N, 9);
+  const big = yield* field([[4, 5, 1, 1], [9, 11, 0.45, 2], [19, 23, 0.2, 3]]),
+    ripple = yield* field([[9, 34, 1, 4], [21, 60, 0.5, 5], [44, 90, 0.22, 6]]);
+  yield;
+  const grain = lattice(N, 9),
+    low = big.reduce((p, q) => Math.min(p, q)),
+    tall = big.reduce((p, q) => Math.max(p, q)) - low;
   const slope = (f, x, y, k) => Math.max(0, Math.min(1, 0.5 + (f[y * N + x] - f[wrap(y + 2) * N + wrap(x - 2)]) * k)); // 왼쪽 앞에서 오는 빛
-  for (let y = 0; y < N; y++)
+  for (let y = 0; y < N; y++) {
+    if (y % 64 === 0) yield;
     for (let x = 0; x < N; x++) {
       const i = y * N + x;
-      d.set([255 * slope(big, x, y, 3.2), 255 * slope(ripple, x, y, 0.9), 255 * grain[i], 255], i * 4);
+      d.set([255 * slope(big, x, y, 3.2), 255 * slope(ripple, x, y, 0.9), 255 * grain[i], (255 * (big[i] - low)) / tall], i * 4);
     }
+  }
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;

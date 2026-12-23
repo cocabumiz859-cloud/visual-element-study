@@ -49,6 +49,8 @@ export function daylight(r, out = {}) {
   return out;
 }
 
+/** 아슬아슬하지 못한 것의 바랜 색: 놓친 여유, 꺼진 불의 연기 */
+export const FADED = "#c3cdbd";
 /** 부엉이 눈빛이 들판을 훑을 때: 땅은 하얗게 바래고, 그림자만 까맣게 남는다. */
 export const FLARE = {
   fieldFar: "#f7f8dc",

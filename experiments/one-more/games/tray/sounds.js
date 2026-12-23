@@ -119,7 +119,7 @@ function rattle() {
       clink("steel", 540, 6, 0.14, 0.08),
     ];
   const hits = spill(46, 77, (i, r) => [bank[(r() * 5) | 0], 0.25 + r() ** 2 * 0.9, (i / 46) * (sec - 0.1) + r() * 0.02]);
-  return norm(seamless(mix(...hits, [gen(sec, () => 0), 0]), 0.06), 0.8);
+  return norm(fade(seamless(drive(mix(...hits, [gen(sec, () => 0), 0]), 2.4), 0.06), 0.004, 0.03), 0.8); // 눌러 담아 작게 틀어도 음악을 뚫고 들린다
 }
 
 // ---- 와장창

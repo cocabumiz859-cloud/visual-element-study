@@ -129,10 +129,17 @@ export class Fans {
       q.up.set(0);
     }
   }
+  /** 백만 원이 터졌다: 다 같이 펄쩍 */
+  leap() {
+    for (const q of this.a) {
+      q.stay = 1.3;
+      q.up.kick(R(9, 14));
+    }
+  }
   update(dt, s, cheer) {
     for (const q of this.a) {
       const watching = (!s.over && s.n >= q.at) || (cheer > 0 && s.why === "bell");
-      q.stay = watching ? 0.9 : q.stay - dt; // 볼 것이 없어져도 잠깐은 서 있다
+      q.stay = watching ? Math.max(0.9, q.stay) : q.stay - dt; // 볼 것이 없어져도 잠깐은 서 있다
       q.up.t = q.stay > 0 ? 1 : 0;
       q.up.step(dt);
     }

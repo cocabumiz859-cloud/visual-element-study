@@ -18,9 +18,10 @@ export const stems = (p, lit) => ({
 });
 
 /**
- * field.things() 에 끼울 목록. M = 1m 의 세계 크기, x = 지금 달린 거리(m), fresh = 방금 핀 꽃은 따로 그리므로 뺀다
+ * field.things() 에 끼울 목록. M = 1m 의 세계 크기, x = 지금 달린 거리(m), fresh = 방금 핀 꽃은 따로 그리므로 뺀다,
+ * planted = 신기록의 깃발을 꽂은 뒤 흐른 시간(음수면 없음)
  */
-export function marks({ M, x, t, best, p, lit, fresh, dawn, cz }) {
+export function marks({ M, x, t, best, p, lit, fresh, dawn, cz, planted }) {
   const out = [],
     hue = stems(p, lit);
   graves.forEach((m, i) => {
@@ -39,7 +40,8 @@ export function marks({ M, x, t, best, p, lit, fresh, dawn, cz }) {
       x: 1.08,
       draw: (g, sx, sy, k, d) => d > SIGN_NEAR && milestone(g, sx, sy, k, d < 26 ? n * 50 : "", p, lit),
     });
-  if (best) out.push({ z: best * M, x: -1.05, draw: (g, sx, sy, k) => flag(g, sx, sy, k, t, p) });
+  if (planted > 0) out.push({ z: cz + 0.5, x: -1.25, draw: (g, sx, sy, k) => flag(g, sx, sy, k * ease.outBack(clamp(planted / 0.25)), t, p) });
+  else if (best) out.push({ z: best * M, x: -1.05, draw: (g, sx, sy, k) => flag(g, sx, sy, k, t, p) });
   if (dawn >= 0) {
     // 새벽: 길을 따라 무궁화가 줄줄이 핀다(결과 글자를 가리지 않게 쥐 바로 뒤에서부터)
     for (let i = 0; i < 46; i++) {

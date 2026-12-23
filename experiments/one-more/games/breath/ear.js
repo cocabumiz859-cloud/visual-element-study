@@ -1,7 +1,7 @@
 // 귀: 계속 나는 소리와 심장. 물 밖은 활짝, 물속은 깊을수록 먹먹하게, 수면이 가까워지면 파도와 갈매기가 다시 들린다.
 import { clamp, lerp } from "../../core/kit.js";
 import { hz } from "../../core/dsp.js";
-import { RULE, ventX } from "./sim.js";
+import { RULE, left, margin, ventX } from "./sim.js";
 
 // 계속 나는 소리들: [소리 이름, 튼 방법]. 파도부터, 구워지는 대로 하나씩 끼어든다.
 const LOOPS = {
@@ -104,22 +104,40 @@ export class Ear {
         });
       }
     }
-    // 심장: 눈금을 넘으면 뛰기 시작해 점점 빨라지고, 물숨에서는 느리고 크게
+    // 심장: 눈금에 닿기 1초쯤 전부터 뛰기 시작한다. 모자란 만큼 빨라지고, 숨이 바닥날수록 커진다. 물숨에서는 느리고 크게
     if (o.alarm && !o.hold && (d > 1.9 || o.s.vy > -2)) {
       this.beatIn -= dt; // 수면을 뚫기 직전에는 심장마저 멎은 듯 조용하다
       if (this.beatIn <= 0) {
-        const left = o.s.breath * RULE.breath,
-          hot = black ? 1 : clamp(1 - left / 13);
+        const hot = black ? 1 : clamp(Math.max(1 - left(o.s) / 13, (RULE.alarm - margin(o.s)) / 4));
         this.beatIn = black ? 0.78 : lerp(0.95, 0.44, hot);
         this.snd.play("heart", {
-          g: black ? 0.95 : lerp(0.28, 0.8, hot * hot),
+          g: black ? 0.95 : lerp(0.45, 0.9, (1 - o.s.breath) ** 2),
           rate: black ? 0.9 : lerp(0.96, 1.1, hot),
           bus: "top",
           det: 0.01,
         });
+        this.snd.duck(0.75 - 0.35 * hot, 0.12, 0.3); // 뛸 때마다 바다가 한 번씩 눌린다
         o.beat?.(black ? 1.4 : 0.6 + hot * 0.6);
       }
     } else this.beatIn = Math.min(this.beatIn, 0.02);
+  }
+  /**
+   * 큰 것 직전: 바다도, 울리던 줄도, 심장도 sec 초 동안 숨을 죽인다. rel = 바다가 돌아오는 데 걸리는 시간(초).
+   * 0 이면 바로 돌아온다. 껍데기의 hush 는 top 버스를 그대로 두므로 여기서 함께 줄인다.
+   */
+  still(sec, rel = 0.04) {
+    const { snd } = this;
+    snd.hush(sec, rel, 0);
+    if (!snd.ctx) return;
+    const g = snd.top.gain,
+      t = snd.t;
+    g.cancelScheduledValues(t);
+    if (sec) g.setTargetAtTime(0.1, t, 0.02);
+    g.setTargetAtTime(1, t + sec, 0.004);
+  }
+  /** 화음: n 번째 음 위로 한 칸씩 건너 세 줄을 훑는다 */
+  chord(n, g, t = 0) {
+    [2, 4, 7].forEach((d, i) => this.note(n + d, g * (1 - i * 0.12), t + i * 0.035));
   }
   /** n 번째로 담은 소리. 평조 음계를 한 칸씩 오르고, 아주 높아지면 아래 옥타브를 겹쳐 끝없이 오르는 듯 들린다. */
   note(n, g = 0.6, t = 0, bus = "top") {

@@ -185,7 +185,7 @@ export class Sky {
     const dark = "#060d0b",
       { W, H } = this,
       top = y + k * 0.2,
-      foot = hor + H * 0.014,
+      foot = max(hor + H * 0.014, top + k * 0.06),
       w = max(k * 1.5, W * 0.3),
       rise = max(4, foot - top);
     const body = css(mix(p.knoll, dark, lit * 0.5)),

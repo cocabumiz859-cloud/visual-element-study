@@ -3,12 +3,13 @@ import { clamp, hypot, lerp, noise1 } from "../../core/kit.js";
 import { RED } from "./ink.js";
 
 export class Scarf {
-  /** n 마디, 길이 len, 폭 wide(단위 좌표) */
-  constructor(n, len, wide, seed = 0) {
+  /** n 마디, 길이 len, 폭 wide(단위 좌표). drag 가 크면 덜 출렁인다 */
+  constructor(n, len, wide, seed = 0, drag = 2.6) {
     this.n = n;
     this.seg = len / (n - 1);
     this.wide = wide;
     this.seed = seed;
+    this.drag = drag;
     this.x = new Float32Array(n);
     this.y = new Float32Array(n);
     this.vx = new Float32Array(n);
@@ -47,7 +48,7 @@ export class Scarf {
     this.time += dt;
     this.pull = lerp(1, this.pull, Math.exp(-7 * dt));
     const { x, y, vx, vy, n } = this;
-    const k = Math.exp(-2.6 * dt);
+    const k = Math.exp(-this.drag * dt);
     const seg = this.seg * this.pull;
     const ox = x.slice();
     const oy = y.slice();

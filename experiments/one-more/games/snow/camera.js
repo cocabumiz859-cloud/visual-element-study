@@ -3,17 +3,19 @@ import { clamp, damp, lerp, ease, Spring } from "../../core/kit.js";
 import { KINDS } from "./kinds.js";
 
 // 세로 화면 / 가로 화면의 자리.  h 높이, b 뒤로 물러난 거리, y 공이 놓이는 화면 높이(-1 아래 ~ 1 위), follow 옆으로 따라가는 정도
-const TALL = { fov: 60, h: 10, b: 12, y: -0.52, follow: 0.56 };
+const TALL = { fov: 60, h: 8.7, b: 10.7, y: -0.55, follow: 0.62 };
 const WIDE = { fov: 42, h: 7.4, b: 12.6, y: -0.48, follow: 0.42 };
 
 const LATE = 8.5; // 옆으로 따라가는 빠르기(작을수록 늦다)
 const FAST_FOV = 7; // 빨라질수록 넓어지는 화각
 const BRINK_IN = 0.15; // 될까 안 될까: 이만큼 다가간다
-const CHAIN_IN = 0.08; // 잇달아 부술수록 다가가는 최대치
+const CHAIN_IN = 0.16,
+  CHAIN_FULL = 6; // 잇달아 부술수록 다가가는 최대치, 그때까지 이을 수
 const READY_IN = 0.2; // 시작 전에는 가까이서 본다
 const END_FOV = 40,
-  END_MOVE = [0.08, 0.6]; // 끝 장면: 화각, 움직이기 시작하는 때와 걸리는 초
-const TEXT_H = { tall: 255, wide: 330, low: 215 }; // 결과 글자가 화면 아래에서 차지하는 높이(px): 세로, 가로, 아주 낮은 가로
+  END_MOVE = [0.08, 0.6], // 끝 장면: 화각, 움직이기 시작하는 때와 걸리는 초
+  END_FILL = [0.9, 0.8], // 글자가 없는 자리의 폭과 높이를 이만큼 채운다
+  END_NEAR = 1.7; // 토끼는 공이 있던 자리보다 이만큼 앞에 내려앉는다
 
 const half = (fov) => Math.tan((fov * Math.PI) / 360);
 /** 눈높이 eye, 거리 b 에서 높이 y 인 점을 화면 높이 ndc 에 놓으려면 고개를 얼마나 숙이나 */
@@ -63,37 +65,46 @@ export class Camera {
     this.vx = damp(this.vx, s.vx, 5, dt);
     this.zoom.step(dt);
     if (live) this.intro = damp(this.intro, 0, 4.2, dt);
-    this.chain = damp(this.chain, Math.min(1, s.chain / 9), 3, dt);
+    this.chain = damp(this.chain, Math.min(1, s.chain / CHAIN_FULL), 3, dt);
     this.near = near;
     const inn = 1 - this.chain * CHAIN_IN - near * BRINK_IN - this.intro * READY_IN;
     const h = c.h * inn * (1 - this.intro * 0.22 - near * 0.12),
       b = c.b * inn;
     this.fov = c.fov + run * FAST_FOV + clamp(this.zoom.x, -9, 13) - near * 5;
     this.pitch = tilt(h, 1, b, c.y + this.intro * 0.12 + near * 0.1, this.fov);
+    const reach = Math.max(1, (W / H) * half(this.fov) * Math.hypot(h - 1, b) - 0.95); // 아무리 늦어도 공이 화면 밖으로 나가지는 않는다
+    this.x = clamp(this.x, s.x - reach, s.x + reach);
     this.eye = [this.x - this.vx * 0.02, h, -s.z + b];
     this.yaw = lean * 0.012;
     this.roll = -lean * 0.03 * (this.calm ? 0.3 : 1);
   }
 
-  /** 끝 장면. 공이 있던 자리와 상대(그리고 살 수 있던 자리)가 한 화면에 들어오는 곳으로. */
-  settle(dt, W, H, e) {
+  /** 끝 장면. 공이 있던 자리와 상대(그리고 살 수 있던 자리)가 글자 없는 자리(free) 한가운데에 꽉 차게. */
+  settle(dt, W, H, free, e) {
     this.zoom.step(dt);
     this.from ??= { eye: [...this.eye], pitch: this.pitch, yaw: this.yaw, fov: this.fov, roll: this.roll };
     const k = (this.k = ease.io3(clamp((e.t - END_MOVE[0]) / END_MOVE[1]))),
       a = this.from,
       q = e.foe.q,
-      tall = H > W;
-    const top = Math.max(2, 2 * q),
+      top = Math.max(2, 2 * q),
       wide = KINDS[e.foe.k].w * 2 * q,
       xs = [e.x - 1, e.x + 1, e.foe.x - wide, e.foe.x + wide];
     if (e.mode === "side") xs.push(e.safeX - 1, e.safeX + 1);
     const x0 = Math.min(...xs),
       x1 = Math.max(...xs),
-      t = half(END_FOV);
-    const free = clamp((H - TEXT_H[tall ? "tall" : H < 412 ? "low" : "wide"]) / H, 0.3, 0.75); // 글자 위로 남는 화면의 몫. 견주는 그림은 그 한가운데에
-    const b = Math.max((top + 0.9) / (2 * t) / (free * (tall ? 0.47 : 0.68)), (x1 - x0 + 0.7) / (2 * t * (W / H))); // 키와 폭이 다 들어오는 거리
-    const eyeY = 2.1 + q * 0.7,
-      to = { eye: [(x0 + x1) / 2, eyeY, e.z + b], pitch: tilt(eyeY, top * 0.5, b, 1 - 2 * free * 0.55, END_FOV) };
+      eyeY = e.mode === "height" ? 1 + q : 2.1 + q * 0.7; // 키를 견줄 때는 두 꼭대기 높이에서 봐야 앞뒤로 떨어져 있어도 옳게 견줘진다
+    let b = 12,
+      low,
+      px; // b 물러난 거리, low 토끼 발이 놓이는 높이, px 1u 가 화면에서 차지하는 px
+    for (let i = 0; i < 4; i++) {
+      low = (-eyeY * END_NEAR) / (b - END_NEAR);
+      px = Math.min((free.w * END_FILL[0]) / (x1 - x0), (free.h * END_FILL[1]) / (top - low));
+      b = Math.max(5, H / (2 * half(END_FOV) * px));
+    }
+    const to = {
+      eye: [(x0 + x1) / 2 - (free.x + (free.w - W) / 2) / px, eyeY, e.z + b],
+      pitch: tilt(eyeY, (top + low) / 2, b, 1 - (2 * free.y + free.h) / H, END_FOV),
+    };
     this.eye = a.eye.map((v, i) => lerp(v, to.eye[i], k));
     this.pitch = lerp(a.pitch, to.pitch, k);
     this.yaw = lerp(a.yaw, 0, k);

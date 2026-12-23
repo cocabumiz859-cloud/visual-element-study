@@ -42,12 +42,12 @@ function next(s, m, delay) {
   if (m.t - m.seen > delay * 0.6) m.tx = x; // 새 쟁반으로 눈을 옮기는 데 걸리는 시간
   return m.tx ?? x;
 }
-/** 어설프게 걸칠 것 같은 쟁반이 오면 비켜설 자리, 없으면 null */
+/** 이제 와서는 어설프게 걸칠 것 같은 쟁반(0.28초 안에 닿는다)이 오면 비켜설 자리, 없으면 null */
 function dodge(s, lean, edge) {
   for (const d of s.drops) {
     const above = d.y - topY(s),
       off = d.x - s.x - lean;
-    if (above > 0 && above < 2.2 && Math.abs(off) > edge && Math.abs(off) < 0.75) return s.x - Math.sign(off) * 0.5;
+    if (above > 0 && (d.vy + Math.sqrt(d.vy ** 2 + 2 * C.GRAV * above)) / C.GRAV < 0.28 && Math.abs(off) > edge && Math.abs(off) < 0.75) return s.x - Math.sign(off) * 0.5;
   }
   return null;
 }
@@ -61,15 +61,18 @@ function play(P) {
     const see = look(s, m, P.delay),
       n = s.n,
       k = clamp((n - 3) / 7);
-    if (m.plan === undefined || (n === 0 && m.had)) m.plan = Math.round(rr(m, P.bank[0], P.bank[1])); // 이번에는 몇 장까지
+    if (m.plan === undefined || (n === 0 && m.had)) {
+      m.plan = Math.round(rr(m, P.bank[0], P.bank[1])); // 이번에는 몇 장까지
+      m.spare = rr(m, 0.2, 1.2); // 마지막에 몇 초를 남기고 출발하는가. 사람은 어림을 잘못해 종소리에 붙잡히기도 한다
+    }
     m.had = n;
     const vmax = lerp(P.v[0], P.v[1], k),
       fast = lerp(P.fast[0], P.fast[1], k),
       soft = lerp(90, P.soft, k); // 높이 쌓일수록 살살
     // 시간이 다 되어 가거나, 목표 장수를 채웠거나, 겁이 나면 테이블로
     const left = C.DAY - s.t,
-      far = s.reach - Math.abs(s.x),
-      rush = P.clock && n > 0 && left < far / (vmax * 0.8) + 0.9,
+      far = s.touch - Math.abs(s.x),
+      rush = P.clock && n > 0 && left < far / (vmax * 0.8) + m.spare,
       scared = P.fear && n >= 4 && see.danger > P.fear;
     if (n >= m.plan || rush || scared) m.home = true;
     if (n === 0 || s.unload) m.home = false;
@@ -78,19 +81,41 @@ function play(P) {
         goal = side * (s.reach + 0.3);
       return rush ? hand(m, goal, fast * 0.9, vmax * 1.15, dt, soft * 2) : hand(m, goal, fast * 0.6, vmax * 0.9, dt, soft);
     }
-    const inside = (x) => clamp(x, -s.reach + 0.15, s.reach - 0.15), // 저도 모르게 내려놓지 않게
+    const inside = (x) => (P.clock ? clamp(x, 0.1 - s.touch, s.touch - 0.1) : x), // 저도 모르게 내려놓지 않게(초보는 그런 것까지는 모른다)
       away = P.skip && n >= 6 ? dodge(s, see.lean, P.skip) : null,
       goal = next(s, m, P.delay) + m.err * P.aim - lerp(see.lean, see.bend, P.calm) * P.lead;
     return hand(m, inside(away ?? goal), fast, vmax, dt, soft);
   };
 }
 
+/**
+ * 꼼수: 테이블에서 back m 물러선 자리(없으면 한가운데)에 붙박이로 서서 near m 안에 떨어지는 것만 받는다.
+ * n 장이 되거나, 3초 넘게 받지 못하거나, 시간이 다 되면 살살 가져다 놓는다. 이쪽이 보통보다 많이 벌면 게임이 아니다.
+ */
+function lazy({ back, near = 0, n, v }) {
+  return (s, m, dt) => {
+    const at = back === undefined ? 0 : s.touch - back;
+    if (s.n !== m.had) m.last = m.t;
+    m.had = s.n;
+    if (s.unload || !s.n) m.home = 0;
+    else if (s.n >= n || m.t - m.last > 3 || C.DAY - s.t < (s.touch - Math.abs(s.x)) / v + 0.5) m.home ||= at || topX(s) >= s.x ? 1 : -1;
+    const d = near && s.drops.find((e) => e.y > topY(s) && Math.abs(e.x - at) < near),
+      goal = m.home ? m.home * s.reach : d ? d.x - (topX(s) - s.x) * 0.9 : at,
+      most = (m.home ? v : 3) * dt;
+    m.hx = (m.hx ?? 0) + clamp(goal - (m.hx ?? 0), -most, most);
+    return { x: m.hx };
+  };
+}
+
 export const policies = {
-  novice: play({ delay: 0.25, aim: 0.2, lead: 0.5, calm: 0.3, v: [8, 7], fast: [13, 12], soft: 90, bank: [99, 99], clock: false }),
+  novice: play({ delay: 0.3, aim: 0.26, lead: 0.4, calm: 0.3, v: [8, 7], fast: [13, 12], soft: 90, bank: [4, 12], clock: false }), // 떨어지는 것만 쫓다가 가끔 "저기 갖다 줘야 하나?"
   safe: play({ delay: 0.22, aim: 0.15, lead: 0.8, calm: 0.8, v: [6, 5], fast: [11, 9], soft: 30, bank: [3, 3], clock: true }),
   normal: play({ delay: 0.22, aim: 0.15, lead: 0.85, calm: 0.7, v: [6, 3.8], fast: [11, 7.5], soft: 18, bank: [6, 7], clock: true, fear: 0.9, skip: 0.34 }),
   greedy: play({ delay: 0.2, aim: 0.13, lead: 0.9, calm: 0.8, v: [5.5, 3], fast: [10, 6], soft: 10, bank: [10, 13], clock: true, skip: 0.3 }),
   pro: play({ delay: 0.18, aim: 0.07, lead: 0.95, calm: 1, v: [4.5, 2.4], fast: [9, 5.5], soft: 7, bank: [13, 15], clock: true, skip: 0.26 }),
+  cheatStill: lazy({ n: 16, v: 0.8 }), // 가만히 서서 받을 만큼 받고 천천히 배달
+  cheatHug: lazy({ back: 0.9, near: 1.2, n: 8, v: 1.5 }), // 테이블 가까이 서서 가까운 것만(0.2~0.9m, 5~14장을 훑어 가장 많이 번 것)
+  cheatDrip: lazy({ back: 0.3, near: 1.2, n: 2, v: 3 }), // 테이블 옆에 붙어서 한두 장씩
 };
 
 /** 되감은 뒤 해 볼 수 있는 움직임들. */

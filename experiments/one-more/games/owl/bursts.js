@@ -2,6 +2,7 @@
 import { css, mix } from "./paint.js";
 import { fireColors } from "./fx.js";
 import { PINK } from "./flower.js";
+import { FADED } from "./palette.js";
 import { R, TAU } from "../../core/kit.js";
 
 const { sin, cos, floor } = Math;
@@ -164,34 +165,37 @@ export class Bursts {
       });
     }
     if (n < 3 || !running) return;
-    // 두 줄 불길: 촘촘하고 크기가 제각각이라야 타오르는 줄로 보인다. 카메라 뒤로 넘어간 불은 남겨 두지 않는다.
+    // 두 줄 불길: 쥐를 가리지 않게 조금 뒤에서부터, 크기는 제각각. 카메라 뒤로 넘어간 불은 남겨 두지 않는다.
     const GAP = 0.15,
       seen = 3.6 / pace + 0.05;
     this.owed += pace * dt;
     for (; this.owed > GAP; this.owed -= GAP) {
-      const z = this.z - this.owed;
+      const z = this.z - 0.45 - this.owed;
       this.fx.emit("lick", 2, (p, i) => {
-        p.x = (i ? 1 : -1) * R(0.11, 0.21);
+        p.x = (i ? 1 : -1) * R(0.13, 0.19);
         p.y = 0.02;
-        p.z = z + R(-0.1, 0.1);
+        p.z = z + R(-0.06, 0.06);
         p.life = Math.min(R(0.16, 0.5), seen);
-        p.size = R(0.05, 0.12) * (R() < 0.3 ? 1.7 : 1) * (0.6 + n * 0.1);
-        p.cap = this.H * 0.085;
-        p.color = C[0];
-        p.color2 = C[2];
+        p.size = 0.09 * R(0.5, 1.6) * (0.6 + n * 0.08);
+        p.cap = this.H * 0.05;
+        [p.color, p.color1, p.color2] = C;
       });
     }
   }
-  fizzle() {
-    const c = css(mix(this.pal.mid, this.pal.disc, 0.35));
-    this.fx.emit("smoke", 10, (p) => {
+  /** 불 n 칸이 한꺼번에 꺼진다: 잃은 만큼 큰 연기 */
+  fizzle(n) {
+    const big = 1 + 0.15 * n;
+    this.fx.emit("smoke", 6 + 4 * n, (p) => {
       Object.assign(p, this.tip);
-      p.vx = R(-0.4, 0.4);
-      p.vy = R(0.6, 1.8);
-      p.life = R(0.4, 0.9);
-      p.size = R(0.07, 0.15);
-      p.color = c;
-      p.alpha = 0.75;
+      p.x += R(-0.06, 0.06) * big;
+      p.vx = R(-0.4, 0.4) * big;
+      p.vy = R(0.3, 2.6) * big;
+      p.drag = 2;
+      p.life = R(0.4, 0.9) * (1 + 0.05 * n);
+      p.size = R(0.07, 0.13) * big;
+      p.cap = this.H * 0.05;
+      p.color = FADED;
+      p.color2 = "#87988d";
     });
   }
 
@@ -215,6 +219,22 @@ export class Bursts {
       p.vz = pace * R(0.3, 0.9);
       p.grav = 1.2;
       p.drag = 1;
+    });
+  }
+  /** 쥐 둘레에서 꽃잎 n 장이 펑 터져 오른다 */
+  confetti(n) {
+    this.fx.emit("petal", n, (p) => {
+      const a = R(TAU),
+        v = R(1.2, 5.5);
+      this.petal(p, R(0.9, 2));
+      p.x = cos(a) * 0.2;
+      p.y = R(0.2, 0.9);
+      p.z = this.z + R(-0.2, 0.6);
+      p.vx = cos(a) * v;
+      p.vy = R(2.5, 8);
+      p.vz = sin(a) * v * 0.4;
+      p.grav = 5;
+      p.drag = 1.6;
     });
   }
   /** 새벽: 하늘에서 꽃잎이 내린다 */

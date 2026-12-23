@@ -342,15 +342,21 @@ export const TAIL = {
 
 export class Mouse {
   constructor() {
-    this.p = copyPose(POSE.idle);
-    this.v = Object.fromEntries(KEYS.map((k) => [k, 0]));
-    this.tail = Array.from({ length: JOINTS }, (_, i) => ({ x: 0, y: 0.2, z: -0.24 - i * LINK, vx: 0, vy: 0, vz: 0 }));
+    this.p = {};
     this.t = 0;
-    this.face = "calm"; // calm | fear | joy
-    this.eye = 1; //       0 이면 눈을 감음
+    this.rest();
     this.gx = 0; //        겁먹은 눈동자가 보는 쪽
     this.gy = -0.6;
     this.ghosts = []; //   안 보일 만큼 빠른 발의 잔상 [x, y, z, 진하기]
+  }
+  /** 용수철의 여운까지 지우고 가만히 등지고 선다. */
+  rest() {
+    copyPose(POSE.idle, this.p);
+    this.v = Object.fromEntries(KEYS.map((k) => [k, 0]));
+    this.tail = Array.from({ length: JOINTS }, (_, i) => ({ x: 0, y: 0.2, z: -0.24 - i * LINK, vx: 0, vy: 0, vz: 0 }));
+    this.stepTail(0.7, TAIL.rest);
+    this.face = "calm"; // calm | fear | joy
+    this.eye = 1; //       0 이면 눈을 감음
   }
   /** px: 화면에서 쥐 키의 최대 픽셀. dark = 눈빛을 등졌을 때의 색. jobs 를 다 하고 commit() 하면 갈아입는다. */
   prep(p, dark, px) {

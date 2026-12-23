@@ -1,21 +1,23 @@
 // 무대 위 배우들: 밭에 놓인 물체의 표정(솟아나기·움찔·깜빡임)과 길가 풍경.
-// 색은 규칙이다 — 빨강은 나보다 큰 것, 빨강↔주황은 거의 다 된 것, 금색은 부술 값이 있는 것, 회청은 잔챙이.
+// 색은 규칙이고, 절대 거짓말하지 않는다 — 지금 부딪히면 죽는 것은 빨강끼리, 부술 값이 있는 것은 금색끼리만 깜빡인다. 회청은 잔챙이.
 import { clamp, lerp, ease, Spring, R } from "../../core/kit.js";
 import { RICH, SWEET } from "./sim.js";
 import { KINDS } from "./kinds.js";
-import { RED, ORANGE, GOLD, SLATE, mix3 } from "./materials.js";
+import { RED, GOLD, SLATE, mix3 } from "./materials.js";
 
-const NEARLY = 0.1; // 이 안쪽으로 크면 빨강↔주황으로 깜빡인다
-const BLINK = [3.2, 13]; // 깜빡이는 빠르기(Hz): 10% 클 때 → 똑같을 때
-const FRENZY = 19; // 될까 안 될까: 미친 듯이 깜빡이는 빠르기(Hz)
+const NEARLY = 0.1; // 이 안쪽으로 크면 깜빡인다
+const BLINK = [3, 7]; // 깜빡이는 빠르기(Hz): 10% 클 때 → 똑같을 때
+const FRENZY = [7, 11]; // 될까 안 될까: 느려진 순간 → 닿는 순간
+const SOFT = 2.5; // 움직임 줄이기: 이보다 빠르지 않게, 물결처럼
 const RISE = 0.5; // 멀리서 눈을 뚫고 솟아나는 데 걸리는 초
-const WAVE = 150; // 금색이 번져 가는 빠르기(u/s)
+const WAVE = 150,
+  CLOSE = 20; // 금색이 번져 가는 빠르기(u/s). 이 안쪽은 기다리지 않고 그 자리에서 뒤집힌다
 const FAR = 78,
   BEHIND = 16; // 길가를 앞뒤로 이만큼 채운다
 
 const SWEET_GOLD = [1, 0.87, 0.42]; // 나만 한 금색은 더 환하게 숨 쉰다
-const FLASH_GOLD = [1.5, 1.45, 1.3],
-  FLASH_RED = [1.5, 0.95, 0.85];
+const FLASH_GOLD = [1.7, 1.12, 0.12],
+  FLASH_RED = [1.6, 0.5, 0.38];
 const BANK = [0.93, 0.97, 1],
   PALE = [0.74, 0.85, 0.91];
 const seedOf = (id, k = 0) => {
@@ -26,8 +28,9 @@ const seedOf = (id, k = 0) => {
 const turnOf = (id, k) => (seedOf(id) - 0.5) * (KINDS[k].id === "bus" ? 1.5 : 0.75);
 
 export class Cast {
-  constructor(world) {
+  constructor(world, calm) {
     this.w = world;
+    this.calm = calm;
     this.look = new Map();
     this.side = [];
     this.sideZ = 0;
@@ -36,9 +39,18 @@ export class Cast {
     this.look.clear();
     this.side.length = 0;
     this.sideZ = -12;
+    this.fresh = true; // 처음부터 놓여 있는 것은 솟아나지 않는다
   }
   forget(id) {
     this.look.delete(id);
+  }
+  /** 스쳐 지나간 빨강이 화들짝 놀란다 */
+  startle(id, k) {
+    this.look.get(id)?.jump.kick(5 + 8 * k);
+  }
+  /** 큰 대박에는 앞에 있는 모두가 들썩인다 */
+  quake(s, k) {
+    for (const o of s.obj) if (o.z > s.z) this.look.get(o.id)?.jump.kick(k * 9 * clamp(1 - (o.z - s.z) / 45));
   }
 
   step(dt, s) {
@@ -46,7 +58,7 @@ export class Cast {
       let v = this.look.get(o.id);
       if (!v) {
         v = {
-          age: o.z < s.z + 30 ? RISE : 0,
+          age: this.fresh ? RISE : 0,
           rot: turnOf(o.id, o.k),
           phase: seedOf(o.id, 2) * 6.28,
           blink: 0,
@@ -65,10 +77,13 @@ export class Cast {
       if (v.wait >= 0 && (v.wait -= dt) < 0) {
         v.wait = -1;
         v.flash = 0;
-        v.jump.kick(9);
+        v.jump.kick(o.z - s.z < CLOSE ? 14 : 9);
       }
-      if (v.q > 1 && v.q < 1 + NEARLY) v.blink += dt * lerp(BLINK[1], BLINK[0], (v.q - 1) / NEARLY) * 6.283;
+      const hz =
+        s.brink === o.id ? lerp(FRENZY[1], FRENZY[0], clamp((o.z - s.z - 2) / 4)) : lerp(BLINK[1], BLINK[0], clamp((v.q - 1) / NEARLY));
+      v.blink += dt * (this.calm ? Math.min(hz, SOFT) : hz) * 6.283;
     }
+    this.fresh = false;
     if (this.look.size > s.obj.length + 40) {
       const ids = new Set(s.obj.map((o) => o.id));
       for (const id of this.look.keys()) if (!ids.has(id)) this.look.delete(id);
@@ -98,34 +113,30 @@ export class Cast {
     for (const e of list.filter((e) => e.dz > 0).sort((a, b) => a.dz - b.dz)) {
       const v = this.look.get(e.id);
       if (!v) continue;
-      v.wait = hold + 0.05 + clamp(e.dz / WAVE, 0, 0.32) + out.length * 0.03;
+      v.wait = hold + (e.dz < CLOSE ? 0 : 0.03 * out.length + e.dz / WAVE);
       out.push([v.wait, clamp(1 - e.dz / 48)]);
     }
     return out;
   }
 
   #color(o, v, s) {
-    const q = v.q;
+    const q = v.q,
+      wave = Math.sin(v.blink),
+      k = this.calm ? 0.5 + 0.5 * wave : +(wave > 0);
     let c;
-    if (v.wait >= 0 || (q > 1 && q < 1 + NEARLY)) c = Math.sin(v.blink) > 0 ? ORANGE : RED;
-    else if (q > 1) c = RED;
+    if (q > 1 || v.wait >= 0) c = q < 1 + NEARLY ? mix3(RED, FLASH_RED, k) : RED;
+    else if (s.brink === o.id) c = mix3(GOLD, FLASH_GOLD, k);
     else if (q >= SWEET) c = mix3(GOLD, SWEET_GOLD, 0.5 + 0.5 * Math.sin(s.t * 9 + v.phase));
     else if (q >= RICH) c = GOLD;
     else c = mix3(SLATE, GOLD, clamp((q - 0.64) / 0.06) * 0.6);
-    if (v.flash < 0.3) c = mix3(FLASH_GOLD, c, v.flash / 0.3);
-    // 될까 안 될까: 마지막 순간에는 누구도 모른다
-    if (s.brink === o.id) {
-      const k = (this.frenzy * FRENZY) % 1;
-      c = k < 0.34 ? (q > 1 ? FLASH_RED : FLASH_GOLD) : k < 0.67 ? RED : GOLD;
-    }
-    return c;
+    return v.flash < 0.3 && !this.calm ? mix3(FLASH_GOLD, c, v.flash / 0.3) : c;
   }
 
-  /** 닿은 채 멈춰 있는 것: 하얗게 달아올라 납작하게 떤다. 멈춤이 풀리면 터진다. */
-  struck(e, D, time) {
-    const k = Math.sin(time * 170);
+  /** 닿은 채 멈춰 있는 것: 샛노랗게 달아올라 떤다. 멈춤이 풀리면 터진다. 큰 대박일수록 크게 부풀어 떤다. */
+  struck(e, D, time, m) {
+    const k = this.calm ? 0 : Math.sin(time * 170) * (0.6 + m);
     this.w.prop(
-      e.kind, e.x + k * 0.05, -0.02, -e.z, (2.06 * e.S) / D, turnOf(e.id, e.kind), k * 0.04, k > 0 ? FLASH_GOLD : GOLD, 0.93,
+      e.kind, e.x + k * 0.06, -0.02, -e.z, ((2.06 + 0.2 * m) * e.S) / D, turnOf(e.id, e.kind), k * 0.05, FLASH_GOLD, 0.93,
     );
   }
 
@@ -133,7 +144,6 @@ export class Cast {
   paint(s, D, tint, time, end) {
     const w = this.w,
       sink = end ? ease.io2(clamp(end.t / 0.45)) : 0;
-    this.frenzy = time;
     for (const o of s.obj) {
       const v = this.look.get(o.id);
       if (!v) continue;
@@ -151,7 +161,7 @@ export class Cast {
         y += h * size * 0.13;
         tall *= 0.94 + h * 0.1;
       } else if (id === "pine" || id === "twig") tilt = Math.sin(time * 1.7 + v.phase) * 0.025;
-      if (s.brink === o.id) x += Math.sin(time * 120) * 0.035;
+      if (s.brink === o.id && !this.calm) x += Math.sin(time * 120) * 0.035;
       if (foe && end.t > 0) {
         const k = end.tremble;
         x += Math.sin(end.t * 70) * 0.09 * k;

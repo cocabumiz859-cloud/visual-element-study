@@ -1,5 +1,5 @@
 // 고르기 화면 그림: 휘청이는 쟁반 탑을 이고 버티는 바로 그 순간.
-// 세로로 긴 기둥에는 요리사부터 발끝까지 탑 전체를, 가로로 긴 칸에는 질린 얼굴과 탑 밑동을 크게. 제목은 왼쪽 아래에 얹힌다.
+// 세로로 긴 기둥에는 요리사부터 발끝까지 탑 전체를, 가로로 긴 칸에는 질린 얼굴과 칸 위로 뚫고 나가는 탑을. 제목은 왼쪽 아래에 얹힌다.
 import { clamp, comma } from "../../core/kit.js";
 import { C, price } from "./sim.js";
 import { PAL, oval, price as priceText } from "./draw.js";
@@ -46,29 +46,32 @@ function tall(g, w, h, t, dpr) {
   hero(g, t);
   const top = tower(g, n, t, 0.62);
   g.restore();
-  cash(g, n, w * 0.5, ground - (top + 0.62) * S, Math.min(w * 0.152, 60), t);
+  cash(g, n, w * 0.5, ground - (top + 0.62) * S, Math.min((w - 40) / 6.2, 60), t);
 }
 
-/** 가로 칸: 주인공은 오른쪽에 가슴까지만 크게, 왼쪽 위에는 돈. */
+/** 가로 칸: 오른쪽에 가슴까지만 나온 주인공과 칸 위로 뚫고 나가는 탑, 왼쪽 위에는 돈. */
 function wide(g, w, h, t, dpr) {
-  const S = h / 1.9,
-    X = w / S;
+  const S = h / 2.6,
+    X = w / S,
+    size = Math.min(h * 0.22, w * 0.088);
   spr.bake(S * dpr);
   g.save();
-  g.translate(w * 0.67, h + 0.66 * S);
+  g.translate(w * 0.72, h + 0.8 * S);
   g.scale(S, S);
-  drawRays(g, 0, -1.5, X, t * 0.12, 0.8);
-  band(g, X, 1.05, 0.45, PAL.wallLo);
-  g.save();
-  g.translate(1.12, -0.62);
-  person(g, FOLK[1], { face: -0.8, look: [-1, -0.8], mouth: 3, up: 0.9, bob: -Math.abs(Math.sin(t * 5)) * 0.1, item: 1 });
-  g.restore();
-  band(g, X, 0.74, 0.3, STALL);
-  band(g, X, 0.76, 0.68, STALL_TOP);
+  drawRays(g, 0, -1.7, X, t * 0.12, 0.8);
+  band(g, X, 1.36, 0, PAL.wallLo);
+  for (const [x, who] of [[-1.02, 6], [1.02, 1], [1.72, 3]]) {
+    g.save();
+    g.translate(x, -0.72);
+    person(g, FOLK[who], { face: -Math.sign(x) * 0.8, look: [-Math.sign(x), -0.9], mouth: 3, up: 0.9, bob: -Math.abs(Math.sin(t * 5 + who)) * 0.1 });
+    g.restore();
+  }
+  band(g, X, 0.98, 0, STALL);
+  band(g, X, 0.98, 0.9, STALL_TOP);
   hero(g, t);
-  tower(g, 9, t, 0.85);
+  tower(g, 12, t, 1.5);
   g.restore();
-  cash(g, 9, w * 0.275, h * 0.26, Math.min(h * 0.24, w * 0.115), t);
+  cash(g, 12, 18 + size * 3.1, h * 0.26, size, t);
 }
 
 /** 땅에서 높이 from → to (m) 사이를 채운 띠 */

@@ -39,8 +39,8 @@ export class Ball {
     this.landed = false;
     this.thumps = [];
     this.riderQ = this.#stand(RIDER.dir, 0.4);
-    this.stick(0, 3.6, new THREE.Vector3(-0.72, 0.4, 0.52));
-    this.stick(1, 4.6, new THREE.Vector3(-0.3, -0.7, -0.55)); // 처음부터 뭔가 박혀 있어야 구르는 게 보인다
+    this.stick(0, 7.2, new THREE.Vector3(-0.72, 0.4, 0.52));
+    this.stick(1, 9.2, new THREE.Vector3(-0.3, -0.7, -0.55)); // 처음부터 뭔가 박혀 있어야 구르는 게 보인다
   }
   /** 바깥을 보고 서는 방향 */
   #stand(dir, a) {
@@ -72,7 +72,7 @@ export class Ball {
     }
 
     this.pop.step(dt);
-    this.hot = Math.max(0, this.hot - dt * 3);
+    this.hot = Math.max(Math.min(s.chain, 8) * 0.06, this.hot - dt * 3); // 이어 부수는 동안에는 식지 않는다
     this.lean = damp(this.lean, s.vx / 14, 16, dt);
     this.bump = damp(this.bump, 0, 9, dt);
     this.hopV -= GRAVITY * g;

@@ -1,7 +1,7 @@
 // 박살 난 뒤의 몇 초. "쩍" 하고 멈췄다가 와르르 쏟아지고, 공이 있던 자리에는 타고 있던 산토끼 한 마리만 남는다.
 // 토끼는 두리번거리다 "여기로 갔으면 살았을" 틈으로 깡충깡충 빠져나간다.
-import { clamp, damp, lerp, R } from "../../core/kit.js";
-import { KINDS, sizeText } from "./kinds.js";
+import { clamp, damp, R } from "../../core/kit.js";
+import { KINDS, sizeText, twoSizes } from "./kinds.js";
 import { RIDER } from "./ball.js";
 import { HARE, TRUE_COLOR } from "./materials.js";
 
@@ -22,10 +22,9 @@ export class Ending {
     this.burst = false;
     this.tremble = 1;
     this.foe = { id: k.id, k: k.k, S: k.S, q: k.q, x: k.x, z: -k.z };
-    this.side = k.side;
-    this.need = k.need;
-    this.safeX = s.x + k.side * (k.need + 0.12);
-    this.mode = k.q <= ALMOST ? "height" : "side";
+    this.mode = k.q <= ALMOST || k.safe === null ? "height" : "side";
+    this.safeX = k.safe ?? s.x + Math.sign(s.x - k.x || 1) * (1 + KINDS[k.k].w * 2 * k.q);
+    this.side = Math.sign(this.safeX - s.x) || 1;
     // 박혀 있던 것들은 좌우로 흩어진다. 가운데는 토끼 자리로 비워 둔다
     this.debris = ball.spill().map((o) => {
       const d = o.dir.x < 0 ? -1 : 1;
@@ -41,11 +40,11 @@ export class Ending {
       x: s.x,
       y: 1.5,
       z: this.z + 0.4,
-      vx: -k.side * 0.7,
+      vx: Math.sign(k.x - s.x || 1) * 0.7, // 상대 쪽으로 튀어, 둘을 나란히 비추는 화면 안에 내려앉는다
       vy: 10.5,
       vz: 1.5,
       face: 0,
-      flip: 0,
+      flip: -2.2, // 가장 높이 떴을 때 얼굴이 이쪽을 본다
       sit: -1,
       hops: 0,
       sat: false,
@@ -54,18 +53,16 @@ export class Ending {
 
   /** 결과 화면에 건넬 글자. 모두 실제로 계산한 값이다. */
   words() {
-    const { q, S, k } = this.foe,
-      over = (q - 1) * 100,
-      [n, u] = sizeText(Math.max(1, (this.need + 0.06) * this.D * 0.5)),
-      [fn, fu] = sizeText(S),
-      [score, unit] = sizeText(this.D);
-    const short = over < 1 ? Math.max(0.1, over).toFixed(1) : Math.ceil(over);
+    const over = (this.foe.q - 1) * 100,
+      short = over < 0.1 ? Math.max(0.01, over).toFixed(2) : over < 10 ? over.toFixed(1) : Math.round(over),
+      [[score, unit], foe] = twoSizes(this.D, this.foe.S),
+      gap = sizeText(Math.abs(this.safeX - this.x) * this.D * 0.5, -1).join("");
     return {
       value: Math.floor(this.D * 10) / 10,
       score,
       unit,
-      line: this.mode === "height" ? `${short}% 모자랐다` : `${this.side < 0 ? "왼쪽" : "오른쪽"}으로 ${n}${u}만`,
-      sub: `${KINDS[k].name} ${fn}${fu}`,
+      line: this.mode === "height" ? `${short}% 모자랐다` : `${this.side < 0 ? "왼쪽" : "오른쪽"}으로 ${gap}만`,
+      sub: `${KINDS[this.foe.k].name} ${foe.join("")}`,
     };
   }
 

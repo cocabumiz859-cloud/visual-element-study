@@ -1,6 +1,6 @@
-// 물숨을 하는 네 사람. 화면에 보이는 것만 보고, 0.2초쯤 늦게 판단하고, 손끝이 조금씩 흔들린다.
-import { rng, rr } from "../../core/kit.js";
-import { RULE, margin, speedOf } from "../../games/breath/sim.js";
+// 물숨을 하는 네 사람과 꼼수를 부리는 두 사람. 화면에 보이는 것만 보고, 0.2초쯤 늦게 판단하고, 손끝이 조금씩 흔들린다.
+import { rng, rr, clamp } from "../../core/kit.js";
+import { RULE, margin, refuge, speedOf } from "../../games/breath/sim.js";
 
 const SEE = { x: 4.4, up: 5, down: 8.5 }; // 세로 화면과 가로 화면의 중간쯤
 const gauss = (m) => (rng(m) + rng(m) + rng(m) + rng(m) - 2) * 1.732;
@@ -35,11 +35,21 @@ function hand(s, mem, dt, plan, shaky) {
   }
   const g = mem.goal,
     dx = g.x - s.x,
-    dy = g.y - s.y,
-    a = Math.atan2(dy, dx) + mem.off;
-  return { x: Math.cos(a), y: Math.sin(a), thrust: g.thrust ?? 1 };
+    dy = g.y - s.y;
+  if (g.hang) {
+    // 그 깊이에 머물려고 가볍게 젓는다
+    const off = dy - s.vy * 0.3;
+    return { x: 0, y: Math.sign(off), thrust: clamp(Math.abs(off) * 1.5) };
+  }
+  const a = Math.atan2(dy, dx) + mem.off;
+  return { x: Math.cos(a), y: Math.sin(a), thrust: 1 };
 }
 const above = (s) => ({ x: s.x, y: s.y - 6 });
+/** 숨이 모자랄 때의 살 길. 화면에서도 그 물방울 기둥이 환해지고, 화면 밖이면 그쪽 가장자리에서 빛이 새어 든다 */
+function column(s) {
+  const x = refuge(s);
+  return x === null ? null : { x, y: s.y - Math.max(4, Math.abs(x - s.x) * 0.6) };
+}
 
 /** 내려가기 → 담기 → 올라오기. o 로 성격을 정한다. */
 function diver(o) {
@@ -50,16 +60,18 @@ function diver(o) {
       mem.err = gauss(mem) * (o.err ?? 0);
       mem.lag = 0;
     }
+    const oneMore = () => covet(s, (q, dx, dy) => Math.hypot(dx, dy) < 5.5);
     const plan = () => {
       if (!mem.home && o.home(s, mem)) {
         mem.home = true;
-        if (o.more1 && rng(mem) < o.more1) mem.last = covet(s, (q, dx, dy) => Math.hypot(dx, dy) < 5.5);
+        if (o.oneMore !== undefined) mem.last = oneMore(); // "저기 하나만 더"
       }
-      if (mem.last) {
-        if (mem.last.st === 0 && Math.hypot(mem.last.x - s.x, mem.last.y - s.y) < 7) return mem.last;
-        mem.last = null;
-      } // "저기 하나만 더"
+      if (mem.last && (mem.last.st || Math.hypot(mem.last.x - s.x, mem.last.y - s.y) > 7)) mem.last = rng(mem) < o.oneMore ? oneMore() : null; // "진짜 하나만 더"
+      if (mem.last) return mem.last;
       if (mem.home) {
+        const lift = (s.doomed || o.ride) && column(s);
+        if (lift) return lift; // 이대로는 모자라다: 환해진 물기둥으로
+        if (o.hang && !s.out && s.y < o.hang + 1.5) return { x: s.x, y: o.hang, hang: true };
         // 올라가는 길: 숨이 허락한다고 믿는 만큼만 곁눈질한다
         const spare = margin(s) + (o.dare ?? 0) + mem.err;
         const it =
@@ -99,18 +111,18 @@ export const policies = {
     side: 3,
     shaky: 0.3,
     home: (s, m) => {
-      if (s.edged || s.out) m.lag += 0.2;
+      if (margin(s) < RULE.alarm) m.lag += s.edged || s.out ? 0.2 : 0.1; // 심장 소리에는 긴가민가하고, 고리까지 주황이 되면 알아챈다
       return m.lag > 0.7 + Math.abs(gauss(m)) * 0.5;
     },
     dare: -9,
   }),
-  // 12m 쯤에서 서너 개, 숨이 반이면 돌아온다
+  // 12m 쯤까지 예닐곱 개만 줍고 돌아온다
   safe: diver({
     deep: [11, 14],
     early: 1,
     side: 3,
     shaky: 0.14,
-    max: [3, 4],
+    max: [6, 8],
     home: (s, m) => s.breath < 0.5 || s.n >= m.max,
     dare: -9,
   }),
@@ -124,7 +136,7 @@ export const policies = {
     home: (s, m) => margin(s) + m.err < RULE.breath * 0.1,
     dare: -0.9,
   }),
-  // 빗금 한가운데서 돌아서려다 "저기 하나만 더". 올라가다가도 하나 더 집는다. 자주 틀린다
+  // 빗금 깊숙이에서 돌아서려다 "저기 하나만 더", 집고 나면 두 번에 한 번은 또 "진짜 하나만 더". 올라가다가도 집는다. 자주 틀린다
   greedy: diver({
     deep: [45, 54],
     early: 3,
@@ -132,9 +144,32 @@ export const policies = {
     shaky: 0.12,
     err: 0.8,
     more: 7,
-    more1: 1,
-    home: (s, m) => margin(s) + m.err < -1.2,
-    dare: 2.0,
+    oneMore: 0.5,
+    home: (s, m) => margin(s) + m.err < -1.6,
+    dare: 2.3,
+  }),
+  // 꼼수 1: 깊이 들어가 눈금을 한참 넘기고, 물방울 기둥을 승강기 삼아 올라온다
+  cheatColumn: diver({
+    deep: [45, 54],
+    early: 3,
+    side: 2.6,
+    shaky: 0.12,
+    err: 0.5,
+    more: 7,
+    home: (s, m) => margin(s) + m.err < -4,
+    ride: true,
+    dare: -9,
+  }),
+  // 꼼수 2: 보통처럼 담고 넉넉히 돌아와, 수면 바로 밑에서 숨이 끊기기를 기다렸다가 나간다
+  cheatWait: diver({
+    deep: [26, 34],
+    early: 4,
+    side: 2.4,
+    shaky: 0.12,
+    err: 0.35,
+    home: (s, m) => margin(s) + m.err < RULE.breath * 0.16,
+    hang: 0.8,
+    dare: -9,
   }),
 };
 
@@ -189,7 +224,8 @@ export function judge({ S, N }) {
     sum = 0,
     m = 0;
   const badA = [],
-    badB = [];
+    badB = [],
+    bold = [[], []]; // 빗금의 앞쪽 절반과 뒤쪽 절반에서 돌아섰을 때 걸린 배수
   for (const s0 of states) {
     const need = S.climb(s0);
     if (need > 26 || need < 0.6) continue;
@@ -210,13 +246,17 @@ export function judge({ S, N }) {
     A++;
     if (s2.why === "surface") a++;
     else badA.push([s0.y.toFixed(1), s0.n]);
-    const s3 = structuredClone(s0);
+    const s3 = structuredClone(s0),
+      late = rr(r, 0.12, 1.88);
     s3.vents = [];
-    s3.breath = Math.max(0.001, need - rr(r, 0.12, 1.88)) / S.RULE.breath;
+    s3.breath = Math.max(0.001, need - late) / S.RULE.breath;
     if (s3.breath * 28 > need - 2) {
       run(s3);
       B++;
-      if (s3.why === "mulsum") b++;
+      if (s3.why === "mulsum") {
+        b++;
+        bold[late > 1 ? 1 : 0].push(s3.mult);
+      }
       else badB.push([s0.y.toFixed(1), s0.n, s3.why]);
     }
     if (need > 2.6) {
@@ -232,7 +272,7 @@ export function judge({ S, N }) {
   lines.push(
     `breath: 상황 ${A}개에서 곧장 올라가 봄`,
     `① 눈금 직전(+0.1초)에 올라가면 산다: ${a}/${A}`,
-    `② 빗금 안(0.12~1.88초 넘김)이면 두 배로 산다: ${b}/${B}`,
+    `② 빗금 안(0.12~1.88초 넘김)이면 산다: ${b}/${B}. 배수는 ${bold.map((m, i) => `${i ? "깊숙이" : "얕게"} ×${(m.reduce((p, q) => p + q, 0) / m.length).toFixed(2)}`).join(", ")}`,
     `③ 눈금 오차: 평균 ${(sum / m).toFixed(3)}초, 최대 ${worst.toFixed(3)}초 (0.3초 이내)`,
     `④ 빗금을 넘으면(2.15초) 죽는다: ${c}/${C} (물방울 기둥 없을 때)`,
     ok ? "통과: 피할 수 없던 죽음 0건" : `미달 ${JSON.stringify(badA.slice(0, 5))} ${JSON.stringify(badB.slice(0, 5))}`,

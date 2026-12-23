@@ -1,5 +1,5 @@
 // 쥐의 연기. 지금 무엇을 하는 중인지(act)에 따라 자세·표정·꼬리를 정한다.
-//   idle 기다림 · run 달림 · slide 미끄러짐 · stop 막 멈춤 · wait 숨죽임 · freeze 얼어붙음 · phew 휴우 · cheer 만세 · caught 들킴 · gone 없음
+//   idle 기다림 · run 달림 · slide 미끄러짐 · stop 막 멈춤 · wait 숨죽임 · freeze 얼어붙음 · phew 휴우 · sulk 불이 꺼졌다 · cheer 만세 · caught 들킴 · gone 없음
 import { Mouse, POSE, TAIL, copyPose } from "./mouse.js";
 import { R, TAU, clamp, lerp } from "../../core/kit.js";
 
@@ -13,6 +13,7 @@ const GHOSTS = [
 ]; //          빠른 발의 잔상 [늦은 정도, 진하기]
 const SPIN = 5; //                                                출발할 때 헛도는 발이 잦아드는 빠르기
 const PHEW = 0.34; //                                             한숨 돌리는 시간
+const SULK = 0.45; //                                             꺼진 꼬리를 돌아보는 시간
 
 /** 발 하나의 자리. th = 걸음 위상 */
 const step = (x, th) => [x, max(0, 0.13 + 0.2 * sin(th)), 0.36 * cos(th) - 0.06];
@@ -34,7 +35,7 @@ export class Actor {
     this.t = 0;
     this.glance = 0; // 기다리는 동안 손가락(마우스)이 있는 쪽 -1..1
     this.near = false;
-    this.mouse.eye = 1;
+    this.mouse.rest();
   }
   set(act) {
     this.act = act;
@@ -72,7 +73,7 @@ export class Actor {
           : this.act === "freeze" || this.act === "caught"
             ? TAIL.shock
             : TAIL.rest;
-    m.stepTail(dt, tail, this.act === "run" && fire ? 0.34 : 0); // 불이 붙었으면 옆으로 비켜 달아 몸을 가리지 않는다
+    m.stepTail(dt, tail, fire && this.act !== "slide" ? 0.34 : 0); // 불이 붙었으면 옆으로 비켜 달아 몸과 얼굴을 가리지 않는다
   }
   #like(name) {
     return copyPose(POSE[name], this.pose);
@@ -153,6 +154,23 @@ export class Actor {
     p.hR = [0.26, 0.12, 0.05];
     this.mouse.to(p, dt, 700, 34);
     if (this.age > PHEW) this.set("wait");
+  }
+  /** 쌓은 불이 꺼졌다: 귀를 축 늘어뜨리고 연기 나는 꼬리를 돌아본다 */
+  sulk(dt) {
+    const p = this.#like("idle"),
+      m = this.mouse;
+    m.face = "fear";
+    m.gx = 0.9;
+    m.gy = 0.7;
+    p.hy = this.age < SULK * 0.8 ? PI : 0;
+    p.hr = 0.34;
+    p.ear = 0.95;
+    p.sq = 0.92;
+    p.py = 0.26;
+    p.hl = [-0.24, 0.1, 0.05];
+    p.hR = [0.24, 0.1, 0.05];
+    m.to(p, dt, 700, 34);
+    if (this.age > SULK) this.set("wait");
   }
   cheer(dt) {
     const p = this.#like("cheer"),

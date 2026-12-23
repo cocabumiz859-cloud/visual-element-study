@@ -3,7 +3,8 @@
 import * as THREE from "../../vendor/three.module.min.js";
 import { clamp, R } from "../../core/kit.js";
 import * as MT from "./materials.js";
-import { models, ballGeometry, chunkGeometry, moundGeometry, ridgeGeometry } from "./models.js";
+import { part } from "./bake.js";
+import { KINDS } from "./kinds.js";
 
 const PER_KIND = 72,
   BANKS = 90,
@@ -14,11 +15,12 @@ const TRAIL = 64,
   TRAIL_STEP = 0.22; // 자국의 마디 수와 마디 사이
 const GRAIN = 15; // 눈결 한 장이 덮는 크기(공 지름의 배수)
 const GRAVITY = 26;
-const SPIKES = 13,
-  STAR_LIFE = 0.17; // 충격 별의 뿔 수와 사라지기까지의 초
+const SPIKES = 13; // 충격 별의 뿔 수
+const SWEEP = 0.5, // 새 단계의 땅이 안개 속까지 번지는 초
+  SWEEP_R = 84;
 // 그리는 순서: 하늘 → 산 → 땅 → 자국 → 그림자 → 고리 → 공 → 물체 → 별 → 눈가루
 const ORDER = { sky: 0, ridge: 1, ground: 3, trail: 5, shade: 6, ring: 7, ball: 9, prop: 10, star: 11, puff: 20, flake: 21 };
-const RIDGES = [{ seed: 3, w: 330, h: 34, n: 26, haze: 0.46, far: 170 }, { seed: 8, w: 300, h: 20, n: 34, haze: 0.18, far: 128 }];
+const RIDGES = [{ part: "farRidge", haze: 0.46, far: 170 }, { part: "nearRidge", haze: 0.18, far: 128 }];
 
 const m4 = new THREE.Matrix4(),
   q4 = new THREE.Quaternion(),
@@ -99,9 +101,10 @@ export class World {
     this.scene = new THREE.Scene();
     this.scene.matrixAutoUpdate = false;
     this.cam = new THREE.PerspectiveCamera(50, 1, 0.3, 400);
-    this.#land(MT.noiseTexture());
+    this.#land(part("noise"));
     this.#actors();
     this.#powder();
+    this.gl.compile(this.scene, this.cam); // 고리·별·파편을 처음 쓰는 순간(첫 대박)에 멈칫하지 않게
     this.px = this.pz = 0;
   }
   #put(geo, mat, order) {
@@ -119,7 +122,7 @@ export class World {
     quad.setAttribute("position", new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
     this.sky = this.#put(quad, MT.skyMaterial(U, noise), ORDER.sky);
     this.ridges = RIDGES.map((r, i) => {
-      const m = this.#put(ridgeGeometry(r.seed, r.w, r.h, r.n), MT.ridgeMaterial(U, r.haze), ORDER.ridge + i);
+      const m = this.#put(part(r.part), MT.ridgeMaterial(U, r.haze), ORDER.ridge + i);
       m.userData.far = r.far;
       return m;
     });
@@ -146,19 +149,18 @@ export class World {
       prop = MT.propMaterial(U),
       shade = MT.shadowMaterial(U),
       crowd = (geo, cap) => new Crowd(this.scene, geo, prop, shade, cap);
-    this.kinds = models().map((g) => crowd(g, PER_KIND));
-    this.chunks = crowd(chunkGeometry(false), CHUNKS);
-    this.lumps = crowd(chunkGeometry(true), CHUNKS);
-    this.banks = crowd(moundGeometry(), BANKS);
+    this.kinds = KINDS.map((k) => crowd(part(k.id), PER_KIND));
+    this.chunks = crowd(part("chunk"), CHUNKS);
+    this.lumps = crowd(part("lump"), CHUNKS);
+    this.banks = crowd(part("mound"), BANKS);
     this.crowds = [...this.kinds, this.chunks, this.lumps, this.banks];
-    const g = ballGeometry();
-    g.setAttribute("aSpin", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+    const g = part("ball");
     this.ball = this.#put(g, MT.ballMaterial(U), ORDER.ball);
     this.ballShade = this.#put(g, shade, ORDER.shade);
     this.ball.matrixAutoUpdate = this.ballShade.matrixAutoUpdate = false;
     const flat = new THREE.PlaneGeometry(2, 2);
     flat.rotateX(-Math.PI / 2);
-    this.rings = [0, 1, 2].map(() => {
+    this.rings = [0, 1, 2, 3, 4].map(() => {
       const m = this.#put(flat, MT.ringMaterial(U), ORDER.ring);
       m.visible = false;
       m.userData = { age: 9, life: 1, r: 1, a: 1 };
@@ -168,7 +170,7 @@ export class World {
     this.stars = [0, 1, 2].map(() => {
       const m = this.#put(star, MT.starMaterial(U), ORDER.star);
       m.visible = false;
-      m.userData = { age: 9, r: 1, turn: 0 };
+      m.userData = { age: 9, life: 1, r: 1, turn: 0 };
       return m;
     });
   }
@@ -250,16 +252,36 @@ export class World {
     m.visible = true;
   }
 
-  /** 부딪힌 자리에 번쩍 솟는 별. 공 뒤에 놓여 공보다 크게 삐져나온다 */
-  star(x, y, z, r, color) {
+  /** 부딪힌 자리에 번쩍 솟는 별. (dx, y, dz) 는 공에서 떨어진 자리: 공 뒤에 붙어 함께 가며, 공보다 크게 삐져나온다 */
+  star(dx, y, dz, r, color, life) {
     const m = this.stars.reduce((p, q) => (p.userData.age > q.userData.age ? p : q));
-    m.userData = { age: 0, r, turn: R(6.28) };
-    m.position.set(x, y, z);
+    m.userData = { age: 0, life, r, turn: R(6.28), dx, y, dz };
     m.material.uniforms.uC.value.set(...color);
     m.visible = true;
   }
 
+  /** n 단계의 땅이 (x, z)에서부터 번져 나간다. 앞머리는 금빛 고리다(glow 그 세기) */
+  sweep(n, x, z, glow) {
+    MT.setLand(this.ground.material, n);
+    this.wave = 0;
+    this.crest = glow;
+    this.ground.material.uniforms.uWave.value.set(x, z, 0, glow);
+  }
+  /** 땅을 통째로 바꾼다(판을 새로 열 때) */
+  land(n) {
+    MT.setLand(this.ground.material, n);
+    MT.setLand(this.ground.material, n);
+    this.wave = 1;
+  }
+
   stepFx(dt) {
+    if (this.wave < 1) {
+      const k = (this.wave = Math.min(1, this.wave + dt / SWEEP)),
+        w = this.ground.material.uniforms.uWave.value;
+      w.z = SWEEP_R * k ** 1.6;
+      w.w = this.crest * (1 - k ** 3);
+      if (k >= 1) this.land(this.ground.material.uniforms.uKind.value.x);
+    }
     let n = 0;
     for (const p of this.puffs) {
       p.age += dt;
@@ -316,7 +338,7 @@ export class World {
     for (const m of this.stars)
       if (m.visible) {
         const d = m.userData,
-          k = (d.age += dt) / STAR_LIFE;
+          k = (d.age += dt) / d.life;
         if (k >= 1) {
           m.visible = false;
           continue;
@@ -382,13 +404,15 @@ export class World {
   }
 
   // ================================================================ 그리기
-  /** f = { ball:{x,y,z}, ballM 행렬(없으면 null), crack, hot, D, eye, look, fov, roll, shiftX, shiftY, vel, dim, focus:{x,z,r} } */
+  /** f = { ball:{x,y,z}, ballM 행렬(없으면 null), ballR, crack, hot, D, eye, look, fov, roll, shiftX, shiftY, vel, dim, glow, focus:{x,z,r} } */
   draw(f, dt) {
     const U = this.U,
       cam = this.cam;
     U.uTime.value += dt;
     U.uDim.value = f.dim;
     U.uFocus.value.set(f.focus.x, f.focus.z, f.focus.r);
+    U.uGlow.value.set(f.ball.x, f.ball.z, 6 + 26 * f.glow, f.glow);
+    this.powder.material.uniforms.uHero.value.set(f.ball.x, f.ball.y, f.ball.z, f.ballM ? f.ballR : 0);
     cam.fov = f.fov;
     cam.position.set(...f.eye);
     cam.up.set(Math.sin(f.roll), Math.cos(f.roll), 0);
@@ -434,8 +458,10 @@ export class World {
 
     for (const m of this.stars)
       if (m.visible) {
+        const d = m.userData;
+        m.position.set(f.ball.x + d.dx, d.y, f.ball.z + d.dz);
         m.quaternion.copy(cam.quaternion);
-        m.rotateZ(m.userData.turn);
+        m.rotateZ(d.turn);
       }
 
     this.ball.visible = this.ballShade.visible = !!f.ballM;

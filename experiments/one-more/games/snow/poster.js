@@ -1,9 +1,10 @@
-// 고르기 화면 그림. 온갖 것이 박힌 눈덩이가 이쪽으로 굴러오고, 그 앞에서 빨간 눈사람이 팔을 내젓는다.
+// 고르기 화면 그림. 온갖 것이 박힌 눈덩이가 비탈을 굴러 내려오고, 바로 앞에서 빨간 눈사람이 모자를 날리며 달아난다.
 // 게임과 같은 낮은 다각형 그림체를 내려고, 2D 캔버스 위에 아주 작은 3차원 그리개를 얹었다(three.js 는 부르지 않는다).
 //   좌표: 공 반지름 = 1, 공 가운데 = (0, 1, 0). x 오른쪽, y 위, z 보는 사람 쪽.
 
 const DIST = 8; // 카메라와 공 사이
-const ROLL = 1.15; // 굴러오는 빠르기(1초에 반지름 몇 개)
+const ROLL = 2.6; // 굴러오는 빠르기(1초에 반지름 몇 개)
+const TEASE = 1.6; // 이만큼마다 한 번씩 빨강이 금색으로 깜빡인다(초)
 const SEAM = 0.55; // 면을 이만큼(px) 부풀려 이음매를 없앤다
 const LIGHT = unit([-0.55, 0.75, 0.42]);
 const SHADE = [0.62, 0.77, 0.88],
@@ -25,6 +26,7 @@ const GREEN = rgb("#3f7d66"),
   CARROT = rgb("#ff8a1f"),
   GLASS = rgb("#d6eef5"),
   WALL = rgb("#efc994"),
+  STRAW = rgb("#c79a5b"),
   PALE = rgb("#dcebf2");
 
 function rgb(h) {
@@ -134,30 +136,12 @@ const jar = () => [
   ...lathe([[0.2, 0], [0.4, 0.36], [0.38, 0.62], [0.27, 0.8], [0.34, 0.86], [0.3, 0.9]], 9, CLAY),
   ...lathe([[0.29, 0.88], [0.18, 1], [0, 1.04]], 9, WHITE),
 ];
-/** 맞배지붕 집: 어느 쪽에서 봐도 집으로 읽힌다 */
-const roof = (c) => [
-  {
-    p: [[-0.6, 0.42, 0.56], [0, 0.98, 0.56], [0, 0.98, -0.56], [-0.6, 0.42, -0.56]],
-    c,
-  },
-  {
-    p: [[0, 0.98, 0.56], [0.6, 0.42, 0.56], [0.6, 0.42, -0.56], [0, 0.98, -0.56]],
-    c,
-  },
-];
-const house = () => [
-  ...put(box(0.9, 0.52, 0.86, WALL), [0, 0.26, 0]),
-  {
-    p: [[-0.45, 0.52, 0.43], [0.45, 0.52, 0.43], [0, 0.9, 0.43]],
-    c: WALL,
-  },
-  {
-    p: [[0.45, 0.52, -0.43], [-0.45, 0.52, -0.43], [0, 0.9, -0.43]],
-    c: WALL,
-  },
-  ...put(box(0.2, 0.34, 0.03, WOOD), [0.16, 0.17, 0.44]),
-  ...put(box(0.2, 0.18, 0.03, GLASS), [-0.2, 0.3, 0.44]),
-  ...roof(SLATE),
+/** 흰 눈을 얹은 초가집 */
+const hut = () => [
+  ...lathe([[0.42, 0], [0.42, 0.42]], 8, WALL),
+  ...put(box(0.22, 0.32, 0.04, WOOD), [0, 0.16, 0.41]),
+  ...lathe([[0.62, 0.36], [0.55, 0.56], [0.36, 0.76]], 9, STRAW),
+  ...lathe([[0.47, 0.66], [0.3, 0.86], [0, 0.96]], 9, WHITE),
 ];
 const bus = () => [
   ...put(box(0.62, 0.5, 1.3, TEAL), [0, 0.38, 0]),
@@ -167,22 +151,21 @@ const bus = () => [
   ...[[-0.3, 0.4], [0.3, 0.4], [-0.3, -0.4], [0.3, -0.4]].flatMap(([x, z]) => put(box(0.1, 0.22, 0.24, INK), [x, 0.12, z])),
 ];
 const hat = () => [...lathe([[0.27, 0], [0.27, 0.05], [0.17, 0.06], [0.18, 0.3], [0, 0.31]], 8, INK)];
-/** 눈사람. body 몸 색, scared 면 눈이 휘둥그렇고 더 곱게 깎는다 */
+/** 눈사람. body 몸 색, scared 면 눈썹이 처지고 입이 벌어지며 더 곱게 깎는다(모자는 따로 날아간다) */
 function snowman(body, scared) {
-  const eye = (x) =>
-    scared
-      ? [...put(disc(0.092, 12, WHITE), [x, 0.79, 0.262]), ...put(disc(0.042, 8, INK), [x * 0.9, 0.785, 0.268])]
-      : put(disc(0.04, 6, INK), [x, 0.8, 0.255]);
+  const face = (faces, x, y, o) => put(put(faces, [0, 0, 0.27], o), [x, y, 0], { turn: x * 2 - 0.22 }); // 굴러오는 쪽을 힐끔
   return [
     ...put(ball(0.36, scared, body, 0.03), [0, 0.31, 0]),
     ...put(ball(0.25, scared, body, 0.03), [0, 0.76, 0]),
-    ...lathe([[0.2, 0.54], [0.27, 0.57], [0.25, 0.63], [0.17, 0.64]], 8, WHITE),
-    ...put(box(0.1, 0.22, 0.05, WHITE), [0.13, 0.48, 0.29], { tilt: 0.2 }),
-    ...put(hat(), [0, 0.94, -0.02], { tilt: scared ? -0.16 : 0 }),
-    ...eye(-0.1),
-    ...eye(0.1),
-    ...(scared ? put(disc(0.055, 9, INK), [0.01, 0.615, 0.285], { size: [1, 1.2, 1] }) : []),
-    ...put(lathe([[0.045, 0], [0, 0.2]], 5, CARROT), [0, 0.71, 0.24], { nod: 1.5 }),
+    ...lathe([[0.2, 0.52], [0.27, 0.55], [0.25, 0.61], [0.17, 0.62]], 8, WHITE),
+    ...put(box(0.1, 0.22, 0.05, WHITE), [0.13, 0.46, 0.29], { tilt: 0.2 }),
+    ...(scared ? [] : put(hat(), [0, 0.94, -0.02])),
+    ...[-1, 1].flatMap((d) => [
+      ...face(disc(0.042, 8, INK), d * 0.09, 0.81),
+      ...(scared ? face(box(0.12, 0.032, 0.02, INK), d * 0.1, 0.915, { tilt: -d * 0.75 }) : []),
+    ]),
+    ...(scared ? face(disc(0.055, 10, INK), 0, 0.655, { size: [1, 1.2, 1] }) : []),
+    ...put(lathe([[0.05, 0], [0, 0.36]], 6, CARROT), [-0.03, 0.75, 0.24], { tilt: -1.45, turn: -0.5 }), // 옆으로 긴 당근 코
     ...[0.24, 0.38].flatMap((y) => put(disc(0.036, 7, INK), [0, y, 0.372])),
   ];
 }
@@ -228,17 +211,18 @@ function build() {
     red,
     gold,
     arm: arm(),
+    hat: hat(),
     hare: hare(),
     pine: pine(PALE, 5),
     stuck: [
       // 큰 것은 양옆 테두리에 삐죽삐죽
       stuck(pine(GREEN), -0.74, 0.5, 0.95, { lay: 0.35 }),
-      stuck(house(), -0.7, 1.9, 0.78, { lay: 0.4, turn: 0.5 }),
+      stuck(hut(), -0.7, 1.9, 0.82, { lay: 0.4, turn: 0.5 }),
       stuck(bus(), -0.72, 3.4, 0.72, { lay: 0.4, turn: 1 }),
       stuck(snowman(PALE, 0), -0.7, 4.9, 0.85, { lay: 0.5 }),
       stuck(bus(), 0.72, 0.1, 0.72, { lay: 0.4, turn: -0.9 }),
       stuck(pine(GREEN), 0.72, 1.5, 0.95, { lay: 0.35 }),
-      stuck(house(), 0.7, 2.9, 0.78, { lay: 0.4, turn: -0.5 }),
+      stuck(hut(), 0.7, 2.9, 0.82, { lay: 0.4, turn: -0.5 }),
       stuck(pine(GREEN), 0.74, 4.4, 0.9, { lay: 0.35 }),
       // 작은 것만 가운데로 지나간다
       stuck(jar(), -0.12, 1.2, 0.5, { lay: 0.8 }),
@@ -254,15 +238,21 @@ export default function poster(g, w, h, t) {
   set ??= build();
   // 가로로 긴 칸은 공이 오른쪽, 세로로 긴 기둥은 위쪽 가운데. 왼쪽 아래는 제목 자리로 비운다
   const wide = w / h > 1.1,
-    R = wide ? Math.min(h * 0.32, w * 0.17) : Math.min(w * 0.44, h * 0.185),
-    cx = w * (wide ? 0.69 : 0.5),
-    cy = h * (wide ? 0.68 : 0.42),
-    pitch = wide ? 0.07 : 0.09;
-  const foe = wide ? { x: 1.34, z: 1.1, size: 1.45 } : { x: 0.34, z: 2.7, size: 0.98 };
+    loom = t % TEASE / TEASE, // 덮칠 듯이 다가왔다 물러난다
+    R = (wide ? Math.min(h * 0.3, w * 0.17) : Math.min(w * 0.43, h * 0.18)) * (1 + 0.06 * loom ** 2),
+    cx = w * (wide ? 0.7 : 0.46),
+    cy = h * (wide ? 0.66 : 0.41),
+    pitch = wide ? 0.08 : 0.16,
+    slope = wide ? 0.09 : 0.13; // 비탈: 오른쪽 아래로
+  const foe = wide ? { x: 1.42, z: 0.4, size: 1.25 } : { x: 0.36, z: 2.4, size: 1.02 };
   const cp = Math.cos(pitch),
     sp = Math.sin(pitch),
     go = t * ROLL,
     horizon = cy - Math.tan(pitch) * DIST * R;
+  // 비탈: 세상을 통째로 기울인다
+  g.translate(cx, cy);
+  g.rotate(slope);
+  g.translate(-cx, -cy);
   /** 세상 → 화면. [x, y, 카메라까지의 거리] */
   const P = ([x, y, z]) => {
     y -= 1;
@@ -352,15 +342,13 @@ export default function poster(g, w, h, t) {
   // ---- 뒤쪽: 하늘, 눈밭, 구불구불 멀어지는 자국, 길가의 하얀 소나무
   sky(g, w, h, horizon, R);
   ground(g, w, h, horizon, P, go);
-  const path = (z) => 1.5 * Math.sin((go + z) * 0.42) + 0.6 * Math.sin((go + z) * 0.19 + 1),
-    here = path(0);
-  trail(P, poly, (z) => path(z) - here);
+  trail(P, poly, (z) => z * (wide ? 0.32 : 0.15) + 0.9 * (Math.sin((go + z) * 0.3) - Math.sin(go * 0.3)));
   const trees = [];
   for (let i = 0; i < 8; i++) {
     const z = 1 - ((go + i * 4.5) % 36),
       side = i % 2 ? 1 : -1;
     if (wide && side < 0) continue;
-    trees.push([side * (3.2 + hash(i) * 4) + (wide ? side * 2.4 : 0) - here * 0.2, 0, z, 1.7 + hash(i + 9) * 1.3]);
+    trees.push([side * (3.2 + hash(i) * 4) + (wide ? side * 2.4 : 0), 0, z, 1.7 + hash(i + 9) * 1.3]);
   }
   for (const [x, y, z, size] of trees.sort((a, b) => a[2] - b[2]))
     body(set.pine, still, [x, y, z], size, smooth(-4, -34, z) * 0.9);
@@ -376,33 +364,41 @@ export default function poster(g, w, h, t) {
   for (const { o, near } of items) if (near <= 0.3 && near > -0.75) body(o.faces, turn, [0, 1, 0]);
   body(set.snow, turn, [0, 1, 0], 1, 0, true);
   for (const { o, near } of items) if (near > 0.3) body(o.faces, turn, [0, 1, 0]);
-  // 맨 위의 토끼는 떨어지지 않으려고 제자리에서 깡충깡충
-  const beat = t * 1.5,
+  // 맨 위의 토끼는 떨어지지 않으려고 몸을 젖히고 제자리에서 깡충깡충
+  const beat = t * 2.6,
     up = Math.abs(Math.sin(beat * Math.PI)) * (wide ? 0.08 : 0.2), // 납작한 칸에서는 귀가 잘리지 않게 낮게
-    squash = 0.9 + Math.min(0.14, up * 0.9);
-  body(
-    set.hare, (v) => [v[0] / Math.sqrt(squash), v[1] * squash, v[2]], [0.06 * Math.sin(beat * Math.PI * 0.5), 1.97 + up, 0],
-    0.92,
-  );
-  powder(g, P, t, R);
+    squash = 0.9 + Math.min(0.14, up * 0.9),
+    back = swing(0.22);
+  body(set.hare, (v) => back([v[0] / Math.sqrt(squash), v[1] * squash, v[2]]), [0.05, 1.96 + up, 0], 0.92);
+  spray(g, P, t, R);
+  shards(P, poly, t);
 
-  // ---- 앞을 막아선 빨간 눈사람. 될까 안 될까: 이따금 금색으로 깜빡인다
-  poly(oval(foe.x + 0.3 * foe.size, foe.z, 0.42 * foe.size, 0.62), "rgba(84,142,180,.5)");
-  const flip = t % 3.4 > 2.75 && Math.floor(t * 14) % 2 === 0,
-    x = foe.x + Math.sin(t * 41) * 0.012;
-  for (const d of [-1, 1])
-    body(set.arm, swing(-d * (0.75 + 0.5 * Math.sin(t * 9 + d))), [x + d * 0.3 * foe.size, 0.44 * foe.size, foe.z], foe.size);
-  body(flip ? set.gold : set.red, swing(Math.sin(t * 5) * 0.05), [x, 0, foe.z], foe.size);
+  // ---- 바로 앞에서 달아나는 빨간 눈사람. 될까 안 될까: 이따금 금색으로 깜빡인다
+  const { size, z } = foe,
+    run = Math.abs(Math.sin(t * 8)) * 0.1,
+    x = foe.x + 0.05 * Math.sin(t * 8),
+    y = run * size,
+    tilt = swing(-0.2 + 0.09 * Math.sin(t * 8));
+  poly(oval(foe.x + 0.3 * size, z, 0.42 * size * (1 - run), 0.62), "rgba(64,120,160,.5)");
+  const on = (v) => {
+    const q = tilt(v);
+    return [x + q[0] * size, y + q[1] * size, z];
+  };
+  for (const d of [-1, 1]) body(set.arm, swing(-d * (0.5 + 0.45 * Math.sin(t * 13 + d)) - 0.15), on([d * 0.3, 0.46, 0]), size);
+  body(loom > 0.62 && Math.floor(t * 14) % 2 ? set.gold : set.red, tilt, [x, y, z], size);
+  body(set.hat, swing(-0.5 - 0.12 * Math.sin(t * 8)), on([-0.1, 1.08 + run * 1.6, 0]), size); // 모자는 벌써 날아간다
   flakes(g, w, h, t);
 }
 
-const FOG = rgb("#dfeff5");
+const FOG = rgb("#cfe9f5"),
+  OVER = 0.16; // 기울인 화면의 모서리가 비지 않게 이만큼 더 칠한다
 function sky(g, w, h, horizon, R) {
-  const a = g.createLinearGradient(0, 0, 0, Math.max(20, horizon));
-  a.addColorStop(0, "#cfe4ee");
-  a.addColorStop(1, "#a7d2e4");
+  const a = g.createLinearGradient(0, 0, 0, Math.max(20, horizon)),
+    more = (w + h) * OVER;
+  a.addColorStop(0, "#6fbfe8");
+  a.addColorStop(1, "#cdeefa");
   g.fillStyle = a;
-  g.fillRect(0, 0, w, h);
+  g.fillRect(-more, -more, w + 2 * more, h + 2 * more);
   g.fillStyle = "#fff6d6";
   g.beginPath();
   g.arc(w * 0.2, Math.max(R * 0.42, horizon - R * 0.92), R * 0.3, 0, 7);
@@ -410,7 +406,7 @@ function sky(g, w, h, horizon, R) {
   // 먼 산 두 겹: 볕 든 눈과 그늘
   for (const [far, high, hill, dark, seed] of [[1.3, 0.95, "#9cc8dc", "#88b8d0", 3], [0.92, 0.6, "#84b7d0", "#6fa6c3", 20]]) {
     const step = R * far;
-    for (let i = -1; i * step < w + step; i++) {
+    for (let i = -2; i * step < w + step * 2; i++) {
       const x = i * step + hash(seed + i) * step * 0.5,
         top = horizon - R * high * (0.55 + hash(seed + i * 3 + 1) * 0.6),
         l = x - step * 0.9,
@@ -432,17 +428,18 @@ function sky(g, w, h, horizon, R) {
   }
 }
 function ground(g, w, h, horizon, P, go) {
-  const a = g.createLinearGradient(0, horizon, 0, h);
-  a.addColorStop(0, "#c6dfec");
-  a.addColorStop(0.35, "#e4f1f7");
-  a.addColorStop(0.7, "#f3f9fb");
-  a.addColorStop(1, "#cfe4ee");
+  const a = g.createLinearGradient(0, horizon, 0, h),
+    more = (w + h) * OVER;
+  a.addColorStop(0, "#c2e2f1");
+  a.addColorStop(0.35, "#e2f2f9");
+  a.addColorStop(0.7, "#f6fbfd");
+  a.addColorStop(1, "#d3e9f3");
   g.fillStyle = a;
-  g.fillRect(0, horizon, w, h - horizon);
+  g.fillRect(-more, horizon, w + 2 * more, h - horizon + more);
   g.fillStyle = "rgba(150,197,220,.36)"; // 눈결
   for (let i = 0; i < 40; i++) {
     const z = 4.2 - ((go + i * 0.97) % 38),
-      x = (hash(i) - 0.5) * 15,
+      x = (hash(i) - 0.5) * 17,
       l = 0.8 + hash(i + 50) * 1.8,
       p = P([x - l, 0, z]),
       q = P([x + l, 0, z]),
@@ -472,39 +469,55 @@ function trail(P, poly, lane) {
   const mid = M.map((p, i) => [mix(p[0], N[N.length - 1 - i][0], 0.24), p[1]]);
   poly([...M, ...mid.reverse()], "#86b6cf");
 }
-/** 공 양옆으로 뿜어지는 눈 */
-function powder(g, P, t, R) {
-  for (let i = 0; i < 26; i++) {
-    const k = (t * 0.62 + hash(i)) % 1,
-      n = Math.floor(t * 0.62 + hash(i)),
-      d = i % 2 ? 1 : -1,
-      s = hash(i * 7 + n),
-      p = P([
-        d * (0.62 + k * (0.7 + s * 0.9)),
-        0.08 + Math.max(0, (0.9 + s) * k - 1.9 * k * k),
-        0.55 + (hash(i + 3) - 0.5) * 0.7 - k * 0.6,
-      ]),
-      r = R * (0.09 + s * 0.1) * Math.sin(Math.PI * Math.min(1, k * 0.9 + 0.12)) * (DIST / p[2]);
-    if (r < 0.6) continue;
-    g.fillStyle = "#bcd9e7";
-    g.beginPath();
-    g.arc(p[0], p[1], r, 0, 7);
-    g.fill();
-    g.fillStyle = "#ffffff";
-    g.beginPath();
-    g.arc(p[0] - r * 0.14, p[1] - r * 0.2, r * 0.86, 0, 7);
-    g.fill();
+/** 공 밑동에서 앞으로 밀려 나오는 눈더미와, 양옆으로 뿜어지는 눈 */
+function spray(g, P, t, R) {
+  const puff = (v, r) => {
+    const [x, y, d] = P(v);
+    r *= (R * DIST) / d;
+    if (r < 0.6) return;
+    for (const [c, dx, dy, k] of [["#a3cde3", 0, 0, 1], ["#ffffff", -0.16, -0.2, 0.84]]) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.arc(x + r * dx, y + r * dy, r * k, 0, 7);
+      g.fill();
+    }
+  };
+  for (let i = 0; i < 48; i++) {
+    const k = (t * 1.5 + hash(i)) % 1,
+      s = hash(i * 7 + Math.floor(t * 1.5 + hash(i))),
+      d = i % 2 ? 1 : -1;
+    puff(
+      [d * (0.2 + hash(i + 3) * 0.6 + k * (0.8 + s * 1.2)), 0.05 + Math.max(0, (1.9 + s * 1.6) * k - 2.9 * k * k), 0.75 + hash(i + 5) * 0.4 + k * 0.5],
+      (0.08 + s * 0.14) * Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.15)),
+    );
+  }
+  for (let i = 0; i < 13; i++) {
+    const a = (i / 12 - 0.5) * 2.7;
+    puff([Math.sin(a) * 1.02, 0.08, Math.cos(a) * 0.95], 0.17 + 0.07 * Math.sin(t * 17 + i * 2.4));
   }
 }
+/** 방금 부순 것의 조각들이 함께 튄다 */
+function shards(P, poly, t) {
+  for (let i = 0; i < 14; i++) {
+    const k = (t * 0.9 + hash(i + 20)) % 1,
+      n = Math.floor(t * 0.9 + hash(i + 20)),
+      s = hash(i * 5 + n),
+      a = t * (5 + s * 6) + i,
+      [x, y] = P([(i % 2 ? 1 : -1) * (0.8 + k * (0.9 + s)), 0.3 + (3 + s * 1.6) * k - 3.8 * k * k, 0.9 + k * 0.6]),
+      r = 9 * (0.5 + s * 0.7) * Math.min(1, (1 - k) * 4);
+    poly([[x + Math.cos(a) * r, y + Math.sin(a) * r], [x + Math.cos(a + 2) * r * 0.7, y + Math.sin(a + 2) * r * 0.7], [x + Math.cos(a + 3.6) * r, y + Math.sin(a + 3.6) * r]], css([GOLD, CLAY, SLATE][i % 3]));
+  }
+}
+/** 맞바람에 옆으로 날리는 눈발 */
 function flakes(g, w, h, t) {
   g.fillStyle = "#ffffff";
-  const n = Math.round(Math.min(34, (w * h) / 5200));
+  const n = Math.round(Math.min(34, (w * h) / 5200)),
+    turn = (v, m) => ((v % m) + m) % m;
   for (let i = 0; i < n; i++) {
-    const s = 1.1 + hash(i) * 1.9,
-      y = ((hash(i + 40) + (t * (9 + s * 7)) / h) % 1) * (h + 10) - 5,
-      x = ((hash(i + 80) + Math.sin(t * 0.5 + i) * 0.02 + t * 0.008) % 1) * w;
+    const s = 0.9 + hash(i) * 1.6,
+      v = 60 + s * 60;
     g.beginPath();
-    g.arc(x, y, s, 0, 7);
+    g.ellipse(turn(hash(i + 80) * w - t * v, w + 40) - 20, turn(hash(i + 40) * h - t * v * 0.35, h + 10) - 5, s * 3.2, s * 0.8, 0.33, 0, 7);
     g.fill();
   }
 }

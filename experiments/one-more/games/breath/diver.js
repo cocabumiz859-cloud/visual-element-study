@@ -51,11 +51,12 @@ export class Diver {
       r: 0.2,
       sq: new Spring(0, 260, 13),
       items: [],
-      open: 0,
+      tug: 0, // 끈을 당기는 힘(0..1)
     };
     this.blink = 2;
     this.eye = 1;
     this.focus = 0;
+    this.gasp = 0; // 입을 크게 벌린 정도: 수면을 뚫는 순간 참았던 숨이 터진다
     this.fold = -1; // fold: 팔꿈치가 접히는 쪽(-1 등, 1 배)
     this.turn = 0;
     this.vx = this.vy = 0;
@@ -73,7 +74,9 @@ export class Diver {
     if (dt <= 0) return;
     this.t += dt;
     const th = o.thrust,
-      swim = o.pose === "swim";
+      swim = o.pose === "swim",
+      n = this.net.items.length,
+      load = 1 - Math.exp(-n / 22); // 그물의 무게(0..1). 숫자가 아니라 몸이 말한다: 엉덩이가 그물 쪽으로 처지고, 발차기가 느리고 커지고, 찰 때마다 끈이 늘어난다
     this.x = o.x;
     this.y = o.y;
     this.vx = o.vx;
@@ -92,11 +95,12 @@ export class Diver {
       const q = angDiff(to, a);
       return Math.abs(q) > max ? to + Math.sign(q) * max : a;
     };
-    this.hip = follow(this.hip, this.chest, 9, 0.85);
+    this.hip = follow(this.hip, this.chest + (swim ? clamp(angDiff(this.chest, this.net.a), -0.8, 0.8) * load * 0.6 : 0), 9, 0.85);
     // ---- 발차기
-    const hz = (swim ? 0.55 + th * 1.75 : o.pose === "limp" ? 0.12 : 0.6) + (o.hurry ?? 0) * 0.7;
+    const hur = o.hurry ?? 0,
+      hz = swim ? 0.55 + th * (1.75 - 0.6 * load) + hur * 0.7 : o.pose === "limp" ? 0.12 : 0.6 + hur * 1.4;
     this.ph += dt * hz * TAU;
-    this.amp = damp(this.amp, swim ? 0.1 + th * 0.3 : o.pose === "limp" ? 0.1 : 0.22, 9, dt);
+    this.amp = damp(this.amp, swim ? 0.1 + th * (0.3 + 0.12 * load) : o.pose === "limp" ? 0.1 : 0.22 + hur * 0.16, 9, dt);
     this.leg.forEach((L, i) => {
       const p = this.ph + i * Math.PI,
         A = this.amp,
@@ -138,8 +142,7 @@ export class Diver {
       to[1].y = J.sy + 0.2 * S - sink;
     } else {
       // 앞손은 늘 가는 쪽으로 뻗는다. 급하면(hurry) 가까운 손이 크게 원을 그리며 물을 긁어내린다
-      const hur = o.hurry ?? 0,
-        bob = 0.9 + 0.08 * sin(this.ph * 0.5) * hur,
+      const bob = 0.9 + 0.08 * sin(this.ph * 0.5) * hur,
         off = 0.12 * (1 - th * 0.6),
         h = [cos(this.hip), sin(this.hip)];
       to[0].x = J.sx + f[0] * arm * bob - b[0] * off;
@@ -219,13 +222,13 @@ export class Diver {
       }
     // ---- 그물: 끈에 매달려 끌려온다. 무거울수록 처진다
     const N = this.net,
-      n = N.items.length,
       want = 0.17 + 0.098 * Math.sqrt(n);
+    N.tug = swim ? load * th * Math.max(0, sin(this.ph * 2)) : 0;
     N.r = damp(N.r, want, 9, dt);
     N.sq.step(dt);
     const A = this.anchor(),
-      len = 0.22 + N.r * 1.05,
-      g = air ? 9 : 0.9 + Math.min(1.7, n * 0.1);
+      len = 0.22 + N.r * 1.05 + 0.16 * N.tug,
+      g = air ? 9 : 0.9 + 4.4 * load;
     N.vy += g * dt;
     const dk = Math.exp(-dt * (air ? 0.6 : 2.4));
     N.vx *= dk;
@@ -255,7 +258,8 @@ export class Diver {
     }
     // ---- 눈과 고개, 팔꿈치
     this.fold = damp(this.fold, o.pose === "hold" ? 1 : -1, 10, dt); // 테왁에 기댈 때는 팔꿈치를 내려 얼굴을 가리지 않는다
-    this.focus = damp(this.focus, o.reach || o.pose === "leap" ? 1 : (o.hurry ?? 0) * 0.8, 9, dt);
+    this.focus = damp(this.focus, o.reach || o.pose === "leap" ? 1 : hur * 0.8, 9, dt);
+    this.gasp = damp(this.gasp, o.pose === "leap" ? 1 : 0, 12, dt);
     this.blink -= dt;
     if (this.blink < 0) this.blink = R(1.8, 4.2);
     this.eye = damp(this.eye, o.pose === "limp" || o.shut ? 0 : this.blink < 0.11 ? 0 : 1, 40, dt);
@@ -536,12 +540,18 @@ export class Diver {
     // 얼굴과, 숨을 머금어 볼록한 볼
     oval(0.05, -0.035, 0.108, 0.118, C.skin);
     oval(0.098, -0.092, 0.052, 0.046, C.skin);
-    g.strokeStyle = C.blush;
-    g.lineWidth = 0.02;
-    g.beginPath();
-    pen.move(0.146, -0.082);
-    pen.bend(0.128, -0.098, 0.136, -0.112);
-    g.stroke();
+    if (this.gasp > 0.1) {
+      const k = this.gasp;
+      oval(0.055, -0.1 - 0.035 * k, 0.092, 0.084, C.skin); // 턱이 내려가고
+      oval(0.07, -0.16 * k, 0.045 * k, 0.034 * k, "#4a1512");
+    } else {
+      g.strokeStyle = C.blush;
+      g.lineWidth = 0.02;
+      g.beginPath();
+      pen.move(0.146, -0.082);
+      pen.bend(0.128, -0.098, 0.136, -0.112);
+      g.stroke();
+    }
     // 머릿수건: 이마에서 뒤통수까지 감싼다
     g.fillStyle = C.white;
     g.beginPath();
@@ -597,7 +607,7 @@ export class Diver {
     g.save();
     g.translate(N.x, N.y);
     g.rotate(N.a + Math.PI / 2);
-    g.scale(1 + sq * 0.45, 1 - sq * 0.35); // 안에서는 위(-y)가 그물 아귀
+    g.scale(1 + sq * 0.45 - N.tug * 0.1, 1 - sq * 0.35 + N.tug * 0.12); // 안에서는 위(-y)가 그물 아귀
     const bag = () => {
       g.beginPath();
       g.moveTo(-r * 0.42, -r * 0.98);
