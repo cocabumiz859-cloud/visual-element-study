@@ -20,3 +20,5 @@ if (all.safe && all.greedy) { const k = all.greedy.p90 / Math.max(1e-9, all.safe
 if (all.greedy) { const g = all.greedy; say(`욕심 쪽박률 = ${(g.bust * 100).toFixed(0)}% (40~85%)`, g.bust >= 0.4 && g.bust <= 0.85); say(`욕심 대박 = 1분에 ${g.ppm.toFixed(1)}번 (6번 이상)`, g.ppm >= 6); say(`욕심 최장 공백 = ${g.gap.toFixed(1)}초 (12초 이하)`, g.gap <= 12); }
 if (all.normal) { const g = all.normal; say(`보통 판 길이 = ${g.T50.toFixed(0)}초 (20~60초)`, g.T50 >= 20 && g.T50 <= 60); say(`보통 대박 = 1분에 ${g.ppm.toFixed(1)}번 (4번 이상)`, g.ppm >= 4); say(`보통 첫 대박 = ${g.first.toFixed(1)}초 (12초 이내)`, g.first <= 12); say(`보통 최장 공백 = ${g.gap.toFixed(1)}초 (15초 이하)`, g.gap <= 15); }
 if (all.novice) { const g = all.novice; say(`초보 첫 대박 = ${g.first.toFixed(1)}초 (15초 이내)`, g.first <= 15); say(`초보 판 길이 = ${g.T50.toFixed(0)}초 (8초 이상)`, g.T50 >= 8); say(`초보 중앙값 = ${f(g.p50).trim()} (0보다 큼)`, g.p50 > 0); }
+// 꼼수(가만히 있기, 기다리기, 마구 누르기…)가 제대로 하는 것보다 많이 벌면 재미가 무너진다. 봇 이름을 cheat 로 시작하게 지으면 여기서 견준다.
+for (const n of names.filter((n) => n.startsWith("cheat"))) if (all.normal) { const k = all[n].p50 / Math.max(1e-9, all.normal.p50); say(`꼼수 ${n} 중앙값 = 보통의 ${k.toFixed(2)}배 (1배 미만)`, k < 1); }

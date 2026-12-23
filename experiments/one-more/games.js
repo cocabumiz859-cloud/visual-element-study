@@ -19,7 +19,7 @@ export const GAMES = [
     tone: { bar: "#f4f3ee", "bar-ink": "#141414", accent: "#e0301e", font: '"East Sea Dokdo"', fs: 1.45, "over-ink": "#141414", "over-shade": "rgba(244,243,238,.82)" },
   },
   {
-    id: "breath", name: "물숨", hint: "roam", poster: breath, load: () => import("./games/breath/view.js"),
+    id: "breath", name: "물숨", hint: "dive", poster: breath, load: () => import("./games/breath/view.js"),
     tone: { bar: "#1597a0", "bar-ink": "#ffffff", accent: "#ff6a2b", font: '"Gowun Batang"', "over-ink": "#ffffff", "over-shade": "rgba(2,28,38,.6)" },
   },
   {

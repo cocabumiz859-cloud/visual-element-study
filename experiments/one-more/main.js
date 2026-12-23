@@ -15,7 +15,7 @@ const store = {
 
 const snd = new Sound(), input = new Input(stage), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // st: home | loading | ready(첫 입력 기다림) | play | end(끝난 장면) | over(결과) | paused
-let cur = null, inst = null, st = "home", now = 0, last = 0, token = 0, endAt = 0, overAt = 0, overIn = 0, was = "play";
+let cur = null, inst = null, st = "home", now = 0, last = 0, token = 0, endAt = 0, overAt = 0, overIn = 0, want = 0, held = [0, 0];
 snd.muted = store.get("mute", false);
 
 // ---- 기록
@@ -28,6 +28,8 @@ const kit = {
   stage, input, snd, calm, test: TEST, W: 1, H: 1, dpr: 1, canvas: null, g: null, cap: 1,
   /** 시험할 때 화면을 건너뛰고 빨리 감기 위한 표시. true 면 그리기만 생략한다. */
   blind: false,
+  /** 결과 글자가 덮지 않는 빈자리(stage 기준 CSS px). end() 를 부른 직후부터 정확하다. 마지막 장면의 구도는 여기에 맞춘다. */
+  free: { x: 0, y: 0, w: 1, h: 1 },
   get touch() { return input.kind === "touch" || (!input.seen && matchMedia("(pointer: coarse)").matches); },
   get best() { return cur ? rec(cur.id).best : null; },
   /** 첫 입력이 들어와 판이 시작됐을 때. 손짓 표시를 지운다. */
@@ -49,22 +51,35 @@ const kit = {
     $("o-best").textContent = best ? (prev === null ? "첫 기록" : "신기록") : r.bestText ? `최고 ${r.bestText}` : ""; $("o-sub").textContent = o.sub ?? "";
     over.dataset.place = o.place ?? "bottom"; over.dataset.best = best ? "1" : "";
     over.style.cssText = ""; if (o.ink) over.style.setProperty("--over-ink", o.ink); if (o.shade) over.style.setProperty("--over-shade", o.shade);
-    return best;
+    seat(); return best;
   },
   /** 위쪽 막대 색을 장면에 맞춰 바꾼다. {bar, "bar-ink", accent} */
   tone(map) { setVars(root, map); },
   buzz(p) { if (!TEST) try { navigator.vibrate?.(p); } catch { /* 진동 없는 기기 */ } },
 };
 
-/** 큰 숫자가 화면 밖으로 나가면 들어올 때까지 줄인다. */
-function fitScore() { const s = $("o-score"); s.style.fontSize = ""; for (let i = 0; i < 8 && over.scrollWidth > over.clientWidth; i++) s.style.fontSize = parseFloat(getComputedStyle(s).fontSize) * 0.9 + "px"; }
+/** 결과 글자를 안 보이게 한 번 앉혀 본다. 큰 숫자는 들어올 때까지 줄이고, 글자가 안 덮는 빈자리를 게임에 알려 준다. */
+function seat() {
+  const shown = !over.hidden, s = $("o-score"); over.hidden = false; over.classList.add("still"); s.style.fontSize = "";
+  for (let i = 0; i < 10 && over.scrollWidth > over.clientWidth; i++) s.style.fontSize = parseFloat(getComputedStyle(s).fontSize) * 0.9 + "px";
+  const y = [...over.children].filter((e) => e.offsetHeight).flatMap((e) => [e.offsetTop, e.offsetTop + e.offsetHeight]), top = over.offsetTop + Math.min(...y) - 8, end = over.offsetTop + Math.max(...y) + 8;
+  kit.free = over.dataset.place === "top" ? { x: 0, y: end, w: kit.W, h: kit.H - end } : { x: 0, y: 0, w: kit.W, h: top };
+  if (!shown) { over.hidden = true; over.classList.remove("still"); }
+}
+
+/** 글 대신 손짓. 게임이 guide() 로 [시작x, 시작y, 끝x, 끝y](stage px)를 주면 바로 그 길을 보여 준다. */
+function showHint() {
+  const g = inst.guide?.(); hint.dataset.kind = cur.hint; hint.hidden = false;
+  hint.style.cssText = g ? `left:${g[0]}px;top:${g[1]}px;bottom:auto;--dx:${g[2] - g[0]}px;--dy:${g[3] - g[1]}px` : cur.hintAt ? `bottom:${cur.hintAt}` : "";
+}
 
 // ---- 크기
+const dprFor = (w, h) => Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (w * h))));
 function fit() {
   const b = stage.getBoundingClientRect(); kit.W = Math.max(1, Math.round(b.width)); kit.H = Math.max(1, Math.round(b.height)); input.measure();
-  kit.dpr = TEST && Q.get("dpr") ? +Q.get("dpr") : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (kit.W * kit.H)))) * kit.cap;
-  const c = kit.canvas; if (!c) return;
-  c.width = Math.round(kit.W * kit.dpr); c.height = Math.round(kit.H * kit.dpr); kit.g?.setTransform(kit.dpr, 0, 0, kit.dpr, 0, 0); inst?.resize?.();
+  kit.dpr = TEST && Q.get("dpr") ? +Q.get("dpr") : dprFor(kit.W, kit.H) * kit.cap;
+  const c = kit.canvas; if (!c) return; if (st === "end" || st === "over") seat(); else kit.free = { x: 0, y: 0, w: kit.W, h: kit.H };
+  c.width = Math.round(kit.W * kit.dpr); c.height = Math.round(kit.H * kit.dpr); kit.g?.setTransform(kit.dpr, 0, 0, kit.dpr, 0, 0); inst?.resize?.(); if (inst && !hint.hidden) showHint();
 }
 new ResizeObserver(() => { if (cur) fit(); else drawPosters(true); }).observe(stage);
 
@@ -78,15 +93,15 @@ async function open(id, seed) {
   const c = document.createElement("canvas"); c.setAttribute("aria-label", def.name + " 게임 화면"); stage.prepend(c);
   kit.canvas = c; kit.g = mod.gl ? null : c.getContext("2d", { alpha: false }); kit.cap = ad.found.get(id)?.cap ?? 1; Object.assign(ad, { n: 0, avg: 0, was: 0, want: 0, off: !!ad.found.get(id)?.off });
   if (mod.sounds) { snd.define(mod.sounds, id); if (!TEST) bakeFor(id, Object.keys(mod.sounds), my); }
-  fit(); inst = mod.mount(kit); inst.reset({ first: true, seed: seed ?? newSeed() }); st = "ready"; hint.dataset.kind = def.hint; hint.style.bottom = def.hintAt ?? ""; hint.hidden = false; last = 0;
+  fit(); inst = mod.mount(kit); inst.reset({ first: true, seed: seed ?? newSeed() }); st = "ready"; showHint(); last = 0;
 }
 function close() {
   try { inst?.destroy?.(); } catch (e) { console.error(e); }
-  snd.stopAll(); kit.canvas?.remove(); inst = cur = kit.canvas = kit.g = null; over.hidden = hint.hidden = $("resume").hidden = true; stage.style.cursor = ""; root.removeAttribute("style");
+  snd.stopAll(); kit.canvas?.remove(); inst = cur = kit.canvas = kit.g = null; want = 0; over.hidden = hint.hidden = $("resume").hidden = true; stage.style.cursor = ""; root.removeAttribute("style");
 }
 function again() {
   if (st !== "over") return; const r = rec(cur.id); r.again++; r.quick = [...r.quick, +(now - overAt).toFixed(2)].slice(-20); save(cur.id, r);
-  over.hidden = true; snd.stopAll(); setVars(root, cur.tone); inst.reset({ first: false, seed: newSeed() }); st = "play";
+  over.hidden = true; want = 0; kit.free = { x: 0, y: 0, w: kit.W, h: kit.H }; snd.stopAll(); setVars(root, cur.tone); inst.reset({ first: false, seed: newSeed() }); st = "play";
 }
 function home() {
   close(); token++; st = "home"; delete root.dataset.game; homeView.hidden = false; stage.hidden = true;
@@ -94,15 +109,21 @@ function home() {
 }
 
 // ---- 입력
-/** 결과가 뜨고 0.2초 뒤부터. 죽는 순간 연타하던 손가락이 결과를 지워 버리지 않을 만큼만. */
-const canAgain = () => st === "over" && now - overAt > 0.2;
+/**
+ * 결과가 뜨고 0.2초 뒤부터. 죽는 순간 연타하던 손가락이 결과를 지워 버리지 않을 만큼만.
+ * 그보다 일찍 눌렀어도 버리지 않는다: 누른 채로 있으면 때가 되는 순간 그 손가락 그대로 새 판이 시작된다(want 초 뒤).
+ */
+const canAgain = () => st === "over" && now - overAt > 0.2, playing = () => st === "ready" || st === "play";
 input.on = {
   live: () => !!inst,
-  press(i) { snd.unlock(); if (st === "paused") return resume(); if (st === "over") { if (!canAgain()) return; again(); } if (st === "ready" || st === "play") inst?.press?.(i); },
-  release(i) { snd.unlock(); if (st === "ready" || st === "play") inst?.release?.(i); },
-  move(i) { if (st === "ready" || st === "play") inst?.move?.(i); },
+  press(i) {
+    snd.unlock(); if (st === "paused") return resume(); if (st === "end") want = 0.6; if (st === "over") { if (canAgain()) again(); else want = 0.2; }
+    if (playing()) inst?.press?.(i);
+  },
+  release(i) { want = 0; snd.unlock(); if (playing()) inst?.release?.(i); },
+  move(i) { if (i.kind === "key" && canAgain() && i.axis().some(Boolean)) again(); if (playing()) inst?.move?.(i); },
   /** 누른 채로 창을 벗어났다. 게임이 cancel 을 모르면 그냥 뗀 것으로 친다. */
-  cancel(i) { if (st === "ready" || st === "play") inst?.cancel ? inst.cancel(i) : inst?.release?.(i); },
+  cancel(i) { want = 0; if (playing()) inst?.cancel ? inst.cancel(i) : inst?.release?.(i); },
   key(k) {
     if (k === "Escape") { if (inst) home(); return true; }
     if (k === "m" || k === "ㅡ") { toggleMute(); return true; }
@@ -115,15 +136,17 @@ for (const t of ["pointerup", "touchend", "click", "keydown"]) addEventListener(
 $("again").addEventListener("click", (e) => { if (e.detail === 0 && canAgain()) again(); });
 
 // ---- 멈춤
-function pause() { if (st !== "play") return; was = st; st = "paused"; snd.pause(); $("resume").hidden = false; }
-function resume() { if (st !== "paused") return; st = was; snd.resume(); $("resume").hidden = true; last = 0; }
+function pause() { if (st !== "play") return; st = "paused"; held = [input.x, input.y]; snd.pause(); $("resume").hidden = false; }
+/** 단추를 누른 자리로 주인공이 끌려가지 않게, 조종은 멈추기 전 자리에서 이어진다. */
+function resume() { if (st !== "paused") return; st = "play"; input.hold(...held); snd.resume(); $("resume").hidden = true; last = 0; }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { input.reset(); pause(); snd.pause(); } else if (st !== "paused") snd.resume(); });
 $("resume").addEventListener("click", resume);
 
 // ---- 매 프레임
 function step(dt) {
   if (!inst || st === "paused" || st === "loading") return;
-  now += dt; if (st === "end" && now - endAt >= overIn) { st = "over"; overAt = now; over.hidden = false; fitScore(); settle(); }
+  now += dt; if (st === "end" && now - endAt >= overIn) { st = "over"; overAt = now; over.hidden = false; settle(); }
+  if (want && st === "over" && now - overAt > want) { again(); inst.press?.(input); }
   snd.frame(dt); inst.frame(dt);
 }
 function loop(ts) {
@@ -157,7 +180,15 @@ async function bakeFor(id, names, my) {
   if (my === token) snd.prebake(names); // 일꾼이 없거나 늦으면 여기서 조금씩 굽는다
 }
 bakeFor.n = 0;
-async function warm() { await wait(900); for (const g of GAMES) { while (st !== "home") await wait(700); await g.load().catch(() => {}); await wait(120); } }
+/** 게임 모듈의 *warm({W, H, dpr}) 는 무거운 그림 재료를 한 조각씩 만들어 두는 생성기다. 고르는 화면이 한가할 때만 한 조각씩 돌린다. */
+const idle = () => new Promise((r) => (globalThis.requestIdleCallback ? requestIdleCallback(r, { timeout: 250 }) : setTimeout(r, 30)));
+async function warm() {
+  await wait(900);
+  for (const g of GAMES) try {
+    while (st !== "home") await wait(700); const { default: m } = await g.load(), b = homeView.getBoundingClientRect(); await wait(120);
+    for (const _ of m.warm?.({ W: Math.round(b.width), H: Math.round(b.height), dpr: dprFor(b.width, b.height) }) ?? []) { await idle(); while (st !== "home") await wait(700); }
+  } catch (e) { console.error(e); }
+}
 
 // ---- 고르기 화면과 위쪽 막대
 const icon = {

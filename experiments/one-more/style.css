@@ -57,14 +57,14 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 #hint i::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--over-ink)}
 #hint[data-kind=hold] i::after{animation:fill 1.7s ease-in-out infinite}
 #hint[data-kind=side] i{animation:side 1.6s ease-in-out infinite}
-#hint[data-kind=roam] i{animation:roam 2.6s ease-in-out infinite}
+#hint[data-kind=dive] i{animation:dive 3s cubic-bezier(.6,0,.4,1) infinite}
 #hint[data-kind=aim] i{animation:aim 1.5s cubic-bezier(.5,0,.2,1) infinite}
 @keyframes hold{0%,100%{transform:scale(1.18)}25%,75%{transform:scale(.86)}}
 @keyframes fill{0%,100%{transform:scale(.2);opacity:.3}25%,75%{transform:scale(1);opacity:1}}
 @keyframes side{0%,100%{transform:translateX(-76px)}50%{transform:translateX(76px)}}
-@keyframes roam{0%,100%{transform:translate(-52px,-26px)}25%{transform:translate(48px,-46px)}50%{transform:translate(60px,30px)}75%{transform:translate(-40px,38px)}}
-@keyframes aim{0%{transform:translate(-70px,40px) scale(1.25);opacity:0}18%{transform:translate(-70px,40px) scale(.86);opacity:1}72%{transform:translate(80px,-50px) scale(.86);opacity:1}100%{transform:translate(80px,-50px) scale(1.6);opacity:0}}
-:root[data-test] #over *{animation:none!important}
+@keyframes dive{0%,100%{transform:translateY(max(-38vh,-300px))}45%,60%{transform:translateY(24px)}}
+@keyframes aim{0%{transform:scale(1.25);opacity:0}18%{transform:scale(.86);opacity:1}72%{transform:translate(var(--dx,130px),var(--dy,-90px)) scale(.86);opacity:1}100%{transform:translate(var(--dx,130px),var(--dy,-90px)) scale(1.6);opacity:0}}
+:root[data-test] #over *,#over.still *{animation:none!important}
 @media(prefers-reduced-motion:reduce){#hint i,#hint i::after,#over *{animation:none!important}.card{transition:none}}
 /* 가로 화면: 숫자는 왼쪽, 단추는 오른쪽. 마지막 장면을 덜 가린다 */
 @media(min-aspect-ratio:6/5){
