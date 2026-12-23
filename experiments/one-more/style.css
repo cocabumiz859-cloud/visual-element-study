@@ -18,7 +18,9 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 #tabs button:hover{opacity:1}
 #tabs small{font-size:13px;line-height:1;font-weight:700;color:var(--bar-ink);opacity:.8}
 #tabs small:empty{display:none}
-:root[data-game] #bar h1,:root:not([data-game]) #tabs,:root:not([data-game]) #home{display:none}
+/* 공유 버튼은 주인이 볼 때만 claude.ai 가 그려 넣는다. 게임 중에는 자리를 차지하지 않게 숨긴다 */
+#bar claude-share{align-self:center;flex:none;--claude-color:var(--bar-ink);--claude-height:32px}
+:root[data-game] #bar claude-share,:root[data-game] #bar h1,:root:not([data-game]) #tabs,:root:not([data-game]) #home{display:none}
 
 /* 고르기 화면: 다섯 장의 그림이 화면을 가득 채운다 */
 #pick{flex:1;min-height:0;display:flex}
