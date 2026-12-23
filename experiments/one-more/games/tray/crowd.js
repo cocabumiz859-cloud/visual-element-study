@@ -7,7 +7,7 @@ import { COUNTER } from "./stage.js";
 
 const GAP = 0.74; // 상인 사이 간격(m)
 const LINE_UP = [3, 7, 4, 6, 8, 2, 5]; // 늘어선 순서(FOLK 번호)
-const TENSE = 0.7; // 위태로움이 이만큼이면 다들 숨을 멈추고 얼굴을 감싼다
+const TENSE = 0.55; // 위태로움이 이만큼이면 다들 숨을 멈추고 얼굴을 감싼다
 
 /** 좌판 뒤 사람들. 탑이 자기 문턱을 넘으면 호박색 실루엣에서 총천연색으로 "퐁" 하고 돌아본다. */
 export class Crowd {

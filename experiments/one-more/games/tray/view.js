@@ -27,7 +27,7 @@ const WILD = 11; // 백만 원부터는 온 시장이 뒤집어진다
 const DODGE = 0.3; // 쟁반이 닿기 이만큼(초) 전부터 가격표가 움츠려 비켜 준다
 const BREATH = { from: 6, sec: 0.17 }; // from 장부터, 쟁반이 닿기 sec 초 전에 음악이 숨을 멈춘다
 // 넘어가기 직전(danger ≥ at): 잠깐 세상이 느려지고 먹먹해진다. 살릴 틈이다. rest 초에 한 번만
-const BRINK = { at: 0.92, from: 4, slow: 0.42, hold: 0.32, rest: 2.6, muffle: 620 };
+const BRINK = { at: 0.86, from: 4, slow: 0.42, hold: 0.32, rest: 2.6, muffle: 620 };
 const HEAVY = 0.5; // 느려진 동안 몸이 손을 따라가는 빠르기(m/초). 느려짐이 풀릴수록 풀려난다
 const DOOM = { slow: 0.09, hold: 0.24 }; // 무너지는 순간: 거의 멈춘 채 정적, 그 사이 카메라는 마지막 구도로 다가간다 → 와장창
 // 마지막 구도: 결과 글자가 덮지 않는 빈자리를 주인공으로 꽉 채운다. head·foot: 땅 위와 아래로 담을 높이(m), most: 평소보다 가장 크게 다가가는 배율, follow: 주인공을 따라 옆으로 가는 비율

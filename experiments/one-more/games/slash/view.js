@@ -323,7 +323,7 @@ function mount(kit) {
       snd.play("duk", { g: (0.1 + i * 0.03) * (0.6 + clamp(near / 12)), t: 0.1 + i * 0.06, rate: 0.9 + i * 0.05, det: 0.05 });
     }
   }
-  /** 칼을 들었다: 주홍 번쩍과 챙. 늦게 드는 칼일수록 빨리 떨어지니 소리도 높다. */
+  /** 칼을 들었다: 주홍 번쩍과 챙. */
   function onRaise(e) {
     const m = v.look(e), { dx, dy } = cock(e, m), off = e.x - m.face * dx * 1.6; // off: 검객 반대쪽으로 젖혔을 때 칼끝
     Object.assign(m, { total: e.sec, lead: 0, p: 0, now: false, tolled: 0, up: 0 });

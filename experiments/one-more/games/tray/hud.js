@@ -84,7 +84,7 @@ export class PriceTag {
     const up = clamp((w - beside()) / (w * 0.1));
     this.up = this.jump ? up : damp(this.up, up, 9, dt);
     this.jump = false;
-    const shiver = danger > 0.6 ? inv(0.6, 1, danger) * 3 : 0;
+    const shiver = danger > 0.45 ? inv(0.45, 1, danger) * 3.5 : 0;
     this.x = clamp(x + this.k * (half + 6 + w / 2), w / 2 + 14, W - w / 2 - 14) + Math.sin(this.t * 71) * shiver;
     this.y = Math.max(y - this.size * 0.22 - this.up * (S * 0.62 + this.size * 0.28), 76) + Math.cos(this.t * 83) * shiver;
   }
