@@ -23,7 +23,7 @@ export const GAMES = [
     tone: { bar: "#1597a0", "bar-ink": "#ffffff", accent: "#ff6a2b", font: '"Gowun Batang"', "over-ink": "#ffffff", "over-shade": "rgba(2,28,38,.6)" },
   },
   {
-    id: "tray", name: "쟁반", hint: "side", poster: tray, load: () => import("./games/tray/view.js"),
+    id: "tray", name: "쟁반", hint: "side", hintAt: "7%", poster: tray, load: () => import("./games/tray/view.js"),
     tone: { bar: "#ffc518", "bar-ink": "#1d1a16", accent: "#e8382c", font: '"Jua"', "over-ink": "#1d1a16", "over-shade": "rgba(255,243,214,.84)" },
   },
 ];

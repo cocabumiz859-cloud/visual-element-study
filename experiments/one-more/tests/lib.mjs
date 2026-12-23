@@ -21,9 +21,9 @@ export async function boot({ size = "390x844", dpr = 1, query = "t=1", hash = ""
 }
 
 /** 봇을 붙여 게임을 연다. 이후 go(page, 프레임수) 로 넘긴다. */
-export async function begin(page, id, { bot = "normal", seed = 1, script = null } = {}) {
-  await page.evaluate(async ({ id, bot, seed, script }) => {
-    const t0 = globalThis.T; await t0.open(id, seed); const B = script ? null : await import(`/tests/bots/${id}.js`), pol = B?.policies[bot]; if (!script && !pol) throw new Error(`봇 "${bot}" 없음. 있는 것: ${Object.keys(B.policies)}`);
+export async function begin(page, id, { bot = "normal", seed = 1, script = null, keep = false } = {}) {
+  await page.evaluate(async ({ id, bot, seed, script, keep }) => {
+    const t0 = globalThis.T; Object.assign(t0.kit.input, { down: false, seen: false }); t0.kit.input.keys.clear(); if (!keep) try { localStorage.clear(); } catch { /* 막힌 곳 */ } await t0.open(id, seed); const B = script ? null : await import(`/tests/bots/${id}.js`), pol = B?.policies[bot]; if (!script && !pol) throw new Error(`봇 "${bot}" 없음. 있는 것: ${Object.keys(B.policies)}`);
     t0.ev.length = 0;
     const H = globalThis.H = { f: 0, mem: { r: (seed * 7919) | 0, t: 0 }, marks: [], n: 0, st: t0.st, script: script ? [...script] : null,
       one() {
@@ -38,7 +38,7 @@ export async function begin(page, id, { bot = "normal", seed = 1, script = null 
       /** 조건이 될 때까지. */
       until(name, k, max) { T.kit.blind = true; let c = 0, m = 0; while (this.f < max) { this.one(); for (; m < this.marks.length; m++) if (this.marks[m].t === name && ++c === k) { T.kit.blind = false; return { f: this.marks[m].f, st: T.st }; } } T.kit.blind = false; return null; },
     };
-  }, { id, bot, seed, script });
+  }, { id, bot, seed, script, keep });
 }
 export const go = (page, n, blind = false) => page.evaluate(([n, b]) => globalThis.H.go(n, b), [n, blind]);
 

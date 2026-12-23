@@ -13,7 +13,7 @@ const store = {
   set: (k, v) => { try { localStorage.setItem("hpd." + k, JSON.stringify(v)); } catch { /* 저장이 막혀도 게임은 된다 */ } },
 };
 
-const snd = new Sound(), input = new Input(stage);
+const snd = new Sound(), input = new Input(stage), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // st: home | loading | ready(첫 입력 기다림) | play | end(끝난 장면) | over(결과) | paused
 let cur = null, inst = null, st = "home", now = 0, last = 0, token = 0, endAt = 0, overAt = 0, overIn = 0, was = "play";
 snd.muted = store.get("mute", false);
@@ -56,6 +56,9 @@ const kit = {
   buzz(p) { if (!TEST) try { navigator.vibrate?.(p); } catch { /* 진동 없는 기기 */ } },
 };
 
+/** 큰 숫자가 화면 밖으로 나가면 들어올 때까지 줄인다. */
+function fitScore() { const s = $("o-score"); s.style.fontSize = ""; for (let i = 0; i < 8 && over.scrollWidth > over.clientWidth; i++) s.style.fontSize = parseFloat(getComputedStyle(s).fontSize) * 0.9 + "px"; }
+
 // ---- 크기
 function fit() {
   const b = stage.getBoundingClientRect(); kit.W = Math.max(1, Math.round(b.width)); kit.H = Math.max(1, Math.round(b.height)); input.measure();
@@ -69,13 +72,13 @@ new ResizeObserver(() => { if (cur) fit(); else drawPosters(true); }).observe(st
 const newSeed = () => (Q.get("seed") ? +Q.get("seed") : (Math.random() * 2 ** 31) | 0);
 async function open(id, seed) {
   const def = GAMES.find((g) => g.id === id); if (!def) return home();
-  close(); const my = ++token; cur = def; st = "loading"; homeView.hidden = true; stage.hidden = false; root.dataset.game = id;
+  close(); document.activeElement?.blur?.(); const my = ++token; cur = def; st = "loading"; homeView.hidden = true; stage.hidden = false; root.dataset.game = id;
   setVars(root, def.tone); paintTabs(); if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
   let mod; try { mod = (await def.load()).default; } catch (e) { console.error(e); if (my === token) home(); return; } if (my !== token) return;
   const c = document.createElement("canvas"); c.setAttribute("aria-label", def.name + " 게임 화면"); stage.prepend(c);
-  kit.canvas = c; kit.g = mod.gl ? null : c.getContext("2d", { alpha: false }); kit.cap = 1; Object.assign(ad, { n: 0, avg: 0, was: 0, off: false });
-  if (mod.sounds) { snd.define(mod.sounds); if (!TEST) setTimeout(() => my === token && snd.prebake(Object.keys(mod.sounds)), 30); }
-  fit(); inst = mod.mount(kit); inst.reset({ first: true, seed: seed ?? newSeed() }); st = "ready"; hint.dataset.kind = def.hint; hint.hidden = false; last = 0;
+  kit.canvas = c; kit.g = mod.gl ? null : c.getContext("2d", { alpha: false }); kit.cap = ad.found.get(id)?.cap ?? 1; Object.assign(ad, { n: 0, avg: 0, was: 0, want: 0, off: !!ad.found.get(id)?.off });
+  if (mod.sounds) { snd.define(mod.sounds, id); if (!TEST) bakeFor(id, Object.keys(mod.sounds), my); }
+  fit(); inst = mod.mount(kit); inst.reset({ first: true, seed: seed ?? newSeed() }); st = "ready"; hint.dataset.kind = def.hint; hint.style.bottom = def.hintAt ?? ""; hint.hidden = false; last = 0;
 }
 function close() {
   try { inst?.destroy?.(); } catch (e) { console.error(e); }
@@ -98,6 +101,8 @@ input.on = {
   press(i) { snd.unlock(); if (st === "paused") return resume(); if (st === "over") { if (!canAgain()) return; again(); } if (st === "ready" || st === "play") inst?.press?.(i); },
   release(i) { snd.unlock(); if (st === "ready" || st === "play") inst?.release?.(i); },
   move(i) { if (st === "ready" || st === "play") inst?.move?.(i); },
+  /** 누른 채로 창을 벗어났다. 게임이 cancel 을 모르면 그냥 뗀 것으로 친다. */
+  cancel(i) { if (st === "ready" || st === "play") inst?.cancel ? inst.cancel(i) : inst?.release?.(i); },
   key(k) {
     if (k === "Escape") { if (inst) home(); return true; }
     if (k === "m" || k === "ㅡ") { toggleMute(); return true; }
@@ -106,7 +111,7 @@ input.on = {
   },
 };
 for (const t of ["pointerup", "touchend", "click", "keydown"]) addEventListener(t, () => snd.unlock(), { capture: true, passive: true });
-$("again").addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); snd.unlock(); if (canAgain()) again(); });
+// "한 판 더" 단추를 눌러도 화면 아무 데나 누른 것과 똑같다. 그 손가락이 그대로 새 판의 첫 조작이 된다.
 $("again").addEventListener("click", (e) => { if (e.detail === 0 && canAgain()) again(); });
 
 // ---- 멈춤
@@ -118,20 +123,41 @@ $("resume").addEventListener("click", resume);
 // ---- 매 프레임
 function step(dt) {
   if (!inst || st === "paused" || st === "loading") return;
-  now += dt; if (st === "end" && now - endAt >= overIn) { st = "over"; overAt = now; over.hidden = false; }
+  now += dt; if (st === "end" && now - endAt >= overIn) { st = "over"; overAt = now; over.hidden = false; fitScore(); settle(); }
   snd.frame(dt); inst.frame(dt);
 }
 function loop(ts) {
   requestAnimationFrame(loop); const raw = last ? (ts - last) / 1000 : 0; last = ts; if (st === "home") return drawPosters();
   step(Math.min(raw, 0.05)); if (inst) adapt(raw);
 }
-/** 기기가 버거워하면 해상도부터 낮춘다(움직임이 먼저다). 낮춰도 그대로면 화면 주사율이 원래 낮은 것이니 되돌린다. */
-const ad = { n: 0, avg: 0, was: 0, off: false };
+/**
+ * 기기가 버거워하면 해상도부터 낮춘다(움직임이 먼저다). 낮춰도 그대로면 화면 주사율이 원래 낮은 것이니 되돌린다.
+ * 캔버스를 새로 까는 순간은 뚝 끊기므로, 정말 못 봐 줄 정도가 아니면 판이 끝날 때까지 미룬다. 한 번 찾은 값은 기억한다.
+ */
+const ad = { n: 0, avg: 0, was: 0, want: 0, off: false, found: new Map() };
 function adapt(raw) {
-  if (ad.off || raw <= 0 || raw > 0.2) return; ad.avg = ad.avg ? ad.avg * 0.96 + raw * 0.04 : raw; if (++ad.n < 100) return;
-  if (ad.was) { if (ad.avg > ad.was * 0.9) { kit.cap /= 0.75; ad.off = true; return fit(); } ad.was = 0; }
-  if (ad.avg > 1 / 46 && kit.cap > 0.5) { ad.was = ad.avg; kit.cap *= 0.75; ad.n = ad.avg = 0; fit(); }
+  if (ad.off || ad.want || raw <= 0 || raw > 0.2) return; ad.avg = ad.avg ? ad.avg * 0.96 + raw * 0.04 : raw; if (++ad.n < 100) return;
+  if (ad.was) { if (ad.avg > ad.was * 0.9) { ad.want = kit.cap / 0.75; ad.off = true; return settle(); } ad.was = 0; }
+  if (ad.avg > 1 / 46 && kit.cap > 0.5) { ad.was = ad.avg; ad.want = kit.cap * 0.75; settle(); }
 }
+function settle() {
+  if (!ad.want || (st === "play" && ad.avg < 1 / 28) || st === "end") return;
+  kit.cap = ad.want; ad.want = ad.n = ad.avg = 0; ad.found.set(cur.id, { cap: kit.cap, off: ad.off }); fit();
+}
+
+// ---- 미리 준비: 고르는 동안 뒤에서 게임을 불러오고 소리를 구워 둔다. 누르는 순간 바로 시작되게.
+let oven = null;
+if (!TEST) try {
+  oven = new Worker(new URL("./core/oven.js", import.meta.url), { type: "module" });
+  oven.onmessage = ({ data: [id, name, x] }) => snd.stock(id, name, x); oven.onerror = () => { oven = null; };
+  oven.postMessage("base"); for (const g of GAMES) oven.postMessage(g.id);
+} catch { oven = null; }
+async function bakeFor(id, names, my) {
+  for (oven?.postMessage(id); oven && !snd.ready(names) && my === token; ) { await wait(60); if (++bakeFor.n > 60) break; } bakeFor.n = 0;
+  if (my === token) snd.prebake(names); // 일꾼이 없거나 늦으면 여기서 조금씩 굽는다
+}
+bakeFor.n = 0;
+async function warm() { await wait(900); for (const g of GAMES) { while (st !== "home") await wait(700); await g.load().catch(() => {}); await wait(120); } }
 
 // ---- 고르기 화면과 위쪽 막대
 const icon = {
@@ -172,5 +198,5 @@ if (TEST) {
   let r = 12345; Math.random = () => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return r / 0x7fffffff; }; snd.log = []; drain.log = []; root.dataset.test = "1";
   globalThis.T = { open, home, again, step, kit, input, snd, ev: drain.log, get inst() { return inst; }, get st() { return st; }, get now() { return now; }, posters: () => drawPosters(true) };
 }
-const first = location.hash.slice(1); if (GAMES.some((g) => g.id === first)) open(first); else home();
+const first = location.hash.slice(1); if (GAMES.some((g) => g.id === first)) open(first); else { home(); if (!TEST) warm(); }
 if (!TEST) requestAnimationFrame(loop);

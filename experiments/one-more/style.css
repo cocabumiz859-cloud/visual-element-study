@@ -42,7 +42,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 #over[data-place=top]{inset:0 0 auto;background:linear-gradient(var(--over-shade) 54%,transparent);padding:26px 16px 56px}
 #o-line{font-size:calc(clamp(24px,6.4vw,38px)*var(--fs));line-height:1.15;text-wrap:balance;animation:pop .32s .05s cubic-bezier(.2,1.7,.4,1) backwards}
 #o-line:empty,#o-sub:empty{display:none}
-#o-score{font-size:calc(clamp(68px,19vw,132px)*var(--fs));line-height:1;letter-spacing:-.01em;animation:pop .34s cubic-bezier(.2,1.7,.4,1) backwards}
+#o-score{font-size:calc(clamp(68px,19vw,132px)*var(--fs));line-height:1;letter-spacing:-.01em;white-space:nowrap;animation:pop .34s cubic-bezier(.2,1.7,.4,1) backwards}
 #o-score small{font-size:.42em;margin-left:.08em}
 #o-best,#o-sub{font:700 17px/1.4 var(--sys)}
 #over[data-best="1"] #o-best{background:var(--accent);color:#fff;padding:2px 14px;border-radius:99px}
@@ -66,4 +66,12 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 @keyframes aim{0%{transform:translate(-70px,40px) scale(1.25);opacity:0}18%{transform:translate(-70px,40px) scale(.86);opacity:1}72%{transform:translate(80px,-50px) scale(.86);opacity:1}100%{transform:translate(80px,-50px) scale(1.6);opacity:0}}
 :root[data-test] #over *{animation:none!important}
 @media(prefers-reduced-motion:reduce){#hint i,#hint i::after,#over *{animation:none!important}.card{transition:none}}
-@media(max-height:460px){#over{padding-bottom:12px;gap:0}#o-score{font-size:58px}#again{min-height:48px;margin-top:4px}}
+/* 가로 화면: 숫자는 왼쪽, 단추는 오른쪽. 마지막 장면을 덜 가린다 */
+@media(min-aspect-ratio:6/5){
+#over,#over[data-place=top]{grid-template-columns:auto auto;justify-content:safe center;align-items:center;column-gap:clamp(26px,5vw,76px);padding:44px 24px max(24px,env(safe-area-inset-bottom,0px))}
+#over[data-place=top]{padding:22px 24px 48px}
+#o-line{grid-area:1/1}#o-score{grid-area:2/1/4/2;font-size:calc(clamp(56px,min(11vw,20vh),124px)*var(--fs))}
+#o-best{grid-area:1/2;align-self:end}#o-sub{grid-area:2/2}#again{grid-area:3/2;margin-top:8px}
+#o-line{font-size:calc(clamp(20px,min(3vw,5.4vh),36px)*var(--fs))}
+}
+@media(max-height:460px){#over,#over[data-place=top]{padding-block:26px 12px}#over[data-place=top]{padding-block:10px 26px}#again{min-height:52px;margin-top:4px}#o-best,#o-sub{font-size:15px}}

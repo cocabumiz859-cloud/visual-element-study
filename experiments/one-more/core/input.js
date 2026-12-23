@@ -20,7 +20,8 @@ export class Input {
   measure() { const b = this.el.getBoundingClientRect(); this.box = { left: b.left, top: b.top }; }
   #press() { this.down = true; this.on?.press?.(this); }
   #release() { if (!this.down) return; this.down = false; this.on?.release?.(this); }
-  reset() { this.keys.clear(); this.ptrs.clear(); this.#release(); }
+  /** 창을 벗어났을 때. 뗀 것이 아니라 "없던 일"이므로 release 가 아니라 cancel 을 부른다. */
+  reset() { this.keys.clear(); this.ptrs.clear(); if (!this.down) return; this.down = false; this.on?.cancel ? this.on.cancel(this) : this.on?.release?.(this); }
   /** 방향키/WASD → [-1..1, -1..1] */
   axis() { const k = this.keys, h = (a, b) => (k.has(a) || k.has(b) ? 1 : 0); return [h("ArrowRight", "d") - h("ArrowLeft", "a"), h("ArrowDown", "s") - h("ArrowUp", "w")]; }
   /** 시험용 */

@@ -3,13 +3,14 @@
 //   sfx ─┐                      ┌─ (send) 울림
 //   amb ─┴─ 먹먹함(저역통과) ─ 눌러 담기(컴프레서) ─ 부드러운 한계 ─ 음량 ─ 스피커
 //   top ───────────────────────┘            (top 은 hush/muffle 을 타지 않는다)
+//   눌러 담기는 정말 큰 소리에만 걸리게 해 두었다. 작은 소리까지 키우면 터지는 순간이 덜 터진다.
 import { SR, noise, room, seamless } from "./dsp.js";
 
-const NOISES = { white: () => seamless(noise(2.1, "white", 3)), pink: () => seamless(noise(2.6, "pink", 4)), brown: () => seamless(noise(3.1, "brown", 5)) };
+export const NOISES = { white: () => seamless(noise(2.1, "white", 3)), pink: () => seamless(noise(2.6, "pink", 4)), brown: () => seamless(noise(3.1, "brown", 5)) };
 
 export class Sound {
   constructor() {
-    this.ctx = null; this.muted = false; this.vol = 0.9; this.defs = new Map(Object.entries(NOISES)); this.raw = new Map(); this.bufs = new Map(); this.wait = new Set(); this.last = new Map(); this.live = new Set(); this.seqs = new Set(); this.voices = 0;
+    this.ctx = null; this.muted = false; this.vol = 0.9; this.defs = new Map(Object.entries(NOISES)); this.raw = new Map(); this.bufs = new Map(); this.wait = new Set(); this.last = new Map(); this.live = new Set(); this.seqs = new Set(); this.voices = 0; this.shelf = new Map(); this.game = "";
     /** 배열을 넣어 두면 재생 요청이 모두 기록된다(시험용). */
     this.log = null; this.clock = 0;
   }
@@ -41,20 +42,26 @@ export class Sound {
   /** 어떤 오디오 컨텍스트에든(시험용 오프라인 포함) 배선을 만든다. */
   attach(ctx, offline = false) {
     this.ctx = ctx; this.offline = offline; const G = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g; };
-    this.bufs.clear(); this.sfx = G(); this.amb = G(); this.top = G(); this.hushG = G(); this.send = G(); this.wet = G(0.55); this.out = G(this.muted ? 0 : this.vol);
+    this.bufs.clear(); this.sfx = G(); this.amb = G(); this.top = G(); this.hushG = G(); this.send = G(); this.wet = G(0.55); this.wetH = G(); this.out = G(this.muted ? 0 : this.vol);
     this.lp = ctx.createBiquadFilter(); this.lp.type = "lowpass"; this.lp.frequency.value = 20000; this.lp.Q.value = 0.4;
-    const c = ctx.createDynamicsCompressor(); c.threshold.value = -15; c.knee.value = 12; c.ratio.value = 4; c.attack.value = 0.003; c.release.value = 0.14;
+    const c = ctx.createDynamicsCompressor(); c.threshold.value = -6; c.knee.value = 4; c.ratio.value = 6; c.attack.value = 0.003; c.release.value = 0.12;
     const s = ctx.createWaveShaper(), k = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024 * 1.6; k[i] = Math.tanh(x * 1.15) * 0.92; } s.curve = k; const pre = G(1 / 1.6);
     const v = ctx.createConvolver(); v.normalize = false; const ir = room(1.5, 0.45), ib = ctx.createBuffer(2, ir[0].length, SR); ib.copyToChannel(ir[0], 0); ib.copyToChannel(ir[1], 1); v.buffer = ib;
-    this.sfx.connect(this.hushG); this.amb.connect(this.hushG); this.hushG.connect(this.lp); this.lp.connect(c); this.top.connect(c); this.send.connect(v); v.connect(this.wet); this.wet.connect(this.lp);
+    this.sfx.connect(this.hushG); this.amb.connect(this.hushG); this.hushG.connect(this.lp); this.lp.connect(c); this.top.connect(c); this.send.connect(v); v.connect(this.wet); this.wet.connect(this.wetH); this.wetH.connect(this.lp);
     c.connect(pre); pre.connect(s); s.connect(this.out); this.out.connect(ctx.destination);
     for (const start of this.wait) start(); this.wait.clear(); return this;
   }
   get t() { return this.ctx ? this.ctx.currentTime : 0; }
 
   // ---- 재료 등록과 미리 굽기
-  /** {이름: () => Float32Array 또는 [왼쪽, 오른쪽]} */
-  define(map) { for (const [k, f] of Object.entries(map)) if (this.defs.get(k) !== f) { this.defs.set(k, f); this.raw.delete(k); this.bufs.delete(k); } return this; }
+  /** {이름: () => Float32Array 또는 [왼쪽, 오른쪽]}. id 를 주면 일꾼(oven.js)이 미리 구워 둔 것을 가져다 쓴다. */
+  define(map, id = "") {
+    this.game = id; for (const [k, f] of Object.entries(map)) { if (this.defs.get(k) !== f) { this.defs.set(k, f); this.raw.delete(k); this.bufs.delete(k); } const x = this.shelf.get(id + "/" + k); if (x && !this.raw.has(k)) this.raw.set(k, x); } return this;
+  }
+  /** 일꾼이 구워 보낸 파형을 받아 둔다. 지금 열린 게임 것이면 바로 쓸 수 있게 꽂는다. */
+  stock(id, name, x) { if (id !== "base") this.shelf.set(id + "/" + name, x); if ((id === "base" || id === this.game) && this.defs.has(name) && !this.raw.has(name)) this.raw.set(name, x); }
+  /** 이 이름들이 다 구워졌는가 */
+  ready(names) { return names.every((n) => this.raw.has(n)); }
   /** 파형 계산. 오디오 장치가 없어도 되므로 첫 터치 전에 미리 끝내 둘 수 있다. */
   bake(name) { let x = this.raw.get(name); if (x) return x; const f = this.defs.get(name); if (!f) { console.warn("없는 소리:", name); return null; } x = f(); if (x instanceof Float32Array) x = [x]; this.raw.set(name, x); return x; }
   buf(name) {
@@ -72,12 +79,14 @@ export class Sound {
    */
   play(name, o = {}) {
     if (this.log) this.log.push({ at: +this.clock.toFixed(3), name, g: o.g ?? 1, rate: o.rate ?? 1, t: o.t ?? 0 });
-    if (!this.ctx || this.voices > 56) return null;
+    if (!this.ctx || this.voices > this.#room(o)) return null;
     const now = this.ctx.currentTime, t = now + (o.t ?? 0), key = typeof name === "string" ? name : "?"; if (!(o.t > 0)) { if (now - (this.last.get(key) ?? -1) < (o.gap ?? 0.012)) return null; this.last.set(key, now); }
     const b = this.buf(name); if (!b) return null;
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (o.det ?? 0.03)); g.gain.value = (o.g ?? 1) * (1 + (Math.random() * 2 - 1) * 0.06);
     this.#route(s, g, o); s.start(t, o.from ?? 0); this.voices++; s.onended = () => { this.voices--; g.disconnect(); }; return s;
   }
+  /** 한꺼번에 낼 수 있는 소리 수. 붐빌 때는 작은 소리부터 버린다. */
+  #room(o) { return o.prio || o.bus === "top" ? 110 : (o.g ?? 1) < 0.3 ? 46 : 72; }
   #route(src, g, o) {
     let n = src; if (o.lp) { const f = this.ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; n.connect(f); n = f; }
     n.connect(g); n = g; if (o.pan && this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); n.connect(p); n = p; }
@@ -86,7 +95,7 @@ export class Sound {
   /** 실시간 전자음. o: f 시작Hz, to 끝Hz, type, a, h, d, g, t, pan, send, lp, bus */
   osc(o) {
     if (this.log) this.log.push({ at: +this.clock.toFixed(3), name: "osc", g: o.g ?? 0.3, rate: o.f, t: o.t ?? 0 });
-    if (!this.ctx || this.voices > 56) return; const t = this.ctx.currentTime + (o.t ?? 0), a = o.a ?? 0.003, h = o.h ?? 0, d = o.d ?? 0.2, G = o.g ?? 0.3, s = this.ctx.createOscillator(), g = this.ctx.createGain();
+    if (!this.ctx || this.voices > this.#room(o)) return; const t = this.ctx.currentTime + (o.t ?? 0), a = o.a ?? 0.003, h = o.h ?? 0, d = o.d ?? 0.2, G = o.g ?? 0.3, s = this.ctx.createOscillator(), g = this.ctx.createGain();
     s.type = o.type ?? "sine"; s.frequency.setValueAtTime(o.f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(Math.max(1, o.to), t + (o.slide ?? a + h + d));
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(G, t + a); g.gain.setValueAtTime(G, t + a + h); g.gain.exponentialRampToValueAtTime(0.0001, t + a + h + d);
     this.#route(s, g, o); s.start(t); s.stop(t + a + h + d + 0.02); this.voices++; s.onended = () => { this.voices--; g.disconnect(); };
@@ -115,13 +124,16 @@ export class Sound {
   }
   /** 매 프레임 껍데기가 부른다. */
   frame(dt) { this.clock += dt; for (const q of this.seqs) q.run(); }
-  stopAll() { for (const h of [...this.live]) h.stop(0.05); for (const q of [...this.seqs]) q.stop(); if (this.ctx) { this.muffle(0, 0.02); this.hushG.gain.cancelScheduledValues(this.t); this.hushG.gain.setValueAtTime(1, this.t); this.amb.gain.cancelScheduledValues(this.t); this.amb.gain.setValueAtTime(1, this.t); } }
+  stopAll() { for (const h of [...this.live]) h.stop(0.05); for (const q of [...this.seqs]) q.stop(); if (this.ctx) { this.muffle(0, 0.02); for (const n of [this.hushG, this.wetH]) { n.gain.cancelScheduledValues(this.t); n.gain.setValueAtTime(1, this.t); } this.amb.gain.cancelScheduledValues(this.t); this.amb.gain.setValueAtTime(1, this.t); } }
 
   // ---- 극적인 정적
   /** 배경음만 level 로 낮췄다가 돌아온다. */
   duck(level = 0.2, hold = 0.2, rel = 0.4) { if (!this.ctx) return; const g = this.amb.gain, t = this.t; g.cancelScheduledValues(t); g.setTargetAtTime(level, t, 0.012); g.setTargetAtTime(1, t + hold, rel / 3); }
-  /** top 버스만 남기고 전부 조용히. 터지기 직전의 숨 멎는 순간에. */
-  hush(hold = 0.2, rel = 0.05, level = 0.02) { if (this.log) this.log.push({ at: +this.clock.toFixed(3), name: "(정적)", g: level, rate: 1, t: hold }); if (!this.ctx) return; const g = this.hushG.gain, t = this.t; g.cancelScheduledValues(t); g.setTargetAtTime(level, t, 0.008); g.setTargetAtTime(1, t + hold, rel / 3); }
+  /** top 버스만 남기고 울림까지 전부 조용히. 터지기 직전의 숨 멎는 순간에. delay 초 뒤에 시작할 수도 있다. */
+  hush(hold = 0.2, rel = 0.05, level = 0.02, delay = 0) {
+    if (this.log) this.log.push({ at: +this.clock.toFixed(3), name: "(정적)", g: level, rate: 1, t: hold }); if (!this.ctx) return; const t = this.t + delay;
+    for (const n of [this.hushG, this.wetH]) { const g = n.gain; g.cancelScheduledValues(t); g.setTargetAtTime(level, t, 0.008); g.setTargetAtTime(1, t + hold, Math.max(0.004, rel / 3)); }
+  }
   /** 먹먹하게(물속, 집중). freq 0 이면 원래대로. */
   muffle(freq = 0, sec = 0.15) { if (!this.ctx) return; const f = this.lp.frequency, t = this.t; f.cancelScheduledValues(t); f.setTargetAtTime(freq || 20000, t, Math.max(0.005, sec / 3)); }
 }
