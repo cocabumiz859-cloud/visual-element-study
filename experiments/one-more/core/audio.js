@@ -6,26 +6,33 @@
 //   눌러 담기는 정말 큰 소리에만 걸리게 해 두었다. 작은 소리까지 키우면 터지는 순간이 덜 터진다.
 import { SR, noise, room, seamless } from "./dsp.js";
 
-export const NOISES = { white: () => seamless(noise(2.1, "white", 3)), pink: () => seamless(noise(2.6, "pink", 4)), brown: () => seamless(noise(3.1, "brown", 5)) };
+const ROOM = "(울림)";
+export const NOISES = { white: () => seamless(noise(2.1, "white", 3)), pink: () => seamless(noise(2.6, "pink", 4)), brown: () => seamless(noise(3.1, "brown", 5)), [ROOM]: () => room(1.5, 0.45) };
 
 export class Sound {
   constructor() {
-    this.ctx = null; this.muted = false; this.vol = 0.9; this.defs = new Map(Object.entries(NOISES)); this.raw = new Map(); this.bufs = new Map(); this.wait = new Set(); this.last = new Map(); this.live = new Set(); this.seqs = new Set(); this.voices = 0; this.shelf = new Map(); this.game = "";
+    this.ctx = null; this.muted = false; this.vol = 0.9; this.defs = new Map(Object.entries(NOISES)); this.raw = new Map(); this.bufs = new Map(); this.wait = new Set(); this.last = new Map(); this.live = new Set(); this.seqs = new Set(); this.voices = 0; this.shelf = new Map(); this.game = ""; this.woke = -1e9;
     /** 배열을 넣어 두면 재생 요청이 모두 기록된다(시험용). */
     this.log = null; this.clock = 0;
   }
 
   // ---- 켜기·끄기
+  /** 장치와 배선은 첫 손길보다 먼저 만들어 둔다. 만드는 데 40ms 넘게 걸려서, 누르는 순간에 하면 첫 손맛이 끊긴다. 소리는 unlock() 전까지 잠들어 있다. */
+  prepare() {
+    const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (this.ctx || !AC) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* 지원하지 않음 */ }
+    try { this.attach(new AC({ latencyHint: "interactive" })); } catch { /* 소리가 없어도 게임은 된다 */ }
+  }
   /** 사용자 동작 안에서 불러야 한다. 여러 번 불러도 된다. */
   unlock() {
-    if (!this.ctx) {
-      const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
-      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* 지원하지 않음 */ }
-      try { this.attach(new AC({ latencyHint: "interactive" })); } catch { return; }
-      this.#iosSilentSwitch();
-    }
-    if (this.ctx.state !== "running" && !this.offline) this.ctx.resume().catch(() => {});
+    this.prepare(); if (!this.ctx || this.offline) return;
+    if (this.ctx.state !== "running") { if (navigator.userActivation?.hasBeenActive !== false) this.woke = performance.now(); this.ctx.resume().catch(() => {}); }
+    if (!this.keep) this.#iosSilentSwitch(); else if (this.keep.paused) this.keep.play().catch(() => {});
+    this.#flush();
   }
+  /** 지금 낸 소리가 바로 들리는가. 잠든 장치에 쌓아 두면 깨어나는 순간 한꺼번에 터진다(깨어나는 중 0.25초는 봐 준다). */
+  get awake() { return !!this.ctx && (this.offline || this.ctx.state === "running" || performance.now() - this.woke < 250); }
+  #flush() { if (this.wait.size && this.awake) { for (const start of [...this.wait]) start(); this.wait.clear(); } }
   /** 아이폰 무음 스위치가 켜져 있어도 들리게: 소리 없는 <audio> 를 하나 돌려 재생 채널을 바꾼다. */
   #iosSilentSwitch() {
     try {
@@ -46,10 +53,10 @@ export class Sound {
     this.lp = ctx.createBiquadFilter(); this.lp.type = "lowpass"; this.lp.frequency.value = 20000; this.lp.Q.value = 0.4;
     const c = ctx.createDynamicsCompressor(); c.threshold.value = -6; c.knee.value = 4; c.ratio.value = 6; c.attack.value = 0.003; c.release.value = 0.12;
     const s = ctx.createWaveShaper(), k = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024 * 1.6; k[i] = Math.tanh(x * 1.15) * 0.92; } s.curve = k; const pre = G(1 / 1.6);
-    const v = ctx.createConvolver(); v.normalize = false; const ir = room(1.5, 0.45), ib = ctx.createBuffer(2, ir[0].length, SR); ib.copyToChannel(ir[0], 0); ib.copyToChannel(ir[1], 1); v.buffer = ib;
+    const v = ctx.createConvolver(); v.normalize = false; const ir = this.bake(ROOM), ib = ctx.createBuffer(2, ir[0].length, SR); ib.copyToChannel(ir[0], 0); ib.copyToChannel(ir[1], 1); v.buffer = ib;
     this.sfx.connect(this.hushG); this.amb.connect(this.hushG); this.hushG.connect(this.lp); this.lp.connect(c); this.top.connect(c); this.send.connect(v); v.connect(this.wet); this.wet.connect(this.wetH); this.wetH.connect(this.lp);
     c.connect(pre); pre.connect(s); s.connect(this.out); this.out.connect(ctx.destination);
-    for (const start of this.wait) start(); this.wait.clear(); return this;
+    this.#flush(); return this;
   }
   get t() { return this.ctx ? this.ctx.currentTime : 0; }
 
@@ -69,8 +76,8 @@ export class Sound {
     let b = this.bufs.get(name); if (b) return b; const x = this.bake(name); if (!x) return null;
     b = this.ctx.createBuffer(x.length, x[0].length, SR); x.forEach((c, i) => b.copyToChannel(c, i)); this.bufs.set(name, b); return b;
   }
-  /** 화면이 멈추지 않게 조금씩 나눠 굽는다. */
-  async prebake(names) { for (const n of [...Object.keys(NOISES), ...names]) if (!this.raw.has(n)) { this.bake(n); await new Promise((r) => setTimeout(r, 4)); } }
+  /** 화면이 멈추지 않게 조금씩 나눠 굽고, 장치가 있으면 바로 틀 수 있는 모양으로 담아 둔다. */
+  async prebake(names) { for (const n of [...Object.keys(NOISES), ...names]) if (!(this.ctx ? this.bufs : this.raw).has(n) && this.defs.has(n)) { this.ctx ? this.buf(n) : this.bake(n); await new Promise((r) => setTimeout(r, 4)); } }
 
   // ---- 틀기
   /**
@@ -79,7 +86,7 @@ export class Sound {
    */
   play(name, o = {}) {
     if (this.log) this.log.push({ at: +this.clock.toFixed(3), name, g: o.g ?? 1, rate: o.rate ?? 1, t: o.t ?? 0 });
-    if (!this.ctx || this.voices > this.#room(o)) return null;
+    if (!this.awake || this.voices > this.#room(o)) return null;
     const now = this.ctx.currentTime, t = now + (o.t ?? 0), key = typeof name === "string" ? name : "?"; if (!(o.t > 0)) { if (now - (this.last.get(key) ?? -1) < (o.gap ?? 0.012)) return null; this.last.set(key, now); }
     const b = this.buf(name); if (!b) return null;
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (o.det ?? 0.03)); g.gain.value = (o.g ?? 1) * (1 + (Math.random() * 2 - 1) * 0.06);
@@ -95,7 +102,7 @@ export class Sound {
   /** 실시간 전자음. o: f 시작Hz, to 끝Hz, type, a, h, d, g, t, pan, send, lp, bus */
   osc(o) {
     if (this.log) this.log.push({ at: +this.clock.toFixed(3), name: "osc", g: o.g ?? 0.3, rate: o.f, t: o.t ?? 0 });
-    if (!this.ctx || this.voices > this.#room(o)) return; const t = this.ctx.currentTime + (o.t ?? 0), a = o.a ?? 0.003, h = o.h ?? 0, d = o.d ?? 0.2, G = o.g ?? 0.3, s = this.ctx.createOscillator(), g = this.ctx.createGain();
+    if (!this.awake || this.voices > this.#room(o)) return; const t = this.ctx.currentTime + (o.t ?? 0), a = o.a ?? 0.003, h = o.h ?? 0, d = o.d ?? 0.2, G = o.g ?? 0.3, s = this.ctx.createOscillator(), g = this.ctx.createGain();
     s.type = o.type ?? "sine"; s.frequency.setValueAtTime(o.f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(Math.max(1, o.to), t + (o.slide ?? a + h + d));
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(G, t + a); g.gain.setValueAtTime(G, t + a + h); g.gain.exponentialRampToValueAtTime(0.0001, t + a + h + d);
     this.#route(s, g, o); s.start(t); s.stop(t + a + h + d + 0.02); this.voices++; s.onended = () => { this.voices--; g.disconnect(); };
@@ -116,14 +123,14 @@ export class Sound {
       g(v, sec) { want.g = v; T(g?.gain, v, sec); }, rate(v, sec) { want.rate = v; T(s?.playbackRate, v, sec); }, f(v, sec) { want.f = v; T(f?.frequency, Math.min(v, 20000), sec); }, pan(v) { want.pan = v; T(p?.pan, v, 0.05); },
       stop(sec = 0.08) { if (dead) return; T(g?.gain, 0, sec); dead = true; self.live.delete(h); self.wait.delete(start); try { s?.stop(self.ctx.currentTime + sec + 0.1); } catch { /* 이미 멈춤 */ } },
     };
-    this.live.add(h); if (this.ctx) start(); else this.wait.add(start); return h;
+    this.live.add(h); if (this.awake) start(); else this.wait.add(start); return h;
   }
   /** 박자 맞춰 부르기. step() 은 다음 칸까지의 초를 돌려준다. fn(칸번호, 몇초뒤) 안에서 play(..., {t}) 로 예약한다. */
   seq(step, fn) {
     const q = { i: 0, next: this.t + 0.05, on: true, stop: () => { q.on = false; this.seqs.delete(q); } }; q.run = () => { if (!q.on || !this.ctx || (this.ctx.state !== "running" && !this.offline)) { q.next = Math.max(q.next, this.t + 0.02); return; } if (this.t - q.next > 0.3) q.next = this.t + 0.02; while (q.next < this.t + 0.1) { fn(q.i++, Math.max(0, q.next - this.t)); q.next += Math.max(0.02, step()); } }; this.seqs.add(q); return q;
   }
   /** 매 프레임 껍데기가 부른다. */
-  frame(dt) { this.clock += dt; for (const q of this.seqs) q.run(); }
+  frame(dt) { this.clock += dt; this.#flush(); for (const q of this.seqs) q.run(); }
   stopAll() { for (const h of [...this.live]) h.stop(0.05); for (const q of [...this.seqs]) q.stop(); if (this.ctx) { this.muffle(0, 0.02); for (const n of [this.hushG, this.wetH]) { n.gain.cancelScheduledValues(this.t); n.gain.setValueAtTime(1, this.t); } this.amb.gain.cancelScheduledValues(this.t); this.amb.gain.setValueAtTime(1, this.t); } }
 
   // ---- 극적인 정적

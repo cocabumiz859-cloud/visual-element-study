@@ -177,13 +177,13 @@ if (!TEST) try {
 } catch { oven = null; }
 async function bakeFor(id, names, my) {
   for (oven?.postMessage(id); oven && !snd.ready(names) && my === token; ) { await wait(60); if (++bakeFor.n > 60) break; } bakeFor.n = 0;
-  if (my === token) snd.prebake(names); // 일꾼이 없거나 늦으면 여기서 조금씩 굽는다
+  if (my === token) { snd.prepare(); snd.prebake(names); } // 일꾼이 없거나 늦으면 여기서 조금씩 굽는다
 }
 bakeFor.n = 0;
 /** 게임 모듈의 *warm({W, H, dpr}) 는 무거운 그림 재료를 한 조각씩 만들어 두는 생성기다. 고르는 화면이 한가할 때만 한 조각씩 돌린다. */
 const idle = () => new Promise((r) => (globalThis.requestIdleCallback ? requestIdleCallback(r, { timeout: 250 }) : setTimeout(r, 30)));
 async function warm() {
-  await wait(900);
+  await wait(900); await idle(); snd.prepare();
   for (const g of GAMES) try {
     while (st !== "home") await wait(700); const { default: m } = await g.load(), b = homeView.getBoundingClientRect(); await wait(120);
     for (const _ of m.warm?.({ W: Math.round(b.width), H: Math.round(b.height), dpr: dprFor(b.width, b.height) }) ?? []) { await idle(); while (st !== "home") await wait(700); }
@@ -211,7 +211,8 @@ function paintCounts() {
 }
 let pn = -1;
 function drawPosters(force) {
-  if (homeView.hidden) return; const t = performance.now() / 1000; if (!force && (calm || t - pn < 1 / 31)) return; pn = t;
+  // 움직임 줄이기에서는 멈춘 한 장면만 보여 준다. 재료를 나눠 굽는 그림이 있어 이따금 다시 그린다.
+  const n = performance.now() / 1000, t = calm ? 1.3 : n; if (homeView.hidden || (!force && n - pn < (calm ? 0.5 : 1 / 31))) return; pn = n;
   for (const [i, el] of [...$("cards").children].entries()) {
     const c = el.firstChild, w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 1.6); if (!w) continue;
     const W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }

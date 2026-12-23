@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 /* 끝: 장면을 가리지 않고 숫자와 버튼만 얹는다 */
 #over{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:2px;text-align:center;padding:56px 16px max(26px,env(safe-area-inset-bottom,0px));pointer-events:none;color:var(--over-ink);font-family:var(--font),"Black Han Sans",var(--sys);font-weight:400;background:linear-gradient(transparent,var(--over-shade) 46%)}
 #over[data-place=top]{inset:0 0 auto;background:linear-gradient(var(--over-shade) 54%,transparent);padding:26px 16px 56px}
-#o-line{font-size:calc(clamp(24px,6.4vw,38px)*var(--fs));line-height:1.15;text-wrap:balance;animation:pop .32s .05s cubic-bezier(.2,1.7,.4,1) backwards}
+#o-line{font-size:calc(clamp(24px,6.4vw,38px)*var(--fs));line-height:1.15;text-wrap:balance;word-break:keep-all;overflow-wrap:break-word;animation:pop .32s .05s cubic-bezier(.2,1.7,.4,1) backwards}
 #o-line:empty,#o-sub:empty{display:none}
 #o-score{font-size:calc(clamp(68px,19vw,132px)*var(--fs));line-height:1;letter-spacing:-.01em;white-space:nowrap;animation:pop .34s cubic-bezier(.2,1.7,.4,1) backwards}
 #o-score small{font-size:.42em;margin-left:.08em}
