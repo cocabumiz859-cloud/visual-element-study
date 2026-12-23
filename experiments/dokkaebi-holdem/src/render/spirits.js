@@ -1,0 +1,64 @@
+// 도깨비 셋: 빈 옷 + 떠 있는 탈 + 목깃에서 솟는 혼불. 표정은 탈의 각도로, 속내는 불꽃으로 드러난다.
+import * as T from '../../vendor/three.js';
+import { lit, U } from './material.js';
+import { SpiritFire } from './fire.js';
+import { LAYER } from './engine.js';
+import { FIRE_COLORS, SEAT_R } from '../config.js';
+
+export const KEYS = ['', 'yangban', 'gaksi', 'beom'];
+const PIVOT = new T.Vector3(0, .88, -.02);
+const spring = (o, k, tgt, dt, f = 5) => { const w = f, d = tgt - o[k]; const v = o['v_' + k] = (o['v_' + k] || 0) + (d * w * w - (o['v_' + k] || 0) * 2 * w * .82) * dt; o[k] += v * dt; };
+
+// 옷: 숨·흔들림·기울임·소매 들기·무너짐·소멸(가장자리가 타는 듯한 사라짐)
+const BODY_V = /* glsl */`uniform vec4 uPose; /* x 옆기울, y 앞기울, z 숨, w 팔 */ uniform vec2 uFall; uniform float uPh; out vec3 vL;`;
+const BODY_M = (sway) => /* glsl */`vL=position; float hh=sat(p.y/.85); float sw=${sway}; float t=uTime; vec3 q0=p;
+ float br=uPose.z; p.xz*=1.+.012*br*smoothstep(.25,.62,p.y)*(1.-smoothstep(.70,.82,p.y)); p.y+=.004*br*smoothstep(.4,.8,p.y);
+ p.x+=uPose.x*hh*hh; p.z+=uPose.y*hh*hh; float w1=sin(t*1.3+uPh+q0.y*7.+q0.x*3.)*.6+sin(t*2.1+uPh*2.+q0.x*9.)*.4; p.z+=sw*w1*.0065; p.x+=sw*sin(t*1.05+uPh+q0.z*6.)*.005; p.y+=sw*uPose.w*.055*smoothstep(-.05,.35,q0.z); p.z+=sw*uPose.w*.050*smoothstep(-.05,.35,q0.z);
+ if(uFall.x>0.){ float c=uFall.x; float lag=sat(c*1.7-(1.-hh)*.45); float k=lag*lag*(3.-2.*lag); float cr=vnoise(q0.xz*9.+q0.y*5.)-.5; float tgt=.055+.10*exp(-dot(q0.xz,q0.xz)*5.)+cr*.075+.02*sin(q0.y*40.+q0.x*20.); p.y=mix(p.y,max(tgt*(.6+.5*hh),.012),k); p.xz*=1.+k*(.22-.42*hh*0.)+k*cr*.35; n=normalize(mix(n,normalize(vec3(cr*2.,1.,sin(q0.y*30.)*.8)+n*.7),k*.7)); }`;
+const DIS_F = /* glsl */`uniform vec2 uFall; uniform vec3 uFireC; in vec3 vL;`;
+const DIS_FN = /* glsl */`float disField(vec3 q){return vfbm(q.xy*9.+q.z*7.)*.75+vfbm(q.zx*23.+q.y*17.)*.25;}`;
+const DIS_S = /* glsl */`if(uFall.y>0.){ float f=disField(vL)*.72+.28*sat(vL.y*1.1), b=uFall.y*1.10-.05; float e=f-b; if(e<0.)discard; s.albedo*=mix(1.,.04,smoothstep(.10,.01,e)); s.emis+=mix(uFireC*3.,vec3(2.5)+uFireC*8.,smoothstep(.03,0.,e))*smoothstep(.045,0.,e); }`;
+
+export class Spirit {
+  /** pak: char_<key>.pak 의 메시 목록, tex(name,{srgb}) → Texture */
+  constructor(eng, seat, pak, tex) {
+    this.eng = eng; this.seat = seat; this.key = KEYS[seat]; this.color = FIRE_COLORS[seat]; this.root = new T.Group(); this.head = new T.Group(); this.head.position.copy(PIVOT); this.root.add(this.head); eng.scene.add(this.root);
+    const C = this.C = { uPose: { value: new T.Vector4() }, uFall: { value: new T.Vector2() }, uPh: { value: seat * 2.1 }, uFireC: { value: new T.Vector3(...this.color) }, uEye: { value: 1 } }; const col = n => tex(n + '_col', { srgb: true }), dat = n => tex(n);
+    const own = { 'FIRE_W(i)': `(i==${seat}?.32:1.)`, FIRE_WRAP: '0.02' };
+    const F = (name, o, sway = 'vC.g') => lit({ name, vcol: true, defines: own, uniforms: C, vertPars: BODY_V, vertMain: BODY_M(sway), fragPars: DIS_F + DIS_FN, side: T.DoubleSide, discardPars: DIS_F + DIS_FN, discard: 'if(uFall.y>0.&&disField(vL)*.72+.28*sat(vL.y*1.1)<uFall.y*1.10-.05)discard;', ...o, surf: `${o.ao === false ? '' : 's.ao*=vC.r;'} ${o.surf || ''} ${DIS_S}` });
+    const H = (name, o) => lit({ name, vcol: true, uniforms: C, vertPars: 'uniform vec2 uFall; out vec3 vL;', vertMain: 'vL=position+vec3(0.,.88,0.);', fragPars: DIS_F + DIS_FN + 'uniform float uEye;', ...o, surf: `${o.ao === false ? '' : 's.ao*=vC.r;'} ${o.surf || ''} ${DIS_S}` });
+    const m3 = n => ({ col: col(n), nrm: dat(n + '_nrm'), orm: dat(n + '_orm') });
+    // 천은 안쪽에서 비치는 혼불을 조금 통과시킨다
+    const inner = k => `s.emis+=uFireC*s.albedo*${k}*exp(-max(0.,.80-vL.y)*9.)*smoothstep(.17,.05,length(vL.xz-vec2(0.,-.01)))*(gl_FrontFacing?.6:2.2);`;
+    const mats = {
+      chr_ivory: () => F('chr_ivory', { maps: m3('chr_ivory'), sheen: .16, sheenCol: [1, .95, .86], trans: .10, nrm: 1.1, surf: inner(1.6) }), chr_crimson: () => F('chr_crimson', { maps: m3('chr_crimson'), sheen: .30, sheenCol: [1, .35, .28], trans: .08, surf: inner(1.6) }), chr_white: () => F('chr_white', { maps: m3('chr_white'), sheen: .12, trans: .12, surf: inner(1.2) }), chr_quilt: () => F('chr_quilt', { maps: m3('chr_quilt'), sheen: .55, sheenCol: [.36, .50, 1], nrm: 1.2, surf: '' + inner(1.2) }), chr_saekdong: () => F('chr_saekdong', { maps: m3('chr_saekdong'), sheen: .16, sheenCol: [1, .8, .7], trans: .08 }),
+      chr_orn: () => F('chr_orn', { maps: { col: col('chr_orn'), orm: dat('chr_orn_orm') }, coat: .35, coatRough: .10 }), chr_fur: () => F('chr_fur', { ao: false, vc: 'tint', rough: .72, sheen: .45, sheenCol: [.8, .62, .46], trans: .10 }, '.35'),
+    };
+    const headMats = {
+      chr_orn: () => H('chr_orn_h', { maps: { col: col('chr_orn'), orm: dat('chr_orn_orm') }, coat: .35, coatRough: .10, side: T.DoubleSide }), chr_bamboo: () => H('chr_bamboo', { maps: m3('chr_bamboo'), side: T.DoubleSide, surf: 'if(!gl_FrontFacing||s.Ng.y<0.)s.albedo*=.55;' }), chr_hair: () => H('chr_hair', { color: [.0042, .0034, .0032], rough: .36, surf: 'float hs=vnoise(vec2(uv.x*150.,uv.y*2.));s.rough=.28+.25*hs;s.albedo*=.7+hs;s.specOcc=.8;' }), chr_snow: () => H('chr_snow', { color: [.70, .80, .95], rough: .78, trans: .3, surf: 's.albedo*=.9+.2*vnoise(vL.xz*90.);' }), chr_fur: () => H('chr_mane', { ao: false, vc: 'tint', rough: .70, sheen: .4, sheenCol: [1, .75, .5], trans: .10, side: T.DoubleSide }),
+      chr_white: () => H('chr_white_h', { maps: m3('chr_white'), side: T.DoubleSide }), chr_crimson: () => H('chr_crimson_h', { maps: m3('chr_crimson'), side: T.DoubleSide }),
+      chr_horsehair: () => H('chr_horsehair', { maps: { col: col('chr_horsehair'), nrm: dat('chr_horsehair_nrm') }, rough: .42, ao: false, side: T.DoubleSide, transparent: true, depthWrite: false, cast: true, surf: 's.albedo=vec3(.010,.009,.010); s.alpha=1.-pow(max(1.-s.alpha,0.),1./clamp(abs(dot(gN,s.V)),.30,1.)); if(vL.y>1.274)s.alpha=max(s.alpha,.86);', discard: 'if(texture(tCol,uv).a<.42+.35*ign(gl_FragCoord.xy))discard;' }),
+      ['mask_' + this.key]: () => H('mask', { maps: { col: tex('mask_' + this.key + '_col', { srgb: true }), nrm: dat('mask_' + this.key + '_nrm'), orm: dat('mask_' + this.key + '_orm') }, ormNoMetal: true, metal: 0, coat: .42, coatRough: .20, side: T.DoubleSide, surf: `float hole=orm.b; if(!gl_FrontFacing){ s.albedo=vec3(.10,.055,.03); s.emis+=uFireC*.55; } s.emis+=(uFireC*1.05+uFireC*uFireC*.5)*hole*hole*uEye*(.55+.45*vnoise(vL.xy*38.+vec2(0.,-uTime*1.3))); s.coat*=1.-hole;` }),
+    };
+    const cache = {}, get = (set, n, tag) => cache[tag + n] || (cache[tag + n] = (set[n] || (() => { console.warn('재질 없음', n); return F('x', { color: [1, 0, 1] }); }))());
+    this.meshes = []; for (const o of pak) { const inHead = /_(hat|mask|mane)/.test(o.name), m = new T.Mesh(o.geometry, get(inHead ? headMats : mats, o.mat, inHead ? 'h' : 'b')); m.name = o.name; m.frustumCulled = false; m.layers.enable(LAYER.CAST); m.layers.enable(LAYER.REFLECT); (inHead ? this.head : this.root).add(m); eng.casters.push(m); this.meshes.push(m); if (o.lite) eng.lite(m, o.geometry, o.lite); if (o.mat === 'chr_horsehair') m.renderOrder = 3; if (/_mask/.test(o.name)) this.maskMesh = m; }
+    this.fire = new SpiritFire(eng, { color: this.color, seed: seat * 3.1 + .7, half: [.27, .47, .27], intensity: 2.6, veil: seat === 1 ? [-.046, .114, .112, .352] : null });
+    // 목표값(연출이 바꾸는 값)과 현재값
+    this.want = { pitch: 0, yaw: 0, roll: 0, leanX: 0, leanZ: 0, arm: 0, power: 1, flare: 0, calm: 0, eye: 1, lift: 0 }; this.st = { ...this.want }; this.gaze = new T.Vector3(0, .5, 0); this.fall = 0; this.dissolve = 0; this.alive = true; this.light = 1; this.talk = 0; this.nod = 0; this.shake = 0; this.headDrop = 0;
+  }
+  place(deg) { const a = deg * Math.PI / 180; this.root.position.set(Math.cos(a) * SEAT_R, 0, -Math.sin(a) * SEAT_R); this.root.rotation.y = Math.atan2(-this.root.position.x, -this.root.position.z); this.root.updateMatrixWorld(); this.pos = this.root.position; }
+  /** 상대 월드 위치(이름표·말풍선용) */
+  anchor(y = 1.42, out = new T.Vector3()) { return out.set(0, y, 0).applyMatrix4(this.root.matrixWorld); }
+  setTell({ pitch, flare, calm, power, lean, roll } = {}) { const w = this.want; if (pitch != null) w.pitch = pitch; if (flare != null) w.flare = flare; if (calm != null) w.calm = calm; if (power != null) w.power = power; if (lean != null) w.leanZ = lean; if (roll != null) w.roll = roll; }
+  update(t, dt) {
+    const s = this.st, w = this.want, ph = this.seat * 2.1; dt = Math.min(dt, .05); for (const k of ['pitch', 'roll', 'leanX', 'leanZ', 'arm', 'lift']) spring(s, k, w[k], dt, k === 'arm' ? 7 : 5); for (const k of ['power', 'flare', 'calm', 'eye']) s[k] += (w[k] - s[k]) * Math.min(1, dt * 4);
+    // 시선: 바라볼 점을 로컬로 바꿔 요/피치
+    const g = this.root.worldToLocal(this._g ? this._g.copy(this.gaze) : (this._g = this.gaze.clone())); const yaw = Math.max(-.95, Math.min(.95, Math.atan2(g.x, Math.max(g.z, .05)))), pit = Math.max(-.42, Math.min(.30, Math.atan2(g.y - 1.10, Math.hypot(g.x, g.z)) * .75)); spring(s, 'yaw', yaw * .78, dt, 4.2); s.gp = s.gp ?? pit; s.gp += (pit - s.gp) * Math.min(1, dt * 4);
+    const br = Math.sin(t * 1.25 + ph) * .5 + .5; const bob = Math.sin(t * .92 + ph * 1.7) * .0075 + Math.sin(t * 1.7 + ph) * .003; const nod = this.nod > 0 ? Math.sin((1 - this.nod) * Math.PI * 4) * .10 * this.nod : 0, shk = this.shake > 0 ? Math.sin((1 - this.shake) * Math.PI * 7) * .16 * this.shake : 0; this.nod = Math.max(0, this.nod - dt * 1.25); this.shake = Math.max(0, this.shake - dt * 1.1); const tk = this.talk > 0 ? (Math.sin(t * 17) * .5 + Math.sin(t * 11.3 + 1)) * .020 * Math.min(1, this.talk * 3) : 0; this.talk = Math.max(0, this.talk - dt);
+    // 혼불 위에 뜬 탈: 몸의 기울임을 따라가되 조금 늦게
+    const h = this.head; h.position.set(PIVOT.x + s.leanX * 1.08, PIVOT.y + bob + s.lift - this.headDrop, PIVOT.z + s.leanZ * 1.08 + this.headDrop * .18); h.rotation.order = 'YXZ'; h.rotation.set(-(s.pitch + s.gp) + nod + tk + this.headDrop * 1.6, s.yaw + shk + Math.sin(t * .43 + ph) * .025, s.roll + Math.sin(t * .61 + ph * 2) * .018);
+    const u = this.C; u.uPose.value.set(s.leanX, s.leanZ, br, s.arm); u.uFall.value.set(this.fall, this.dissolve); const f = this.fire; f.power = s.power * this.light; f.uniforms.uFlare.value = s.flare; f.uniforms.uCalm.value = s.calm; u.uEye.value = s.eye * f.flicker * this.light * Math.min(1, s.power);
+    f.mesh.position.copy(h.position).add(this._o || (this._o = new T.Vector3(0, .43, -.015))).applyMatrix4(this.root.matrixWorld); f.uniforms.uLean.value.set(Math.sin(t * .7 + ph) * .03 - s.leanX * .3, 0, -.04 - s.leanZ * .3).applyAxisAngle(new T.Vector3(0, 1, 0), this.root.rotation.y); f.update(t);
+    const L = this.light * s.power * f.flicker * (1 + s.flare * .55); U.uFirePos.value[this.seat].set(0, .985 - this.headDrop, .015).applyMatrix4(this.root.matrixWorld); U.uFireCol.value[this.seat].set(...this.color).multiplyScalar(1.15 * L);
+  }
+}
