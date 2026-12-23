@@ -9,6 +9,11 @@ import { SR, noise, room, seamless } from "./dsp.js";
 const ROOM = "(울림)";
 export const NOISES = { white: () => seamless(noise(2.1, "white", 3)), pink: () => seamless(noise(2.6, "pink", 4)), brown: () => seamless(noise(3.1, "brown", 5)), [ROOM]: () => room(1.5, 0.45) };
 
+/** 울림 파형은 장치와 빠르기(표본율)가 똑같아야 붙는다. 태블릿·휴대폰은 대개 48000 이라 거기에 맞춰 늘이고, 크기도 그만큼 맞춘다. */
+function fit(x, rate) {
+  if (rate === SR) return x; const k = SR / rate, y = new Float32Array(Math.floor((x.length - 1) / k)); for (let i = 0; i < y.length; i++) { const p = i * k, j = p | 0; y[i] = (x[j] + (x[j + 1] - x[j]) * (p - j)) * k; } return y;
+}
+
 export class Sound {
   constructor() {
     this.ctx = null; this.muted = false; this.vol = 0.9; this.defs = new Map(Object.entries(NOISES)); this.raw = new Map(); this.bufs = new Map(); this.wait = new Set(); this.last = new Map(); this.live = new Set(); this.seqs = new Set(); this.voices = 0; this.shelf = new Map(); this.game = ""; this.woke = -1e9;
@@ -53,9 +58,13 @@ export class Sound {
     this.lp = ctx.createBiquadFilter(); this.lp.type = "lowpass"; this.lp.frequency.value = 20000; this.lp.Q.value = 0.4;
     const c = ctx.createDynamicsCompressor(); c.threshold.value = -6; c.knee.value = 4; c.ratio.value = 6; c.attack.value = 0.003; c.release.value = 0.12;
     const s = ctx.createWaveShaper(), k = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024 * 1.6; k[i] = Math.tanh(x * 1.15) * 0.92; } s.curve = k; const pre = G(1 / 1.6);
-    const v = ctx.createConvolver(); v.normalize = false; const ir = this.bake(ROOM), ib = ctx.createBuffer(2, ir[0].length, SR); ib.copyToChannel(ir[0], 0); ib.copyToChannel(ir[1], 1); v.buffer = ib;
-    this.sfx.connect(this.hushG); this.amb.connect(this.hushG); this.hushG.connect(this.lp); this.lp.connect(c); this.top.connect(c); this.send.connect(v); v.connect(this.wet); this.wet.connect(this.wetH); this.wetH.connect(this.lp);
+    this.sfx.connect(this.hushG); this.amb.connect(this.hushG); this.hushG.connect(this.lp); this.lp.connect(c); this.top.connect(c);
     c.connect(pre); pre.connect(s); s.connect(this.out); this.out.connect(ctx.destination);
+    // 울림은 스피커까지 다 이은 뒤에 붙인다. 울림이 안 되는 기기에서도 나머지 소리는 나야 한다.
+    try {
+      const v = ctx.createConvolver(); v.normalize = false; const ir = this.bake(ROOM).map((x) => fit(x, ctx.sampleRate)), ib = ctx.createBuffer(2, ir[0].length, ctx.sampleRate); ir.forEach((x, i) => ib.copyToChannel(x, i)); v.buffer = ib;
+      this.send.connect(v); v.connect(this.wet); this.wet.connect(this.wetH); this.wetH.connect(this.lp);
+    } catch (e) { console.warn("울림 없이 소리를 냅니다:", e); }
     this.#flush(); return this;
   }
   get t() { return this.ctx ? this.ctx.currentTime : 0; }
