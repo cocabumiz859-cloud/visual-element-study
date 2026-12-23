@@ -1,0 +1,16 @@
+// 실제 한 판의 소리를 통째로 녹음한다(실시간이 아니라 계산으로). 큰 소리 직전의 정적, 넘침, 단조로움을 눈으로 확인한다.
+//   node tests/mix.mjs <id> [--bot greedy] [--seed 3] [--sec 20] [--from 0] [--wav 파일.wav] [--out 파일.png]
+import { args, boot } from "./lib.mjs"; import os from "node:os"; import path from "node:path"; import fs from "node:fs"; import { wav } from "./wav.mjs";
+const a = args(), id = a._[0], sec = +(a.sec ?? 20), out = path.resolve(a.out ?? path.join(process.env.SHOTS ?? os.tmpdir(), `${id}-mix.png`)), b = await boot({ size: "1500x600" });
+const r = await b.page.evaluate(async ({ id, bot, seed, sec, from }) => {
+  const { draw } = await import("/tests/spectro.js"), B = await import(`/tests/bots/${id}.js`), pol = B.policies[bot], N = Math.round(sec * 60), ctx = new OfflineAudioContext(2, Math.round(44100 * sec), 44100); T.snd.muted = false; T.snd.attach(ctx, true); T.kit.blind = true; await T.open(id, seed); const mem = { r: (seed * 7919) | 0, t: 0 }, marks = []; let st = T.st;
+  const one = () => { if (T.st === "ready" || T.st === "play") { mem.t += 1 / 60; const u = pol(T.inst.sim(), mem, 1 / 60); if (u) T.inst.drive(u); } T.step(1 / 60); };
+  for (let i = 0; i < from * 60; i++) one(); T.snd.log.length = 0; const k0 = T.snd.clock;
+  for (let i = 1; i < N; i++) ctx.suspend(i / 60).then(() => { one(); if (T.st !== st) { marks.push({ at: i / 60, name: T.st, color: "#f55", row: 1 }); st = T.st; } ctx.resume(); });
+  one(); const buf = await ctx.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1), M = L.map((v, i) => (v + R[i]) / 2), seen = {}; for (const e of T.snd.log) { const n = e.name; if ((seen[n] ?? -9) + 0.8 < e.at) marks.push({ at: e.at - k0 + (e.t || 0), name: n, row: 2 + (marks.length % 5) }); seen[n] = e.at; }
+  document.body.innerHTML = ""; const c = document.createElement("canvas"); c.width = 1480; c.height = 420; c.style.display = "block"; document.body.append(c); const m = draw(c.getContext("2d"), M, 0, 0, 1480, 420, `${id} ${bot} #${seed}`, marks), env = []; for (let i = 0; i < M.length; i += 4410) { let s = 0, k = Math.min(M.length, i + 4410); for (let j = i; j < k; j++) s += M[j] * M[j]; env.push(+Math.sqrt(s / (k - i)).toFixed(3)); }
+  const cnt = {}; for (const e of T.snd.log) cnt[e.name] = (cnt[e.name] ?? 0) + 1; const enc = (x) => { const u = new Uint8Array(x.buffer, x.byteOffset, x.byteLength); let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }; return { m, env, cnt, L: enc(L), R: enc(R) };
+}, { id, bot: a.bot ?? "greedy", seed: +(a.seed ?? 1), sec, from: +(a.from ?? 0) });
+console.log(`최대 ${r.m.peak.toFixed(2)} · 평균RMS ${r.m.rms.toFixed(3)} · 0.1초마다 크기:\n${r.env.map((v) => String(Math.round(v * 100)).padStart(2)).join(" ")}\n재생 횟수: ${JSON.stringify(r.cnt)}`); if (r.m.peak > 0.99) console.log("주의: 최대치가 한계에 닿음");
+await b.page.locator("canvas").screenshot({ path: out }); console.log(out); if (a.wav) { const d = (s) => { const u = Buffer.from(s, "base64"); return new Float32Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); }; fs.writeFileSync(a.wav, wav([d(r.L), d(r.R)])); console.log(a.wav); }
+if (b.errors.length) { console.error("화면 오류:\n" + [...new Set(b.errors)].slice(0, 8).join("\n")); process.exitCode = 1; } await b.close();

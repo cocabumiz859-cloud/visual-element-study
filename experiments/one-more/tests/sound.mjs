@@ -1,0 +1,15 @@
+// 귀 대신 눈으로 소리 듣기: 게임의 모든 재료 소리를 파형+스펙트로그램 한 장과 숫자로 보여 준다.
+//   node tests/sound.mjs <id> [--only boom,tick] [--wav 폴더] [--out 파일.png]
+import { args, boot } from "./lib.mjs"; import os from "node:os"; import path from "node:path"; import fs from "node:fs";
+const a = args(), id = a._[0], out = path.resolve(a.out ?? path.join(process.env.SHOTS ?? os.tmpdir(), `${id}-sounds.png`)), b = await boot({ size: "1500x900", file: "tests/blank.html" });
+const r = await b.page.evaluate(async ({ id, only }) => {
+  const S = (await import(`/games/${id}/sounds.js`)).default, { draw } = await import("/tests/spectro.js"), names = Object.keys(S).filter((n) => !only || only.split(",").includes(n)), rows = [], C = 5, cw = 296, ch = 150;
+  document.body.innerHTML = ""; const c = document.createElement("canvas"); c.width = C * cw; c.height = Math.ceil(names.length / C) * ch; c.style.cssText = "display:block"; document.body.append(c); document.body.style.cssText = "display:block;overflow:visible;height:auto;background:#111"; document.documentElement.style.height = "auto"; const g = c.getContext("2d");
+  names.forEach((n, i) => { const t0 = performance.now(); let x = S[n](); const ms = performance.now() - t0, stereo = Array.isArray(x); if (stereo) x = x[0]; const m = draw(g, x, (i % C) * cw, Math.floor(i / C) * ch, cw - 6, ch - 6, n); rows.push({ name: n, ...m, ms: +ms.toFixed(0), stereo }); });
+  return { rows, h: c.height, wav: names.map((n) => { let x = S[n](); if (Array.isArray(x)) x = x[0]; const u = new Uint8Array(x.buffer, x.byteOffset, x.byteLength); let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return [n, btoa(s)]; }) };
+}, { id, only: a.only === true ? null : a.only });
+console.log("이름             길이    최대   평균RMS  시작ms  중심Hz   굽기ms  주의"); let total = 0;
+for (const x of r.rows) { total += x.ms; const w = []; if (x.peak > 1.001) w.push("넘침(찌그러짐)"); if (x.peak < 0.05) w.push("너무 작음"); if (x.dc > 0.03) w.push("직류 치우침"); if (x.tail > 0.02) w.push("끝에서 툭 끊김"); if (x.head > 0.2) w.push("첫 표본이 큼(딱 소리)"); if (x.ms > 60) w.push("굽는 시간이 김"); if (x.nan) w.push("NaN!"); console.log(`${x.name.padEnd(15)}${x.dur.toFixed(2).padStart(6)}초 ${x.peak.toFixed(2).padStart(6)} ${x.rms.toFixed(3).padStart(8)} ${x.attack.toFixed(0).padStart(7)} ${x.cent.toFixed(0).padStart(7)} ${String(x.ms).padStart(7)}   ${w.join(", ")}`); }
+console.log(`굽는 시간 합계 ${total}ms`); await b.page.setViewportSize({ width: 1500, height: Math.min(4000, r.h) }); await b.page.locator("canvas").screenshot({ path: out }); console.log(out);
+if (a.wav) { const { wav } = await import("./wav.mjs"); for (const [n, s] of r.wav) { const u = Buffer.from(s, "base64"); fs.mkdirSync(a.wav, { recursive: true }); fs.writeFileSync(path.join(a.wav, n + ".wav"), wav([new Float32Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.length))])); } console.log("wav:", a.wav); }
+if (b.errors.length) { console.error(b.errors.join("\n")); process.exitCode = 1; } await b.close();
