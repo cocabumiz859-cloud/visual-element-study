@@ -87,7 +87,7 @@ export class Hud {
     up.style.display = L.canRaise ? '' : 'none'; this.word = L.currentBet > 0 ? '올리기' : '걸기'; up.querySelector('b').textContent = this.word; fold.classList.toggle('dim', !!L.canCheck); this.bb = ctx.bb;
     if (L.canRaise) { const base = L.currentBet, p = L.pot + L.toCall, c = v => clamp(Math.round(v / 10) * 10, L.minRaiseTo, L.maxRaiseTo), list = [['최소', L.minRaiseTo], ['판돈 ½', c(base + p * .5)], ['판돈 ¾', c(base + p * .75)], ['판돈만큼', c(base + p)], ['올인', L.maxRaiseTo]].filter(([, v], i, a) => i === 0 || i === 4 || (v > L.minRaiseTo && v < L.maxRaiseTo && v !== a[i - 1][1])); this.$.pre.innerHTML = list.map(([n, v]) => `<button data-v="${v}">${n}<small>${won(v)}</small></button>`).join(''); this._amount(c(base + p * .6)); }
     this.$.peek.innerHTML = `${(ctx.hole || []).map(c => this.card(c)).join('')}${ctx.board?.length ? `<s></s>${ctx.board.map(c => this.card(c)).join('')}` : ''}<span><b>${this.d?.name || ''}</b><small></small></span>`;
-    this.$.acts.classList.add('on'); this.root.classList.add('myturn'); return new Promise(res => { this.req = r => { this.req = null; if (this.raising) this.onRaising?.(false); this.raising = false; this.$.acts.classList.remove('on', 'raising'); this.root.classList.remove('myturn', 'raisingnow'); if (this.$.acts.contains(document.activeElement)) document.activeElement.blur(); res(r); }; });
+    this.$.acts.classList.add('on'); this.root.classList.add('myturn'); this._lift(); return new Promise(res => { this.req = r => { this.req = null; if (this.raising) this.onRaising?.(false); this.raising = false; this.$.acts.classList.remove('on', 'raising'); this.root.classList.remove('myturn', 'raisingnow'); if (this.$.acts.contains(document.activeElement)) document.activeElement.blur(); res(r); }; });
   }
   /** 되돌릴 수 없는 일은 한 번 더 누르게 한다 */
   _confirm(key, sel, text, note) { if (this._sure === key) { this._sure = ''; return true; } this._sure = key; const b = this.$.row.querySelector(sel), t = b.querySelector('b'), old = t.innerHTML; t.textContent = text; b.classList.add('sure'); this.toast(note, 2.8, false, true); clearTimeout(this._st); this._st = setTimeout(() => { if (this._sure === key) this._sure = ''; if (t.textContent === text) t.innerHTML = old; b.classList.remove('sure'); }, 2800); return false; }
@@ -119,9 +119,11 @@ export class Hud {
   /** 알림은 차례를 지킨다: 앞의 것은 적어도 1.6초 보이고 물러난다. now: 줄을 서지 않고 바로 */
   toast(t, dur = 2.4, hint = false, now = false) { const q = this._tq ||= []; if (now) q.length = 0; else if (q.length > 2) q.shift(); q.push({ t, dur, hint }); if (!this._tOn || now) this._toast(); else this._tEnd(Math.max(60, 1600 - (performance.now() - this._tAt))); }
   _toast() {
-    const x = this._tq.shift(), n = this.$.toast; clearTimeout(this._tt); this._tOn = x; if (!x) return; n.textContent = x.t; n.classList.remove('on'); n.classList.toggle('hint', x.hint); void n.offsetWidth; n.classList.add('on'); this._tAt = performance.now();
+    const x = this._tq.shift(), n = this.$.toast; clearTimeout(this._tt); this._tOn = x; if (!x) return; n.textContent = x.t; n.classList.remove('on'); n.classList.toggle('hint', x.hint); n.classList.toggle('up', this.root.classList.contains('myturn')); void n.offsetWidth; n.classList.add('on'); this._tAt = performance.now();
     this._tEnd = ms => { clearTimeout(this._tt); this._tt = setTimeout(() => { n.classList.remove('on'); this._tt = setTimeout(() => this._toast(), 240); }, ms); }; this._tEnd(this._tq.length ? Math.min(x.dur * 1000, 1600) : x.dur * 1000);
   }
+  /** 세로 화면에서 내 차례가 되면 단추 자리에 있던 알림을 거두었다가 위에 다시 단다. 차례가 끝날 때는 뜬 자리에 그대로 둔다 */
+  _lift() { const x = this._tOn; if (!x || this.$.toast.classList.contains('up') || !matchMedia('(max-aspect-ratio: 1/1)').matches) return; const left = x.dur - (performance.now() - this._tAt) / 1000; if (left > .6) this._tq.unshift({ ...x, dur: Math.max(1.4, left) }); this._tEnd(0); }
   /** 화면을 읽어 주는 이에게: 바닥 패와 도깨비의 행동 */
   tell(t) { const n = this.$.sr, s = document.createElement('span'); s.textContent = t + '. '; n.append(s); while (n.children.length > 5) n.firstChild.remove(); }
 
