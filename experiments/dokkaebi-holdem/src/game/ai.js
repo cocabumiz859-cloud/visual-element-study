@@ -689,6 +689,10 @@ function pondering(v, me, plan, rng) {
   return Math.round(Math.min(ms, 3400 + 200 * rng()))
 }
 
+/** 나그네에게 보여 줄 승산: 도깨비들이 이번 판에 한 행동으로 짐작한 패와 끝까지 갔을 때의 내 몫 0..1 */
+const READER = { heed: 1, sober: 0, dare: 1, learns: 0, faith: 1 }
+export const outlook = (view, samples = 2000, rng = Math.random) => imagine(view, READER, samples, rng).share()
+
 /**
  * @param {ReturnType<import('./holdem.js').Night['view']>} view
  * @param {string|object} persona 'yangban' | 'gaksi' | 'beom' 또는 PERSONAS 와 같은 모양의 객체

@@ -43,7 +43,7 @@ float dens(vec3 p,out float core,out float fil,out float she){
   float r=length(q.xz*vec2(1.,uKind<.5?1.18:1.)); float amp=mix(.030,.165,smoothstep(.12,.85,h))*(1.+.5*uFlare)*(1.-.35*uCalm); if(uKind>.5)amp*=.62;
   float e=w-r+(n.r-.5)*amp*1.5+(n2.g-.5)*amp*.75-(.5-abs(n2.b-.5))*amp*.10*h; 
   vec2 dq=q.xz/(r+.03); float s3=texture(tNoise,vec3(dq.x*.55+n.r*.35,q.y*.75-t-r*1.2,dq.y*.55+n.g*.35)+uSeed*.37).r; fil=sat(1.-abs(s3-.5)*4.); fil*=fil; she=exp(-sq((e-.012)*83.));
-  core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); if(uKind<.5)d*=1.-smoothstep(.015,.075,dot(p.xz,uFace)+(n.g-.5)*.05)*smoothstep(.10,.20,h)*(1.-smoothstep(FACE_TOP,FACE_TOP+.14,h)); /* 불은 탈과 관모의 뒤에서만 탄다 */ return d; }
+  core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h))*(1.-smoothstep(.70,.96,length(p.xz)/uHalf.x)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); if(uKind<.5)d*=1.-smoothstep(.015,.075,dot(p.xz,uFace)+(n.g-.5)*.05)*smoothstep(.10,.20,h)*(1.-smoothstep(FACE_TOP,FACE_TOP+.14,h)); /* 불은 탈과 관모의 뒤에서만 탄다 */ return d; }
 void main(){
   vec3 rd=normalize(vW-cameraPosition); vec3 lo=(uInv*vec4(cameraPosition,1.)).xyz, ld=(uInv*vec4(rd,0.)).xyz; vec3 iv=1./ld, a=(-uHalf-lo)*iv, b=(uHalf-lo)*iv, mn=min(a,b), mx=max(a,b); float t0=max(max(max(mn.x,mn.y),mn.z),.02), t1=min(min(mx.x,mx.y),mx.z);
   float cosv=-(viewMatrix*vec4(rd,0.)).z; float zS=sceneZ()/cosv;
@@ -54,8 +54,8 @@ void main(){
       float A=dot(hD.xz,hD.xz),B=dot(hO.xz,hD.xz),D=B*B-A*(dot(hO.xz,hO.xz)-.0078); if(D>0.){ float k=(-B-sqrt(D))/A; if(hO.y+hD.y*k<.086)zS=k; } float k=(.088-hO.y)/hD.y; if(k>0.&&length(hO.xz+hD.xz*k)<.088)zS=min(zS,k); } }
 #endif
   t1=min(t1,zS); if(t1<=t0)discard;
-  float n=float(STEPS), dt=(t1-t0)/n, t=t0+dt*(.15+.7*fract(ign(gl_FragCoord.xy)+fract(uTime*7.31))); vec3 L=vec3(0.); float T=1.;
-  vec3 hot=mix(uCol,vec3(1.),.38), mid=mix(uCol,sqrt(uCol),.18), edge=uCol*uCol*vec3(1.1,.80,1.25)+uCol*.08;
+  float n=float(STEPS), dt=(t1-t0)/n, t=t0+dt*(.32+.36*fract(ign(gl_FragCoord.xy)+fract(uTime*7.31))); vec3 L=vec3(0.); float T=1.;
+  vec3 hot=mix(uCol,vec3(1.),.18), mid=mix(uCol,sqrt(uCol),.18), edge=uCol*uCol*vec3(1.1,.80,1.25)+uCol*.08;
   for(int i=0;i<STEPS;i++){ vec3 p=lo+ld*t; float c,f,sh; float d=dens(p,c,f,sh);
 #ifdef VEIL
     { vec3 q=hO+hD*t; float rm=.102+max(q.y-.158,0.)*1.7; d*=1.-smoothstep(rm-.020,rm,length(q.xz))*smoothstep(-.03,.0,q.y); }

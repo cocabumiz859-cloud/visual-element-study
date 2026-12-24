@@ -34,7 +34,7 @@ def sky(az, el, d, mode='moon', cloud=None, moon=None, stars=True, at=None):
     y = np.maximum(d[..., 2], 0)[..., None]; md = V3(*LY.azel(*(at or LY.MOON_VISIBLE_AZEL))); mu = np.clip(d@md, 0, 1)[..., None]
     c = lerp(V3(.026, .050, .108), V3(.0070, .0150, .044), smooth(0, .60, y)**.60); c = lerp(c, V3(.0030, .0062, .021), smooth(.35, 1, y))+V3(.22, .33, .52)*(pw(mu, 60)*.20+pw(mu, 9)*.060)
     if mode != 'moon':
-        sn = V3(*LY.azel(74, 9)); q = np.stack([d[..., 0], d[..., 1], np.maximum(d[..., 2], 0)*.6], -1); q /= np.linalg.norm(q, axis=-1, keepdims=True); su = (q@sn)[..., None]*.5+.5
+        sn = V3(*LY.azel(46, 9)); q = np.stack([d[..., 0], d[..., 1], np.maximum(d[..., 2], 0)*.6], -1); q /= np.linalg.norm(q, axis=-1, keepdims=True); su = (q@sn)[..., None]*.5+.5
         c = lerp(lerp(V3(.62, .44, .52), V3(2.3, 1.06, .52), pw(su, 3.2)), lerp(V3(.20, .27, .50), V3(.52, .42, .56), su), smooth(0, .34, y)); c = lerp(c, V3(.105, .170, .385), smooth(.16, .80, y))+V3(2.6, 1.1, .42)*pw(su, 26)*.65*(1-smooth(0, .35, y))
     elif stars: r = np.random.default_rng(3); m = (r.random(az.shape) < .0009)*pw(r.random(az.shape), 4)*1.6*smooth(.02, .22, d[..., 2]); c = c+gaussian(m, .45)[..., None]*3*V3(.8, .9, 1.1)
     mAl = np.zeros_like(mu); mc = 0

@@ -129,14 +129,15 @@ def tex_bronze(*paths):
 
 
 def tex_club(*paths):
-    """도깨비방망이: 왼쪽 0..0.75 옹이 박힌 나무(u 둘레, v 길이), 0.75..0.875 무쇠, 0.875..1 가죽끈."""
+    """도깨비방망이: 왼쪽 0..0.75 옹이 박힌 나무(u 둘레, v 길이), 0.75..0.859 새끼줄(두 가닥 왼새끼), ..0.875 한지, 0.875..1 가죽끈."""
     n = 1024; Y, X = np.mgrid[0:n, 0:n]; nw = 768; u = (X+.5)/nw; v = 1-(Y+.5)/n; rng = np.random.default_rng(12); sw = np.zeros((n, nw)); hk = np.zeros((n, nw)); XX, YY = X[:, :nw], Y[:, :nw]
     for i in range(15):
         cx, cy, r = rng.random()*nw, rng.random()*n*.98, rng.uniform(26, 60); dx = (XX-cx+nw/2) % nw-nw/2; dy = (YY-cy); d = np.hypot(dx*1.0, dy*.62)/r; sw += 26*np.exp(-d**2)*np.sign(dx+.01)*np.clip(np.abs(dx)/8, 0, 1); hk = np.maximum(hk, np.exp(-(d*1.25)**4))
     a = K.fbm(n, nw, 4, 4, 6, seed=91); b = K.fbm(n, nw, 22, 22, 4, seed=92); xg = XX+sw+a*22; g = .5+.5*np.sin(xg/nw*TAU*46+2.5*K.fbm(n, nw, 6, 12, 4, seed=93)); g2 = K.fbm(n, nw, 6, 130, 4, seed=94); crk = K.warp(K.smooth(.66, .82, K.fbm(n, nw, 7, 60, 4, seed=95, ridged=True)), K.fbm(n, nw, 9, 9, 3, seed=99)*10, K.fbm(n, nw, 5, 24, 3, seed=100)*190); ringk = .5+.5*np.sin(np.sqrt(np.clip(-np.log(np.clip(hk, 1e-4, 1)), 0, 9))*26)
     H = g*.9*(1-hk)+ringk*1.1*hk+g2*.8-crk*3+a*4+hk*3; c = np.array([.150, .068, .026])*(1+.30*a+.22*g2+.22*(g-.5))[..., None]; c = c*(1-.62*hk[..., None])+np.array([.052, .022, .010])*(.8+.6*ringk[..., None])*.62*hk[..., None]; c = c*(1-.8*crk[..., None]); pol = K.smooth(.40, .10, v[:, :nw]); c = c*(1+.25*pol[..., None]*np.array([1, .8, .5])); ro = .50-.16*pol+.10*g2*.6+.18*crk
     N = K.normal_map(H, .85); col = np.zeros((n, n, 3)); nr = np.zeros((n, n, 3)); O = np.zeros((n, n, 3)); col[:, :nw], nr[:, :nw], O[:, :nw] = c, N, K.orm(1-.6*crk, ro, 0)
-    k = 128; p = K.fbm(n, k, 40, 5, 5, seed=96); q = K.fbm(n, k, 10, 2, 4, seed=97); ru = K.smooth(.05, .6, q+.4*p); ic = np.array([.105, .098, .095])*(1+.3*p)[..., None]*(1-.6*ru[..., None])+np.array([.125, .048, .020])*.6*ru[..., None]; col[:, nw:nw+k], nr[:, nw:nw+k], O[:, nw:nw+k] = ic, K.normal_map(p*2.+q*2, .8), K.orm(1, .42+.25*ru+.08*p, 1-.75*ru)
+    k = 128; kr = 112; xr = (np.arange(kr)+.5)/kr; yy = (np.arange(n)+.5)/n; ph = (xr[None]*2-yy[:, None]*18) % 1; bul = np.sqrt(np.clip(1-(2*ph-1)**2, 0, 1)); fb = K.fbm(n, kr, 34, 9, 4, seed=96); st = .5+.5*np.sin((ph*7+yy[:, None]*52+fb*1.5)*TAU); hay = K.fbm(n, kr, 90, 4, 3, seed=97); gap = K.smooth(.42, .02, bul); rc = np.array([.400, .262, .108])*(1+.34*fb+.30*(st-.5)+.18*hay)[..., None]*(.20+.80*bul[..., None]); rc = rc*(1-.55*gap[..., None])
+    col[:, nw:nw+kr], nr[:, nw:nw+kr], O[:, nw:nw+kr] = rc, K.normal_map(bul*9+st*1.6*bul+hay*1.2, .8), K.orm(np.clip(.30+.70*bul, 0, 1), .78, 0); pf_ = K.fbm(n, k-kr, 60, 2, 4, seed=101); col[:, nw+kr:nw+k], nr[:, nw+kr:nw+k], O[:, nw+kr:nw+k] = np.array([.74, .70, .60])*(1+.10*pf_)[..., None], K.normal_map(pf_*1.2, .8), K.orm(1, .82, 0)
     y = (np.arange(n)+.5)/n*24; xk = (np.arange(k)+.5)/k; fz = (y[:, None]+xk[None]*1.0) % 1; pr = np.sqrt(np.clip(1-(2*fz-1)**2, 0, 1)); th = K.fbm(n, k, 120, 14, 3, seed=98); lc = np.array([.085, .020, .014])*(1+.35*th)[..., None]*(.22+.78*pr[..., None]); col[:, nw+k:], nr[:, nw+k:], O[:, nw+k:] = lc, K.normal_map(pr*7+th*.8, .8), K.orm(.35+.65*pr, .62, 0)
     put(paths, col, nr, O)
 

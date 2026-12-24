@@ -2,15 +2,16 @@
 import * as T from '../../vendor/three.js';
 import { lit } from './material.js';
 import { LAYER } from './engine.js';
+import { EAVES } from './table.js';
 
 export const COIN_H = .0066, COIN_R = .028;
 // 무쇠·구리·백동·금·옥. base 바탕, patina 홈에 낀 녹, edge 닳아서 드러난 돋을새김(옥은 금 상감). 색은 sRGB
 export const METALS = {
-  10: { base: 0x5a5d63, patina: 0x3a1d10, edge: 0xa3a8b0, rough: .50, metal: 1, dirt: .95, lo: 0, hi: 1, amt: .75, mottle: .3 },
-  50: { base: 0xb04a24, patina: 0x1c4238, edge: 0xf0a076, rough: .36, metal: 1, dirt: 1.0, lo: 0, hi: 1, amt: .75, mottle: .3 },
-  100: { base: 0xc4ccd4, patina: 0x2c2f36, edge: 0xf2f6fa, rough: .28, metal: 1, dirt: .92, lo: 0, hi: 1, amt: .75, mottle: .3 },
-  500: { base: 0xf2b436, patina: 0x5e270a, edge: 0xffe596, rough: .25, metal: 1, dirt: .84, lo: 0, hi: 1, amt: .75, mottle: .3 },
-  1000: { base: 0x3c9c72, patina: 0x0b3a2c, edge: 0xf2bd4e, rough: .16, metal: 0, dirt: .72, lo: .2, hi: .5, amt: 1, mottle: 1.1 },
+  10: { base: 0x5a5d63, patina: 0x3a1d10, edge: 0xa3a8b0, rough: .46, metal: 1, dirt: .56, lo: 0, hi: 1, amt: .75, mottle: .3 },
+  50: { base: 0xb04a24, patina: 0x1c4238, edge: 0xf0a076, rough: .32, metal: 1, dirt: .56, lo: 0, hi: 1, amt: .75, mottle: .3 },
+  100: { base: 0xc4ccd4, patina: 0x2c2f36, edge: 0xf2f6fa, rough: .25, metal: 1, dirt: .50, lo: 0, hi: 1, amt: .75, mottle: .3 },
+  500: { base: 0xf2b436, patina: 0x5e270a, edge: 0xffe596, rough: .22, metal: 1, dirt: .46, lo: 0, hi: 1, amt: .75, mottle: .3 },
+  1000: { base: 0x3c9c72, patina: 0x0b3a2c, edge: 0xf2bd4e, rough: .15, metal: 0, dirt: .50, lo: .2, hi: .5, amt: 1, mottle: 1.1 },
 };
 const KEYS = Object.keys(METALS).map(Number);
 export class Coins {
@@ -22,7 +23,7 @@ export class Coins {
       surf: /* glsl */`int k=int(vK.x+.5); vec3 mk=texture(tMask,uv).rgb; vec4 A=uMA[k],B=uMB[k],C=uMC[k],D=uMD[k];
         float dirt=sat(mk.r*B.a*(.75+.5*vK.y)), e=smoothstep(D.x,D.y,mk.b)*C.a*(1.-dirt);
         s.albedo=mix(mix(A.rgb*(1.+(mk.g-.5)*D.z)*(.90+.20*vK.y),B.rgb,dirt),C.rgb,e); s.rough=clamp(A.a+(mk.g-.5)*.36+dirt*.26-e*.10,.07,1.); s.metal=mix(D.w*(1.-.72*dirt),1.,e); s.ao=1.-.55*mk.r;
-        if(k==4){s.coat=.55*(1.-e);s.coatRough=.09;s.trans=.6*(1.-e);} s.emis+=vec3(1.,.66,.26)*vK.z*(.35+.65*mk.b);` });
+        if(k==4){s.coat=.55*(1.-e);s.coatRough=.09;s.trans=.6*(1.-e);} s.emis+=vec3(1.,.66,.26)*vK.z*(.35+.65*mk.b);`, post: EAVES });
     this.mesh = new T.InstancedMesh(g, this.mat, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); this.mesh.layers.enable(LAYER.CAST); this.mesh.layers.enable(LAYER.REFLECT); eng.scene.add(this.mesh); eng.casters.push(this.mesh); this.items = []; this._m = new T.Matrix4(); this._s = new T.Vector3();
   }
   /** v: 액면. 반환값은 위치/회전/크기를 직접 움직이는 동전 */

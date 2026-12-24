@@ -1,4 +1,4 @@
-"""상 둘레의 소품: 나비촛대 · 주칠 소반(청자 병·잔·메밀묵 놋그릇) · 달항아리 · 청동 향로 · 도깨비방망이 · 방석.
+"""상 둘레의 소품: 나비촛대 · 주칠 소반(청자 병·잔·메밀묵 놋그릇) · 달항아리 · 청동 향로 · 도깨비방망이(새끼줄·금줄) · 방석.
 모두 mm 로 짓고 메시로 넘길 때 m 로 바꾼다. 원점은 바닥 중심(방망이는 손잡이 끝)."""
 import os, sys, math
 import numpy as np
@@ -177,21 +177,36 @@ def build_burner(mz):
 # ───────────────────────── 도깨비방망이 ─────────────────────────
 CLUB_L = 780.
 def build_club(mw):
-    """옹이 진 나무 머리에 무쇠 돌기를 박은 방망이. 원점 = 손잡이 끝(바닥에 닿는 곳), +Z 로 머리."""
+    """옹이 진 통나무 방망이. 쇠 돌기는 일본 오니의 것이라 쓰지 않는다: 새끼줄을 감고, 머리에는 한지 조각을 끼운 금줄을 두른다.
+    원점 = 손잡이 끝(바닥에 닿는 곳), +Z 로 머리."""
     rng = np.random.default_rng(21); pf = cr(np.array([(0, 0), (15, .6), (24, 5), (27.5, 14), (25, 24), (20.4, 33), (19, 60), (19.4, 130), (20.6, 200), (24, 260), (31, 330), (41, 410), (51.6, 490), (59.4, 570), (62.4, 640), (59, 700), (48, 742), (31, 768), (12, 779), (0, 780)], float), 57); seg = 26; t = np.linspace(0, TAU, seg+1); Pp = np.stack([pf[:, 0:1]*np.cos(t), pf[:, 0:1]*np.sin(t), np.repeat(pf[:, 1:2], seg+1, 1)], -1)
-    z = Pp[..., 2]; hd = K.smooth(190, 420, z); kn = [(rng.random()*TAU, rng.uniform(250, 735), rng.uniform(22, 40), rng.uniform(6, 15)) for _ in range(24)]; bump = np.zeros_like(z); r0 = np.hypot(Pp[..., 0], Pp[..., 1])
+    z = Pp[..., 2]; hd = K.smooth(190, 420, z); kn = [(rng.random()*TAU, rng.uniform(250, 745), rng.uniform(17, 34), rng.uniform(8, 21)) for _ in range(30)]; bump = np.zeros_like(z); r0 = np.hypot(Pp[..., 0], Pp[..., 1])
     for a, zz, w, h in kn: d = (t[None]-a+np.pi) % TAU-np.pi; bump += h*np.exp(-((d*np.maximum(r0, 24))**2+((z-zz)*.8)**2)/w**2)
     bump += (4.6*np.sin(2*t[None]+z/82)+3.0*np.sin(3*t[None]-z/60+1)+1.8*np.sin(5*t[None]+z/40))*hd; bump -= 9*np.exp(-((z-455-14*np.sin(t[None]+.6))/26)**2)*hd; r = r0+bump*np.clip(r0/20, 0, 1)*K.smooth(170, 300, z); bend = 9*np.sin(z/CLUB_L*math.pi*1.1)+K.smooth(260, 780, z)*14*np.sin(z/150.); Q = np.stack([r*np.cos(t)+bend, r*np.sin(t), z], -1); uv = np.stack(np.broadcast_arrays(t/TAU*.75, pf[:, 1:2]/CLUB_L*.998+.001), -1); body = K.grid_surface('cw', Q*MM, uv, mat=mw); fix_poles(body); K.shade(body, 60); parts = [body]
-    # 가죽끈 감은 손잡이와 쇠고리
+    # 가죽끈 감은 손잡이
     s = np.linspace(40, 190, 9); gr = turn('cg', np.vstack([[(19, 38)], np.c_[np.interp(s, [40, 190], [22.6, 24.4]), s], [(20.6, 192.4)]]), 18, mw, (.876, .999), (0, 1.0)); parts.append(xf(gr, (0, 0, 0)))
     for v in gr.data.vertices: v.co.x += 9*MM*math.sin(v.co.z/MM/CLUB_L*math.pi*1.1)
-    for zz, rr in ((36, 25), (196, 27), (30, 24.)):
-        rg = turn('cr', [(rr-5, zz-5), (rr-1.2, zz-4.4), (rr, zz-2), (rr, zz+2), (rr-1.2, zz+4.4), (rr-5, zz+5)], 18, mw, (.76, .865), (.1, .16)); xf(rg, (9*math.sin(zz/CLUB_L*math.pi*1.1), 0, 0)); parts.append(rg)
-    # 무쇠 돌기: 나선으로 고르게
-    n = 44; ga = math.pi*(3-math.sqrt(5)); P_ = Q
-    for i in range(n):
-        zz = 296+(752-296)*((i+.5)/n)**.92; a = (i*ga+rng.normal(0, .12)) % TAU; iz = int(np.argmin(np.abs(pf[:, 1]-zz))); it = int(round(a/TAU*seg)) % seg; p = P_[iz, it]; du = P_[iz, (it+1) % seg]-P_[iz, (it-1) % seg]; dv = P_[min(iz+1, len(pf)-1), it]-P_[max(iz-1, 0), it]; nn = np.cross(du, dv); nn /= np.linalg.norm(nn); sc = rng.uniform(.86, 1.14)*(1 if zz < 700 else .8)
-        st = turn('cs', [(12.4, -4), (12.4, 1.2), (11.2, 2.8), (8.6, 3.6), (7.6, 5.6), (5.2, 12.5), (2.6, 18.4), (0, 21)], 9, mw, (.755+.05*rng.random(), .86), (.2+.6*rng.random(), .32+.6*rng.random())); M = Vector(nn).to_track_quat('Z', 'Y').to_matrix().to_4x4(); st.data.transform(Matrix.Translation(Vector(p)*MM)@M@Matrix.Diagonal((sc, sc, sc, 1))); K.shade(st, 50); parts.append(st)
+    zs = pf[:, 1]
+    def skin(a, zz, out):
+        """나무 겉의 점: 둘레각 a, 높이 zz 에서 바깥으로 out mm."""
+        fi = np.interp(zz, zs, np.arange(len(zs))); i0 = int(min(fi, len(zs)-2)); f = fi-i0; tj = (a % TAU)/TAU*seg; j0 = int(tj) % seg; g = tj-int(tj); p = (Q[i0, j0]*(1-g)+Q[i0, j0+1]*g)*(1-f)+(Q[i0+1, j0]*(1-g)+Q[i0+1, j0+1]*g)*f; c = Q[i0, :-1].mean(0)*(1-f)+Q[i0+1, :-1].mean(0)*f; d = p-c; d[2] = 0; return p+d/np.linalg.norm(d)*out, d/np.linalg.norm(d)
+    ROPE = dict(sides=7, uv=(.108, 2.84), uoff=.7505)
+    def coil(z0, turns, r, a0, tilt=0., pitch=None):
+        """새끼줄 똬리: 겉을 따라 감긴다. tilt: 비스듬히 걸친 정도(mm)."""
+        n = int(turns*20)+1; A = a0+np.linspace(0, turns*TAU, n); pit = pitch or r*1.86; pth = [skin(a, z0+pit*(a-a0)/TAU+tilt*math.sin(a), r*.72)[0] for a in A]; parts.append(tube('cn', np.array(pth), r, mw, **ROPE)); return np.array(pth)
+    def tail(p0, a, L_, r, sw):
+        """풀어진 끝: 나무 겉에서 떠올라 제 무게로 늘어진다. 방망이가 기대 선 각도를 되돌려 땅 쪽으로 드리운다."""
+        out = np.array([math.cos(a), math.sin(a), 0]); dn = np.array([-math.sin(math.radians(-26.5)), -.03, -math.cos(math.radians(26.5))]); q = [p0, p0+out*9+dn*8, p0+out*13+dn*(L_*.45)+np.array([sw*.4, 0, 0]), p0+out*10+dn*L_+np.array([sw, 0, 0])]; parts.append(tube('ct', cr3(q, 9), np.linspace(r, r*.72, 9), mw, **ROPE)); return q[-1], dn
+    f_ = -math.pi/2      # 나그네 쪽
+    coil(30, 1.9, 4.6, .4); coil(188, 2.1, 4.6, 1.1); c1 = coil(300, 4.6, 6.4, f_-.35)
+    for da, ln, sw in ((-.30, 118, -9), (.22, 92, 12)): tail(skin(f_+da, 328, 6)[0], f_+da, ln, 5.2, sw)
+    kp, kd = skin(f_-.05, 328, 10); parts.append(tube('ck', cr3([kp+np.array([-15, 0, 7]), kp+kd*7+np.array([-3, 0, 2]), kp+kd*7+np.array([4, 0, -3]), kp+np.array([15, 0, -8])], 9), 6.6, mw, **ROPE))
+    g1 = coil(566, 2.05, 5.6, f_+.9, tilt=20)
+    for m, (da, ln, tw) in enumerate(((-.95, 78, .3), (-.38, 96, -.25), (.20, 84, .2), (.78, 92, -.3), (1.9, 80, .2), (3.3, 86, -.2))):      # 금줄에 끼운 한지 조각
+        a = f_+da; p, d = skin(a, 566+20*math.sin(a)+4, 9); side = np.array([-d[1], d[0], 0]); dn = np.array([math.sin(math.radians(26.5)), 0, -math.cos(math.radians(26.5))]); rows = []
+        for u in np.linspace(0, 1, 6):
+            c = p+d*(4+10*math.sin(u*2.6))+dn*(ln*u-7); w = 8.4*(1-.1*u); t_ = side*math.cos(tw*u*3)+d*math.sin(tw*u*3); rows.append([c-t_*w, c+t_*w])
+        G_ = np.array(rows); uv_ = np.stack(np.broadcast_arrays(np.array([[.8648, .8722]]), np.linspace(.1, .9, 6)[:, None]), -1); parts.append(K.grid_surface('cp', G_*MM, uv_, mat=mw)); parts.append(K.grid_surface('cp2', G_[:, ::-1]*MM-np.array([d*.35*MM]), uv_, mat=mw))
     return K.join(parts, 'tab_club')
 
 

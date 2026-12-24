@@ -8,7 +8,7 @@ export const U = {
   uTime: { value: 0 }, uDawn: { value: 0 }, uAllIn: { value: 0 },
   uLantPos: { value: LANTERN.clone() }, uLantCol: { value: v3(1, .56, .24).multiplyScalar(4.93) }, uWarm: { value: 1 },
   uMoonDir: { value: MOON_DIR.clone() }, uMoonCol: { value: v3(.56, .72, 1).multiplyScalar(1.25) }, uSkyCol: { value: v3(.030, .055, .125).multiplyScalar(.75) },
-  uSunDir: { value: azel(74, 9) }, uSunCol: { value: v3(1, .52, .30).multiplyScalar(3.0) },
+  uSunDir: { value: azel(46, 9) }, uSunCol: { value: v3(1, .52, .30).multiplyScalar(5.0) },
   uFirePos: { value: [v3(0, -9, 0), v3(0, -9, 0), v3(0, -9, 0), v3(0, -9, 0)] }, uFireCol: { value: [v3(), v3(), v3(), v3()] },
   uLm: { value: v3(1, 1, 1) }, uFogCol: { value: v3(.016, .030, .066) }, uFogGlow: { value: v3(.05, .085, .16) }, uFogDen: { value: .020 },
   tEnv: { value: null }, uEnvScale: { value: 1 }, uShW: { value: Array.from({ length: 9 }, () => v3()) }, uShC: { value: Array.from({ length: 9 }, () => v3()) }, uEnvCool: { value: 1 },

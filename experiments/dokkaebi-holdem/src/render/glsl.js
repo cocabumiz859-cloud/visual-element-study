@@ -28,6 +28,9 @@ export const LIGHTING = /* glsl */`
 #ifndef STAR_LIGHT
 #define STAR_LIGHT 1.15
 #endif
+#ifndef FACE_FILL
+#define FACE_FILL .10
+#endif
 #ifndef FIRE_WRAP
 #define FIRE_WRAP .1
 #endif
@@ -78,8 +81,9 @@ void shadeDynamic(Surf s,float sh,inout vec3 dif,inout vec3 spe){
   float mv=moonVis(s.P);if(mv>0.)addLight(s,uMoonDir,uMoonCol*mv,.02,wrap,dif,spe);
   if(uDawn>0.){float sv=smoothstep(2.62,2.2,s.P.y+uSunDir.y/max(abs(uSunDir.x),.05)*(3.55-s.P.x*sign(uSunDir.x)));addLight(s,uSunDir,uSunCol*uDawn*sv,.02,wrap,dif,spe);}
   for(int i=0;i<4;i++){vec3 F=uFirePos[i]-s.P;float f2=dot(F,F)+.012;float f=sqrt(f2);addLight(s,F/f,uFireCol[i]/f2*smoothstep(3.2,.6,f)*FIRE_W(i),.09/f*.5,FIRE_WRAP,dif,spe);}
-  if(uAllIn>.01){ /* 올인: 빛나는 별자리 상이 아래에서 얼굴을 비춘다. 상 위의 가장 가까운 자리를 광원으로 삼는다 */
-    vec2 h=s.P.xz*min(1.,.40/max(length(s.P.xz),1e-3)); vec3 G=vec3(h.x,.362,h.y)-s.P; float g2=dot(G,G)+.03; G/=sqrt(g2); addLight(s,G,vec3(.34,.55,1.)*uAllIn*STAR_LIGHT*sat(.12-G.y)/g2,.25,wrap,dif,spe); }
+  { /* 상이 아래에서 얼굴을 비춘다: 평소에는 등불을 받은 비단이 따뜻하게, 올인에는 빛나는 별자리가 푸르게. 상 위의 가장 가까운 자리를 광원으로 삼는다 */
+    vec2 h=s.P.xz*min(1.,.40/max(length(s.P.xz),1e-3)); vec3 G=vec3(h.x,.362,h.y)-s.P; float g2=dot(G,G)+.03; G/=sqrt(g2); float up_=sat(.12-G.y)/g2; addLight(s,G,vec3(1.,.60,.32)*mix(uWarm,1.6,uAllIn)*FACE_FILL*up_,.35,wrap,dif,spe);
+    if(uAllIn>.01)addLight(s,G,vec3(.34,.55,1.)*uAllIn*STAR_LIGHT*up_,.25,wrap,dif,spe); }
   dif+=ambient(s.N)*s.ao+uLantCol*uWarm/d2*(1.-s.ao)*.075*s.albedo; /* 골진 자리: 곁의 옷감이 되비춘 등불 빛 */
 }
 vec3 envSpec(Surf s){float nv=abs(dot(s.N,s.V));vec3 R=reflect(-s.V,s.N);vec2 b=envBRDF(s.rough,nv);float so=sat(pow(nv+s.ao,exp2(-16.*s.rough-1.))-1.+s.ao)*s.specOcc;vec3 r=envMap(R,s.rough)*(s.F0*b.x+b.y)*so;

@@ -31,12 +31,15 @@ export class Engine {
 
   setTier(name) {
     this.tierName = name; const q = this.q = TIERS[name]; U.uShadowTaps.value = q.shadowTaps;
-    this.shRT.setSize(q.shadow, q.shadow); U.uShadowTexel.value = 1 / q.shadow; this.p.dof.m.defines.TAPS = q.dofTaps; this.p.dof.m.needsUpdate = true; this.scaleAuto = 1; this._cap = this._try = null; this._good = this._up = 0; this._ft.length = 0; for (const [m, a, b] of this.lites) m.geometry = this.useLite ? b : a; if (this.w) this.resize(this.w, this.h, true);
+    this.shRT.setSize(q.shadow, q.shadow); U.uShadowTexel.value = 1 / q.shadow; this.p.dof.m.defines.TAPS = q.dofTaps; this.p.dof.m.needsUpdate = true; this.scaleAuto = 1; this.probe(); for (const [m, a, b, keep] of this.lites) m.geometry = this.useLite(keep) ? b : a; if (this.w) this.resize(this.w, this.h, true);
   }
 
   /** 성긴 삼각형: 거울 속 장면에는 늘, 저사양·휴대폰에서는 본 화면에도 쓴다 */
-  lite(m, full, few) { this.lites.push([m, full, few]); m.geometry = this.useLite ? few : full; }
-  get useLite() { return this.q.lite || this.touch; }
+  /** keep: 얼굴처럼 가까이 보는 것. 휴대폰에서도 저사양만 아니면 온전한 모양을 쓴다 */
+  lite(m, full, few, keep = false) { this.lites.push([m, full, few, keep]); m.geometry = this.useLite(keep) ? few : full; }
+  useLite(keep) { return this.q.lite || (this.touch && !keep); }
+  /** 다시 재 본다: 첫 화면이나 숨은 창에서 브라우저가 스스로 늦춘 프레임을 버거움으로 오해하지 않게 */
+  probe() { this._cap = this._try = null; this._good = this._up = 0; this._ft.length = 0; }
 
   /** 크기는 적어만 두고 다음 그리기 직전에 바꾼다. 그린 뒤에 바꾸면 그 프레임이 지워져 검게 번쩍인다 */
   resize(w, h, force) { if (!force && w === this.w && h === this.h) return; this.w = w; this.h = h; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.main) this._dirty = true; else this._fit(); }
@@ -131,7 +134,7 @@ export class Engine {
   /** 버거우면 내부 해상도를 낮춘다. 낮춰도 빨라지지 않으면(절전 모드의 30프레임 제한, CPU 병목) 헛수고이므로 되돌린다. */
   _adapt(dt) {
     if (document.hidden || dt > .6) return; const F = this._ft; F.push(dt); if (F.length < 70 && !(F.length >= 14 && F.reduce((a, b) => a + b) > 1)) return;
-    const a = F.slice().sort((x, y) => x - y)[F.length >> 1], goal = this._cap ? this._cap * 1.12 : 1 / 50, T0 = this._try; F.length = 0; let s = this.scaleAuto;
+    const a = F.slice().sort((x, y) => x - y)[F.length >> 1], goal = this._cap ? this._cap * 1.12 : 1 / 48, T0 = this._try; F.length = 0; let s = this.scaleAuto;
     if (a > goal) {
       if (this._good && s > this._good + .01) { s = this._good; this._up = 9; }   // 한 번 넘친 크기로는 다시 올라가지 않는다
       else if (T0 && T0.s - s > .36 && a > T0.a * .93) { s = T0.s; this._cap = a; this._try = null; }

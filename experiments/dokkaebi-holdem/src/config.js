@@ -20,7 +20,7 @@ export const FIRE_COLORS = [[1.0, 0.62, 0.26], [0.13, 0.44, 1.0], [0.42, 0.20, 1
 export const FIRE_HEX = ['#ffb45e', '#5ab4ff', '#b08aff', '#4fe8b0'];
 
 export const TIERS = {
-  high:   { name: '높음', pixels: 2560 * 1440, dpr: 2, msaa: 4, reflect: 0.75, shadow: 2048, shadowTaps: 16, dofTaps: 44, fireSteps: 26, snow: 5200, tex: 1, bloomLv: 6 },
-  medium: { name: '중간', pixels: 1920 * 1080, dpr: 2, msaa: 4, reflect: 0.5, shadow: 1536, shadowTaps: 12, dofTaps: 30, fireSteps: 18, snow: 3200, tex: 1, bloomLv: 6 },
-  low:    { name: '낮음', lite: true, pixels: 1280 * 760, dpr: 1.5, msaa: 2, reflect: 0.36, shadow: 1024, shadowTaps: 8, dofTaps: 18, fireSteps: 11, snow: 1500, tex: 0.5, bloomLv: 5 },
+  high:   { name: '높음', pixels: 2560 * 1440, dpr: 2, msaa: 4, reflect: 0.75, shadow: 2048, shadowTaps: 16, dofTaps: 44, fireSteps: 38, snow: 5200, tex: 1, bloomLv: 6 },
+  medium: { name: '중간', pixels: 1920 * 1080, dpr: 2, msaa: 4, reflect: 0.5, shadow: 1536, shadowTaps: 12, dofTaps: 30, fireSteps: 24, snow: 3200, tex: 1, bloomLv: 6 },
+  low:    { name: '낮음', lite: true, pixels: 1280 * 760, dpr: 1.5, msaa: 2, reflect: 0.36, shadow: 1024, shadowTaps: 8, dofTaps: 18, fireSteps: 15, snow: 1500, tex: 0.5, bloomLv: 5 },
 };

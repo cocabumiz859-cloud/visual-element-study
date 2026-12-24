@@ -4,7 +4,7 @@
 from kit import *
 import layout as L, pack
 WORK = os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work'); OUT = WORK+'/scene/'
-SUN_AZEL = (74, 9)                                  # 새벽해 방위·고도 (config.js uSunDir 와 같아야 한다)
+SUN_AZEL = (46, 9)                                  # 새벽해 방위·고도 (config.js uSunDir 와 같아야 한다)
 EDGE = dict(inner=.085, upper=.13, yard=.30, table=.030); MAXR = 26.
 
 def append_blend(path):

@@ -78,4 +78,8 @@ def main(part, pool, OUT):
     for (key, mat, q, nf), v in sorted(G.items()): d = pack.merge(v, f'{mat}.{q}.{nf}'); f = {'pav': 'scene_pavilion', 'gar': 'scene_garden', 'tab': 'scene_table'}[key]; files.setdefault(f, []).append(pack.quantize(d, lm, *TOL.get(mat, TOL[key])['far' if nf == 'far' else 'near']))
     files['scene_moving'] = [pack.quantize(d) for d in N]; tot = 0
     for f, ms in files.items(): pack.write_pak(OUT+f+'.bin', ms); tot += len(ms)
-    pool(J); part('mats', mats); part('scene', [f+'.bin' for f in files]); part('lm', lm); part('nodes', nodes); S_ = bpy.context.scene.get('stone', L.STONE_LANTERN); spots = dict(stone=t3((S_[0], S_[1], S_[2]+1.05)), pipe=[-.335, .063, .407], candles=[t3((x, y, .757)) for x, y in L.CANDLES])   # pipe: 범 영감 곰방대 대통(머리 회전축 기준, characters.beom_parts); part('spots', spots); ground(part, pool); print('메시', tot, '재질', len(mats))
+    pool(J); part('mats', mats); part('scene', [f+'.bin' for f in files]); part('lm', lm); part('nodes', nodes)
+    # pipe: 범 영감 곰방대 대통(머리 회전축 기준, characters.beom_parts)
+    S_ = bpy.context.scene.get('stone', L.STONE_LANTERN); spots = dict(stone=t3((S_[0], S_[1], S_[2]+1.05)), pipe=[-.335, .063, .407], candles=[t3((x, y, .757)) for x, y in L.CANDLES])
+    part('spots', spots); ground(part, pool)
+    print('메시', tot, '재질', len(mats))

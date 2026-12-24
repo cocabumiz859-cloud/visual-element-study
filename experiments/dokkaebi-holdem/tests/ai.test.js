@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseAll, mulberry32 } from '../src/game/cards.js'
 import { Night, coerceAction, stackDeck } from '../src/game/holdem.js'
-import { decide, PERSONAS } from '../src/game/ai.js'
-import { equityOf } from '../src/game/evaluator.js'
-import { runArena, SEATS } from './support/arena.js'
+import { decide, outlook, PERSONAS } from '../src/game/ai.js'
+import { equity, equityOf } from '../src/game/evaluator.js'
+import { runArena, SEATS, SOLID } from './support/arena.js'
 
 const WHO = ['yangban', 'gaksi', 'beom']
 const pct = (a, b) => (100 * a) / Math.max(1, b)
@@ -69,6 +69,25 @@ test('모든 판단이 합법이고 사람 같은 액수이며, 공짜로 볼 �
   t.diagnostic(`판단 한 번에 평균 ${mean.toFixed(2)}ms, 가장 오래 걸린 것 ${worst.toFixed(1)}ms`)
   assert.ok(mean < 6, `평균 ${mean}`)                            // 약속은 한 번에 25ms. 벽시계로 재므로
   assert.ok(worst < 150, `최악 ${worst}`)                        // 딴 일로 바쁜 기계에서도 흔들리지 않게 넉넉히 둔다
+})
+
+test('화면에 보이는 승산은 도깨비의 베팅을 셈에 넣는다: 걸어 온 상대 앞에서 길게 보아 실제와 맞는다', () => {
+  let n = 0, shown = 0, naive = 0, truth = 0
+  for (let g = 0; g < 160; g++) {
+    const rng = mulberry32(900 + g), night = new Night({ seats: SEATS, rng: mulberry32(g * 13 + 5), samples: 40 }), it = night.run()
+    for (let r = it.next(); !r.done;) {
+      if (r.value.type !== 'turn') { r = it.next(); continue }
+      const seat = r.value.seat, v = night.view(seat)
+      if (!seat && v.legal.toCall && v.board.length && night.hand.aggressor > 0) {
+        n++; shown += outlook(v, 600, rng); naive += equity(v.hole, v.board, v.nOpponents, 300, rng)
+        truth += equityOf([v.hole, ...v.live.filter((s) => s).map((s) => night.hand.hole[s])], v.board, 200, rng)[0]
+      }
+      r = it.next(decide(v, seat ? SEATS[seat].id : SOLID, rng, { samples: 60 }).action)
+    }
+  }
+  assert.ok(n > 200, `표본 ${n}`)
+  assert.ok(Math.abs(shown - truth) / n < 0.05, `보인 승산 ${(shown / n).toFixed(3)} 실제 ${(truth / n).toFixed(3)}`)
+  assert.ok((naive - truth) / n > 0.07, '아무 패나 들었다고 보면 부풀려진다')
 })
 
 test('같은 시야와 같은 씨앗이면 같은 판단. 시야는 건드리지 않는다', () => {

@@ -224,6 +224,20 @@ test('곁 팟의 경쟁자가 뒤 거리에서 접으면, 그 팟은 겨루지 �
   assert.deepEqual(g.all('award').map((a) => [a.potIndex, a.amount, a.byFold, a.eval === null, a.winners[0].seat]), [[1, 600, true, true, 0], [0, 1200, false, false, 1]])
 })
 
+test('곁 팟의 덧말: 겨룰 이가 없던 팟과, 한 사람이 모두 쓸어 간 판을 알려 준다', () => {
+  const alone = play({
+    stacks: [2000, 400, 2000], button: 0, hole: { 0: 'Ks Kd', 1: 'As Ad', 2: 'Qs Qd' }, board: '2c 7d 9h 4s 3c',
+    script: [[0, 'raise', 400], [1, 'allin'], [2, 'call'], [2, 'bet', 300], [0, 'call'], [2, 'check'], [0, 'bet', 500], [2, 'fold']],
+  })
+  assert.deepEqual(alone.all('award').map((a) => [a.unopposed, a.sweep]), [[true, 0], [false, 0]])
+  const all = play({
+    stacks: [2000, 400, 1200], button: 0, hole: { 0: 'As Ad', 1: 'Ks Kd', 2: 'Qs Qd' }, board: '2c 7d 9h 4s 3c',
+    script: [[0, 'raise', 1200], [1, 'allin'], [2, 'allin']],
+  }).all('award')
+  assert.deepEqual(all.map((a) => [a.amount, a.sweep, a.pots.map((p) => p.amount)]), [[1600, 2800, [1200, 0]], [1200, 2800, [0, 0]]])
+  assert.equal(play({ stacks: [2000, 2000], script: [[0, 'fold']] }).one('award').unopposed, false)
+})
+
 test('나눠 갖기: 남는 10냥은 버튼 왼쪽부터', () => {
   const same = { 0: '2c 3d', 1: '2d 3c', 2: '2h 3h', 3: '9c 9d' }
   const board = 'As Ks Qd Jd Th'
@@ -360,6 +374,8 @@ test('엽전 나누기: 합이 정확하고, 큰 닢부터, 보기 좋은 개수
   }
   assert.deepEqual(chipsFor(2000), [{ value: 1000, count: 1 }, { value: 500, count: 1 }, { value: 100, count: 4 }, { value: 50, count: 1 }, { value: 10, count: 5 }])
   assert.deepEqual(chipsFor(-50), [])
+  const pieces = (a, max) => chipsFor(a, max).reduce((n, c) => n + c.count, 0)
+  assert.ok(pieces(2000, 18) >= 16 && pieces(2000, 18) <= 18 && pieces(6000, 32) >= 22, '큰 판에는 엽전이 수북하다')
   function greedy(a) { let n = 0; for (const v of [1000, 500, 100, 50, 10]) { n += Math.floor(a / v); a %= v } return n }
 })
 

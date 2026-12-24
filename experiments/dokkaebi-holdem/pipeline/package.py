@@ -41,8 +41,30 @@ def scene():
 def env():
     import bake_env; bake_env.main(part, OUT)
 
+def mini():
+    """길잡이와 액수 창에 쓰는 작은 카드: 가로 13장(2..A) × 세로 네 무늬 한 장"""
+    w, h = 116, 162; S = Image.new('RGBA', (13*w, 4*h))
+    for j, s in enumerate('shdc'):
+        im = Image.open(OUT+f'sheet_{s}.webp').convert('RGBA'); cw, ch = im.size[0]/7, im.size[1]/2
+        for r in range(13): x, y = r % 7, r//7; S.paste(im.crop((round(x*cw), round(y*ch), round((x+1)*cw), round((y+1)*ch))).resize((w, h), Image.LANCZOS), (r*w, j*h))
+    print(webp(S, 'cards_mini', q=88))
+
+def half():
+    """휴대폰·저사양용: 긴 변이 1024 이상인 그림을 줄여 half.bin 한 파일에 잇는다. 카드는 글자가 또렷하도록 덜 줄인다"""
+    import io; J = []
+    for p in sorted(glob.glob(OUT+'*.webp')):
+        n = os.path.basename(p)[:-5]; im = Image.open(p)
+        if max(im.size) < 1024 or n.startswith('ui_') or n in ('ink', 'ink_h', 'cards_mini'): continue
+        J.append((n, p, .71 if n.startswith('sheet_') and not n.endswith('foil') else .5))
+    def one(j): n, p, k = j; im = Image.open(p); b = io.BytesIO(); im.resize((round(im.size[0]*k), round(im.size[1]*k)), Image.LANCZOS).save(b, 'WEBP', quality=88 if n.endswith(('_nr', '_nrm', '_orm')) or k > .5 else 84, method=5, alpha_quality=88, exact=True); return n, b.getvalue(), k
+    with ThreadPoolExecutor(3) as ex: R = list(ex.map(one, J))
+    at, m = 0, {}
+    with open(OUT+'half.bin', 'wb') as f:
+        for n, b, k in R: f.write(b); m[n] = [at, len(b), k]; at += len(b)
+    part('half', m); print('half', len(m), '장', round(at/1e6, 2), 'MB')
+
 def manifest():
-    d = json.load(open(PART)); files = {os.path.basename(p): os.path.getsize(p) for p in sorted(glob.glob(OUT+'*')) if not p.endswith('manifest.json')}; skip = lambda f: f.startswith('font_') or f == 'ink.webp'; d['total'] = sum(v for k, v in files.items() if not skip(k)); json.dump(d, open(OUT+'manifest.json', 'w'), separators=(',', ':'), ensure_ascii=False); print('manifest', len(files), '파일', round(sum(files.values())/1e6, 1), 'MB')
+    d = json.load(open(PART)); files = {os.path.basename(p): os.path.getsize(p) for p in sorted(glob.glob(OUT+'*')) if not p.endswith('manifest.json')}; skip = lambda f: f.startswith('font_') or f in ('ink.webp', 'half.bin', 'cards_mini.webp'); d['total'] = sum(v for k, v in files.items() if not skip(k)); H = d.get('half', {}); d['totalHalf'] = sum(v for k, v in files.items() if not skip(k) and k[:-5] not in H)+files.get('half.bin', 0); json.dump(d, open(OUT+'manifest.json', 'w'), separators=(',', ':'), ensure_ascii=False); print('manifest', len(files), '파일', round(sum(files.values())/1e6, 1), 'MB')
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

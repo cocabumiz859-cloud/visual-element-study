@@ -22,11 +22,11 @@ export const UNIT = 10
 
 /** 다섯 경(更) = 블라인드 다섯 단계 */
 export const LEVELS = [
-  { name: '초경', hour: '술시', branch: '戌', sb: 10, bb: 20 },
-  { name: '이경', hour: '해시', branch: '亥', sb: 20, bb: 40 },
-  { name: '삼경', hour: '자시', branch: '子', sb: 50, bb: 100 },
-  { name: '사경', hour: '축시', branch: '丑', sb: 100, bb: 200 },
-  { name: '오경', hour: '인시', branch: '寅', sb: 200, bb: 400 },
+  { name: '초경', han: '初更', hour: '술시', branch: '戌', sb: 10, bb: 20 },
+  { name: '이경', han: '二更', hour: '해시', branch: '亥', sb: 20, bb: 40 },
+  { name: '삼경', han: '三更', hour: '자시', branch: '子', sb: 50, bb: 100 },
+  { name: '사경', han: '四更', hour: '축시', branch: '丑', sb: 100, bb: 200 },
+  { name: '오경', han: '五更', hour: '인시', branch: '寅', sb: 200, bb: 400 },
 ]
 
 const STREETS = ['preflop', 'flop', 'turn', 'river']
@@ -98,7 +98,7 @@ const SPLIT = [2, 5, 2, 5]   // 큰 닢 하나를 바로 아래 닢으로 바꾸
 export function chipsFor(amount, max = 14) {
   let rest = Math.max(0, Math.floor(amount / UNIT) * UNIT)
   if (!rest) return []
-  const target = Math.min(max, 1 + 1.4 * Math.log2(rest / UNIT))
+  const target = Math.min(max, 1 + (max > 14 ? 2.6 : 1.4) * Math.log2(rest / UNIT))   // 자리가 넉넉하면 더 수북하게
   const base = COINS.map((v) => { const n = Math.floor(rest / v); rest -= n * v; return n })
   let best = base, bestCost = Infinity
   // 닢마다 0~2 개까지 헐어 보고 가장 보기 좋은 조합을 고른다.
@@ -459,12 +459,16 @@ export class Night {
         hands: Object.fromEntries(live.map((s) => [s, { cards: h.hole[s].slice(), eval: shown(s) }])),
       }
     }
-    // 곁 팟부터 나누고 메인 팟을 마지막에.
-    for (let potIndex = h.pots.length - 1; potIndex >= 0; potIndex--) {
-      const { amount, eligible } = h.pots[potIndex]
+    const plan = h.pots.map(({ amount, eligible }) => {
       const byFold = eligible.length === 1            // 겨룰 사람이 모두 접었다
       const best = byFold ? 0 : Math.max(...eligible.map((s) => evals[s].score))
-      const takers = seatsFromLeft.filter((s) => eligible.includes(s) && (byFold || evals[s].score === best))
+      return { amount, byFold, takers: seatsFromLeft.filter((s) => eligible.includes(s) && (byFold || evals[s].score === best)) }
+    })
+    // sweep: 팟이 여럿인데 한 사람이 모두 가져갈 때 그 합계. unopposed: 승부는 났지만 이 곁 팟만은 겨룰 이가 없었다.
+    const sweep = plan.length > 1 && plan.every((p) => p.takers.length === 1 && p.takers[0] === plan[0].takers[0]) ? plan.reduce((a, p) => a + p.amount, 0) : 0
+    // 곁 팟부터 나누고 메인 팟을 마지막에.
+    for (let potIndex = h.pots.length - 1; potIndex >= 0; potIndex--) {
+      const { amount, byFold, takers } = plan[potIndex]
       const share = Math.floor(amount / takers.length / UNIT) * UNIT
       let odd = amount - share * takers.length        // 나누어떨어지지 않는 돈은 버튼 왼쪽부터 10냥씩
       const winners = takers.map((seat) => {
@@ -474,7 +478,7 @@ export class Night {
         return { seat, amount: share + extra, stack: this.stacks[seat] }
       })
       h.pots[potIndex].amount = 0
-      yield { type: 'award', potIndex, amount, winners, eval: byFold ? null : shown(takers[0]), byFold }
+      yield { type: 'award', potIndex, amount, winners, eval: byFold ? null : shown(takers[0]), byFold, unopposed: byFold && live.length > 1, sweep, pots: this.#potList() }
     }
     h.put.fill(0)
   }
