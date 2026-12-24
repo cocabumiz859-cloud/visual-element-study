@@ -230,6 +230,10 @@ def beom_parts(tree, body):
         a = r.random()*2*np.pi; q = r.random(); x, z = math.cos(a), math.sin(a); 
         if z > .80: continue
         p = MASK_POS+np.array([x*(.158+.012*q), .046+.030*q, z*(.150+.012*q)]); R.append(p); D.append(np.array([x, .28+.45*q, z*.85-.12])+r.normal(size=3)*.16); Ln.append(.046+.040*r.random()+.014*max(0, -z)); K.append((a, q))
+    for i in range(760):   # 탈 테두리에서 갈기까지를 메우는 짧은 털: 옆으로 돌아보아도 탈이 떠 보이지 않게
+        a = r.random()*2*np.pi; q = r.random(); x, z = math.cos(a), math.sin(a)
+        if z > .90: continue
+        p = MASK_POS+np.array([x*(.140+.016*q), .004+.044*q, z*(.134+.014*q)]); R.append(p); D.append(np.array([x*(.55+.25*q), .95-.25*q, z*.5-.10])+r.normal(size=3)*.14); Ln.append(.036+.026*r.random()); K.append((a, q))
     def mc(i, p): a, q = K[i]; s = math.sin(a*11+.6)*.5+.5; w = (p[2]-MASK_POS[2]); return (lin('#1a0f08'), lin('#0d0a09')) if s > .80 else ((lin('#8a6f50'), lin('#efe4cc')) if w < -.02 and s < .45 else (lin('#5a2a0c'), lin('#d98a34')))
     H.append(tufts('bm_mane', R, D, Ln, .0058, mc, 8, .16, 3, 3))
     for s in (-1, 1):   # 귀와 수염

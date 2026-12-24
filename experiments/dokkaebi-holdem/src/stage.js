@@ -102,6 +102,9 @@ export class Stage {
   fade(v, dur) { const L = this.eng.look, a = L.fade; return this.clock.to(dur, k => { L.fade = lerp(a, v, k); }); }
   resetNight() { this.constel.hide(); this.potAside = false; this.moonTo(...MOONS[0], this.rig.name === 'title' ? 6.5 : 0); this._w = 0; U.uDawn.value = 0; U.uAllIn.value = 0; this.warm = this.warmTo = 1; this.drama = 0; this.sky.u.uClear.value = 1; for (let i = 1; i < 4; i++) { const s = this.spirits[i]; s.fall = s.dissolve = s.headDrop = 0; s.light = 1; s.alive = true; s.setTell({ pitch: 0, flare: 0, calm: 0, power: 1, lean: 0, roll: 0 }); } this.leaves.clear(); for (const c of this.coins.items.slice()) this.coins.free(c); for (const c of [...this.cards.live]) if (c.role !== 'deck') this.cards.free(c); }
 
+  /** 이어서 칠 때: 이미 빈손이 된 도깨비 자리에는 빈 옷만 놓여 있다 */
+  gone(i) { const s = this.spirits[i]; s.fall = 1; s.headDrop = .765; s.light = 0; s.alive = false; s.want.pitch = -.2; s.want.arm = 0; }
+
   // ── 매 프레임 ──
   update(dt) {
     const e = this.eng, g = this.clock.tick(dt); this.t += dt; this._pa += ((this.potAside ? 1 : 0) - this._pa) * Math.min(1, dt * 5); const t = this.t; U.uTime.value = t; const fl = 1 + .035 * Math.sin(t * 9.1) * Math.sin(t * 3.7) + .022 * Math.sin(t * 23.7) + .015 * Math.sin(t * 1.3); this.warm += (this.warmTo - this.warm) * Math.min(1, dt * 5); U.uWarm.value = this.warm * fl * WARM;

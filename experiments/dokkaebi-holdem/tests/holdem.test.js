@@ -492,3 +492,23 @@ test('패가 고르게 돌아간다: 자리마다 받은 카드가 치우치지 
   const want = (hands * 2) / 52
   for (const row of seen) assert.ok(row.reduce((x, n) => x + (n - want) ** 2 / want, 0) < 98)
 })
+
+test('이어서 치기: 적어 둔 자리에서 다시 시작하면 같은 판·같은 돈·같은 버튼으로 이어진다', () => {
+  const seats = [0, 1, 2, 3].map((i) => ({ id: `s${i}`, name: `${i}`, human: !i, stack: 2000 }))
+  const drive = (night, seed, onHand) => { const rng = mulberry32(seed), it = night.run(), ev = []; let r = it.next(); while (!r.done) { ev.push(r.value); if (r.value.type === 'handStart') onHand?.(r.value, night); const L = r.value.legal; r = it.next(L ? (rng() < .12 && L.canCheck === false ? { kind: 'fold' } : rng() < .16 && L.canRaise ? { kind: 'raise', to: L.minRaiseTo } : { kind: L.canCheck ? 'check' : 'call' }) : undefined) } return ev }
+  let tried = 0
+  for (let seed = 1; seed <= 40; seed++) {
+    const marks = []; const full = drive(new Night({ seats, rng: mulberry32(seed), samples: 60 }), seed + 900, (e, n) => marks.push([e, JSON.parse(JSON.stringify(n.at))]))
+    for (const [e, at] of marks) {
+      assert.equal(at.handNo, e.handNo - 1); assert.deepEqual(at.stacks, e.stacks); assert.equal(at.button, e.button)
+      if (at.handNo === 0 || at.handNo % 4 !== seed % 4) continue
+      const again = drive(new Night({ seats, rng: mulberry32(seed + 7), samples: 60, from: at }), seed), h = again.find((x) => x.type === 'handStart'), s = again[0], lv = again.find((x) => x.type === 'level'), end = again.at(-1)
+      assert.deepEqual(s.seats.map((x) => x.stack), at.stacks); assert.equal(lv.index, Math.floor(at.handNo / 3))
+      for (const k of ['handNo', 'handInLevel', 'button', 'sb', 'bb', 'sbSeat', 'bbSeat', 'active', 'stacks']) assert.deepEqual(h[k], e[k], k)
+      assert.equal(end.type, 'nightEnd'); assert.equal(end.stacks.reduce((a, b) => a + b), 8000); assert.deepEqual(end.ranking.slice().sort(), [0, 1, 2, 3])
+      assert.ok(again.filter((x) => x.type === 'handStart').length <= 15 - at.handNo); tried++
+    }
+    assert.equal(full.at(-1).type, 'nightEnd')
+  }
+  assert.ok(tried > 40, `이어 친 밤 ${tried}`)
+})

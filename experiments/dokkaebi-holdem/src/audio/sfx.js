@@ -7,6 +7,7 @@ import { pluckJob } from './hand.js';
 import { hz } from './score.js';
 import { PLUCK_PRE } from './strings.js';
 import { daegeum } from './winds.js';
+import { stir, huff } from './stir.js';
 
 /** 뜯은 음 여러 개를 한 층에 그린다. list=[[초, 음, 세기, 주법, 길이],...] */
 function* strum(sr, dur, inst, list, seed) {
@@ -67,7 +68,7 @@ const STAR_NOTES = ['D6', 'Eb6', 'E6', 'F6', 'G6', 'A6', 'Bb6', 'C7'];
 export const STAR_STEPS = { warm: [0, 2, 4, 5, 7], cool: [1, 3, 4, 6, 7] };
 
 /**
- * 이름: { n 변주 수, who 도깨비 셋의 목소리가 차례로 들어 있음, l 목표 LUFS(순간 최댓값), top 허용 봉우리(없으면 1.5), p 정자 잔향, v 골짜기 잔향, pr 음높이 흔들림(±센트), gr 세기 흔들림(±dB), cap 동시 발음, pri 굽는 순서, duck 음악 낮춤(dB), gen }
+ * 이름: { n 변주 수, who 도깨비 셋의 소리가 차례로 들어 있음, l 목표 LUFS(순간 최댓값. 배열이면 변주마다 돌아가며), top 허용 봉우리(없으면 1.5), p 정자 잔향, v 골짜기 잔향, pr 음높이 흔들림(±센트), gr 세기 흔들림(±dB), cap 동시 발음, pri 굽는 순서, duck 음악 낮춤(dB), gen }
  */
 export const SFX = {
   uiHover: { n: 3, l: -36, p: .10, v: 0, pr: 20, gr: 1.5, cap: 2, pri: 0, gen: (sr, v) => F.uiHover(sr, 300 + v) },
@@ -84,7 +85,8 @@ export const SFX = {
   coinStack: { n: 3, l: -23, p: .16, v: 0, pr: 35, gr: 1.5, cap: 4, pri: 0, gen: (sr, v) => F.coinStack(sr, 221 + v * 7) },
   knock: { n: 4, l: -21.5, p: .11, v: .01, pr: 35, gr: 1.2, cap: 3, pri: 0, gen: (sr, v) => F.knock(sr, 251 + v * 7) },
   coinPour: { n: 3, l: -19.5, p: .18, v: 0, pr: 25, gr: 1, cap: 2, pri: 1, duck: 2, gen: (sr, v) => F.coinPour(sr, 281 + v * 7) },
-  foldSigh: { n: 6, who: true, l: -24.5, p: .26, v: .04, pr: 25, gr: 1, cap: 3, pri: 1, gen: (sr, v) => F.foldSigh(sr, 311 + v * 7, v % 3) },
+  foldSigh: { n: 6, who: true, l: -24.5, p: .26, v: .04, pr: 25, gr: 1, cap: 3, pri: 1, gen: (sr, v) => (v % 3 === 2 ? huff(sr, 311 + v * 7, (v / 3) | 0) : F.foldSigh(sr, 311 + v * 7, v % 3)) },
+  stir: { n: 9, who: true, l: [-32, -33.5, -28.5], p: .24, v: .03, pr: 40, gr: 1.5, cap: 3, pri: 2, gen: (sr, v) => stir(sr, 761 + v * 7, v % 3, (v / 3) | 0) },
   heartbeat: { n: 3, l: -22, p: .05, v: 0, pr: 15, gr: .8, cap: 2, pri: 1, gen: (sr, v) => D.heartHit(sr, 1, 341 + v, .26 + v * .012) },
   buk: { n: 3, l: -17.5, p: .30, v: .10, pr: 14, gr: 1, cap: 4, pri: 1, duck: 1.5, gen: (sr, v) => D.bukHit(sr, .95, 371 + v * 3, 1.3) },
   cardBurn: { n: 3, l: -22, p: .22, v: .05, pr: 30, gr: 1, cap: 3, pri: 1, gen: (sr, v) => F.cardBurn(sr, 401 + v * 7) },

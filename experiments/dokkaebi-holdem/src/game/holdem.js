@@ -147,9 +147,10 @@ export class Night {
    * @param {() => number} [o.rng] [0,1) 난수
    * @param {number|null} [o.firstButton] 첫 판의 버튼 자리. 없으면 rng 로 뽑는다.
    * @param {(info:{handNo:number,button:number,active:number[]}) => number[]|null|undefined} [o.deckFor] 덱 바꿔치기
+   * @param {object|null} [o.from] 이어서 치기. 전에 적어 둔 `at`: { handNo 마친 판 수, stacks, button 다음 판의 버튼, out, habits }
    * @param {number} [o.samples] 프리플랍 올인에서 공개 승률을 어림할 표본 수 (플랍부터는 모든 경우를 세므로 정확하다)
    */
-  constructor({ seats, levels = LEVELS, handsPerLevel = 3, rng = Math.random, firstButton = null, deckFor = null, samples = 12000 }) {
+  constructor({ seats, levels = LEVELS, handsPerLevel = 3, rng = Math.random, firstButton = null, deckFor = null, from = null, samples = 12000 }) {
     this.seats = seats.map((s, seat) => ({
       seat, id: s.id, name: s.name, human: !!s.human, stack: Math.floor(s.stack / UNIT) * UNIT,
     }))
@@ -161,12 +162,14 @@ export class Night {
     this.samples = samples
     this.n = seats.length
     this.hero = Math.max(0, this.seats.findIndex((s) => s.human))
-    this.stacks = this.seats.map((s) => s.stack)
-    this.out = []        // 털린 자리, 먼저 털린 순서
+    this.from = from
+    this.stacks = from ? from.stacks.slice() : this.seats.map((s) => s.stack)
+    this.out = from ? from.out.slice() : []   // 털린 자리, 먼저 털린 순서
+    this.at = null       // 지금 판을 돌리기 직전의 상태. 이것을 적어 두면 여기서부터 이어 칠 수 있다
     this.hand = null     // 지금 판의 상태
     // 누구나 본 것만 적어 두는 버릇 장부: 받은 판, 자진해서 들어온 판, 올린 판, 다짜고짜 올인한 판,
     // 플랍 뒤 행동·베팅 횟수, 플랍 뒤 베팅을 마주한 횟수와 그때 접은 횟수
-    this.habits = this.seats.map(() => ({ hands: 0, entered: 0, raised: 0, shoved: 0, acts: 0, bets: 0, faced: 0, folded: 0 }))
+    this.habits = this.seats.map((_, i) => ({ hands: 0, entered: 0, raised: 0, shoved: 0, acts: 0, bets: 0, faced: 0, folded: 0, ...from?.habits?.[i] }))
     // 승률 표본은 따로 둔 난수로 뽑는다. 올인 여부가 다음 판의 패를 바꾸지 않게.
     this.sampler = mulberry32(Math.floor(rng() * 4294967296))
   }
@@ -182,15 +185,16 @@ export class Night {
   *run() {
     yield {
       type: 'nightStart',
-      seats: this.seats.map((s) => ({ ...s })),
+      seats: this.seats.map((s) => ({ ...s, stack: this.stacks[s.seat] })),
       levels: this.levels.map((l, index) => ({ index, ...l })),
     }
-    const first = this.alive
-    let button = first.includes(this.firstButton) ? this.firstButton : first[Math.floor(this.rng() * first.length)]
-    let handNo = 0
-    for (let level = 0; level < this.levels.length; level++) {
+    const first = this.alive, F = this.from
+    let button = F ? F.button : first.includes(this.firstButton) ? this.firstButton : first[Math.floor(this.rng() * first.length)]
+    let handNo = F ? F.handNo : 0
+    for (let level = Math.floor(handNo / this.handsPerLevel); level < this.levels.length; level++) {
       yield { type: 'level', index: level, ...this.levels[level] }
-      for (let handInLevel = 1; handInLevel <= this.handsPerLevel; handInLevel++) {
+      for (let handInLevel = handNo % this.handsPerLevel + 1; handInLevel <= this.handsPerLevel; handInLevel++) {
+        this.at = { handNo, stacks: this.stacks.slice(), button, out: this.out.slice(), habits: this.habits.map((h) => ({ ...h })) }
         yield* this.#playHand({ handNo: ++handNo, handInLevel, level, button })
         const over = this.stacks[this.hero] === 0 ? 'busted' : this.alive.length < 2 ? 'cleared' : null
         if (over) { yield this.#end(over); return }

@@ -34,7 +34,8 @@ export class Hud {
     const q = s => root.querySelector(s); this.$ = { watch: q('.watch'), world: q('.world'), me: q('.me'), acts: q('.acts'), raise: q('.raise'), row: q('.row'), says: q('.says'), banner: q('.banner'), toast: q('.toast'), purse: q('.purse b'), mine: q('.mine'), odds: q('.odds'), range: q('input'), out: q('output'), pre: q('.pre'), tools: q('.tools'), cost: q('.cost'), peek: q('.peek'), skip: q('.skip') };
     this.tags = [null, 1, 2, 3].map(i => i && this.$.world.appendChild(el(`<div class="who s${i}"><div class="nm"><b></b><span class="btn">딜러</span></div><div class="st"><span></span><small>냥</small></div><div class="ac"></div></div>`)));
     this.betEl = [0, 1, 2, 3].map(i => this.$.world.appendChild(el(`<div class="bet s${i}"><span class="pill">${COIN}<b></b></span></div>`))); this.potEl = this.$.world.appendChild(el(`<div class="pot"><div class="pill"><small>판돈</small>${COIN}<b></b><span>냥</span></div><p></p></div>`));
-    this.$.tools.addEventListener('click', e => { const t = e.target.closest('button')?.dataset.t; if (!t) return; cb.ui?.('uiPress'); if (t === 'help') this.help(); if (t === 'gear') cb.settings?.(); if (t === 'sound') cb.mute?.(); });
+    // 마우스로 누른 단추에 초점이 남으면 다음 Space·Enter 가 그 단추를 또 누른다
+    this.$.tools.addEventListener('click', e => { const b = e.target.closest('button'), t = b?.dataset.t; if (!t) return; if (e.detail) b.blur(); cb.ui?.('uiPress'); if (t === 'help') this.help(); if (t === 'gear') cb.settings?.(); if (t === 'sound') cb.mute?.(); });
     this.$.skip.addEventListener('click', () => { cb.ui?.('uiPress'); cb.skip?.(); });
     // 단추가 나타나자마자 눌린 것은 장면을 넘기려던 손짓이다. 잠깐 기다렸다가 받는다
     this.$.acts.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !this.req || (e.detail && performance.now() < this.armed)) return; if (b.dataset.x) this._raise(false); else if (b.dataset.a) this._act(b.dataset.a); else if (b.dataset.s) this._step(+b.dataset.s); else if (b.dataset.v) this._amount(+b.dataset.v); }); this.$.range.addEventListener('input', () => this._amount(this._fromT(+this.$.range.value / 1000), true));
@@ -43,7 +44,7 @@ export class Hud {
   /** 글쇠는 자리(code)로 읽는다: 한글 입력 상태에서도 통한다 */
   _key(e) {
     if (e.ctrlKey || e.metaKey || e.altKey || !this.req || document.querySelector('.sheet')) return; const k = e.code, arrow = /^Arrow/.test(k); if (e.repeat && !arrow) return; const onBtn = e.target.closest?.('button,input'); if ((k === 'Enter' || k === 'Space') && onBtn) return; if (performance.now() < this.armed) return;
-    if (k === 'KeyF') this._act('fold'); else if (k === 'KeyC') this._act('call'); else if (k === 'KeyR') this._act('raise'); else if (k === 'Enter' && this.raising) this._act('raise'); else if (k === 'Escape' && this.raising) this._raise(false); else if (this.raising && arrow) { e.preventDefault(); this._step(/Up|Right/.test(k) ? 1 : -1); }
+    if (k === 'KeyF') this._act('fold'); else if (k === 'KeyC') this._act('call'); else if (k === 'KeyR') { this._act('raise'); if (this.raising) this.$.row.querySelector('.up').focus({ preventScroll: true }); } else if (k === 'Enter' && this.raising) this._act('raise'); else if (k === 'Escape' && this.raising) this._raise(false); else if (this.raising && arrow) { e.preventDefault(); this._step(/Up|Right/.test(k) ? 1 : -1); }
   }
   show(on) { this.shown = on; this.root.classList.toggle('live', on); this.root.inert = !on; }
   /** 클로즈업 동안 이름표와 숫자를 거둔다 */
@@ -83,7 +84,7 @@ export class Hud {
     up.style.display = L.canRaise ? '' : 'none'; this.word = L.currentBet > 0 ? '올리기' : '걸기'; up.querySelector('b').textContent = this.word; fold.classList.toggle('dim', !!L.canCheck); this.bb = ctx.bb;
     if (L.canRaise) { const base = L.currentBet, p = L.pot + L.toCall, c = v => clamp(Math.round(v / 10) * 10, L.minRaiseTo, L.maxRaiseTo), list = [['최소', L.minRaiseTo], ['판돈 ½', c(base + p * .5)], ['판돈 ¾', c(base + p * .75)], ['판돈만큼', c(base + p)], ['올인', L.maxRaiseTo]].filter(([, v], i, a) => i === 0 || i === 4 || (v > L.minRaiseTo && v < L.maxRaiseTo && v !== a[i - 1][1])); this.$.pre.innerHTML = list.map(([n, v]) => `<button data-v="${v}">${n}<small>${won(v)}</small></button>`).join(''); this._amount(c(base + p * .6)); }
     this.$.peek.innerHTML = `${(ctx.hole || []).map(c => this.card(c)).join('')}<span><b>${this.d?.name || ''}</b><small></small></span>`;
-    this.$.acts.classList.add('on'); this.root.classList.add('myturn'); return new Promise(res => { this.req = r => { this.req = null; this.raising = false; this.$.acts.classList.remove('on', 'raising'); this.root.classList.remove('myturn', 'raisingnow'); res(r); }; });
+    this.$.acts.classList.add('on'); this.root.classList.add('myturn'); return new Promise(res => { this.req = r => { this.req = null; this.raising = false; this.$.acts.classList.remove('on', 'raising'); this.root.classList.remove('myturn', 'raisingnow'); if (this.$.acts.contains(document.activeElement)) document.activeElement.blur(); res(r); }; });
   }
   /** 되돌릴 수 없는 일은 한 번 더 누르게 한다 */
   _confirm(key, sel, text, note) { if (this._sure === key) { this._sure = ''; return true; } this._sure = key; const b = this.$.row.querySelector(sel), t = b.querySelector('b'), old = t.innerHTML; t.textContent = text; b.classList.add('sure'); this.toast(note, 2.8); clearTimeout(this._st); this._st = setTimeout(() => { if (this._sure === key) this._sure = ''; if (t.textContent === text) t.innerHTML = old; b.classList.remove('sure'); }, 2800); return false; }
@@ -125,7 +126,8 @@ export class Hud {
         const [sx, sy] = proj(stage.sayAt(i)), sw = s.el.offsetWidth, sh = s.el.offsetHeight; let Y = clamp(sy - sh, 8, H - sh - 8); const top = Y < E.y, lo = top ? E.l : 10, hi = top ? E.r : W - 10; let X = clamp(sx - sw / 2, lo, Math.max(lo, hi - sw)); if (top && hi - lo < sw) { Y = E.y; X = clamp(sx - sw / 2, 10, W - sw - 10); }
         if (B && X < B[2] && X + sw > B[0] && Y < B[3]) { if (W > H && i !== 1 && B[2] + sw < hi) X = B[2]; else if (W > H && i === 1) { const [cx, cy] = proj(stage.chestAt(i)); X = clamp(cx - sw / 2, 10, B[0] - sw); Y = cy - sh / 2; } else Y = B[3]; }
         if (s.lift == null) { s.lift = 0; for (const k in this.says) { const o = this.says[k].box; if (this.says[k] !== s && o && X < o[0] + o[2] + 10 && o[0] < X + sw + 10 && Y < o[1] + o[3] + 6 && o[1] < Y + sh + 6) s.lift = Math.min(s.lift, o[1] - sh - 6 - Y); } if (Y + s.lift < 8) s.lift = -s.lift; }   // 먼저 한 말과 겹치면 그 위(자리가 없으면 아래)에 앉힌다
-        const y2 = Math.max(8, Y + s.lift); s.box = [X, y2, sw, sh]; put(s.el, X, y2);
+        // 큰 글씨 아래로 비켜 앉은 말은 다시 올라가지 않는다
+        const y2 = Math.max(8, Y + (B && Y === B[3] ? Math.abs(s.lift) : s.lift)); s.box = [X, y2, sw, sh]; put(s.el, X, y2);
       }
     }
     for (let i = 1; i < 4; i++) { const t = this.tags[i], r = t.box; let hid = false; for (const k in this.says) { const o = this.says[k].box; if (r && o && r[0] < o[0] + o[2] && o[0] < r[0] + r[2] && r[1] < o[1] + o[3] && o[1] < r[1] + r[3]) hid = true; } if (t.hid !== hid) t.classList.toggle('under', t.hid = hid); }

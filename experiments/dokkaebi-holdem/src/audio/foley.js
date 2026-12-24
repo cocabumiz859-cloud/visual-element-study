@@ -333,7 +333,7 @@ export function* flameWhoosh(sr, seed) {
 }
 
 // 모음 공명을 지나는 숨. form=[[시작Hz, 끝Hz, 폭Hz, 세기],...]
-function* vowelNoise(sr, n, seed, form, ev, src) {
+export function* vowelNoise(sr, n, seed, form, ev, src) {
   const out = new Float32Array(n), D = n / sr, t0 = src ? new Float32Array(n) : null;
   for (const [a, b, bw, g] of form) {
     let x = t0; if (src) x.set(src); else x = yield* white(n, seed + Math.round(a));
@@ -357,32 +357,13 @@ function* glottis(n, sr, seed, fOf, open, jit) {
   for (let i = 0; i < n; i += 6144) { run(i, Math.min(n, i + 6144)); yield; }
   return x;
 }
-/** 범 영감: 목구멍을 긁는 낮은 '크흐음'. 성대가 날카롭게 닫히고, 걸걸하게 세기가 들쭉날쭉하다 */
-function* growl(sr, seed) {
-  const r = makeRng(seed), d = 1.22 + .24 * r(), n = Math.round(d * sr), src = new Float32Array(n), k = 1 + (r() - .5) * .08, f0 = 91 * k, f1 = 70 * k, open = .56, out = buf(sr, d + .06);
-  const nz = yield* white(n, seed + 3), ev = envelope([[0, 0], [d * .08, .55, .8], [d * .24, 1], [d * .52, .70], [d * .80, .28], [d, 0]]); let ph = 0, a = 1, sub = 0, dr = 0, q = 0;
-  const run = (i, e) => {
-    for (; i < e; i++) {
-      if ((i & 31) === 0) dr += ((r() * 2 - 1) * .035 - dr) * .2;
-      ph += lerp(f0, f1, Math.pow(i / n, .8)) * (1 + dr) / sr; if (ph >= 1) { ph -= 1; sub++; a = (1 - .70 * r()) * (sub & 1 ? 1 : .86) * (r() < .12 ? .35 : 1); }
-      const u = ph / open; q += ((u < 1 ? Math.sin(Math.PI * Math.pow(u, 1.8)) : 0) * a - q) * .35; src[i] = (q - open * .35) * .80 + nz[i] * (.05 + q) * 1.40;
-    }
-  };
-  for (let i = 0; i < n; i += 4096) { run(i, Math.min(n, i + 4096)); yield; }
-  const y = new Float32Array(n);
-  for (const [f, w, bw, g] of [[482, .72, 120, 1], [1190, .78, 170, .9], [2120, .85, 300, .5], [3800, .9, 480, .28]]) { y.set(src); yield* sweep(y, sr, (t) => k * f * lerp(1, w, smooth(0, d, t)), f / bw, 'bp'); mix(out, y, sr, 0, g); }
-  yield* shape(out, sr, (t) => (t < d ? ev(t) : 0)); const h = yield* white(n, seed + 7); yield* filt(h, sr, ['hp', 1500, .6], ['lp', 6000, .6]); yield* shape(h, sr, ev); mix(out, h, sr, 0, .016);
-  return edges(out, sr, .012, .12);
-}
-
-/** 덮으며 새는 한숨. 0 허생원(헛기침 섞인 '허어'), 1 연화 각시(가는 '하아'), 2 범 영감(그르렁) */
+/** 덮으며 새는 한숨. 0 허생원(헛기침 섞인 '허어'), 1 연화 각시(가는 '하아'). 범 영감의 것은 stir.js 의 huff */
 export function* foldSigh(sr, seed, who = 0) {
-  if (who % 3 === 2) return yield* growl(sr, seed);
   const r = makeRng(seed);
   const V = [
     { d: 1.15, f0: [142, 88], jit: .022, open: .72, vo: .26, br: 1, F: [[640, 480, 150, 1], [1150, 900, 190, .72], [2450, 2300, 300, .40], [3500, 3250, 420, .22]], e: [[0, 0], [.09, .55, .9], [.24, 1], [.5, .62], [.85, .22], [1.15, 0]] },
     { d: 1.30, f0: [262, 188], jit: .014, open: .85, vo: .10, br: 1, F: [[800, 610, 170, .85], [1420, 1180, 210, .75], [2850, 2650, 320, .42], [4100, 3900, 480, .24]], e: [[0, 0], [.13, .50, 1.4], [.32, 1, 's'], [.62, .66], [1.0, .20], [1.3, 0]] },
-  ][who % 3];
+  ][who & 1];
   const k = 1 + (r() - .5) * .07, d = V.d * (1 + (r() - .5) * .12), n = Math.round(d * sr), x = buf(sr, d + .06), sc = d / V.d;
   const ev = envelope(V.e.map(([t, v, c]) => [t * sc, v, c])), F = V.F.map(([a, b, w, g]) => [a * k, b * k, w, g]);
   const g = yield* glottis(n, sr, seed + 1, (t) => k * lerp(V.f0[0], V.f0[1], Math.pow(t / d, .8)), V.open, V.jit);

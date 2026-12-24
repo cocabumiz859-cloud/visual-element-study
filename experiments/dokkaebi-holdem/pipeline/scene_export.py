@@ -6,7 +6,7 @@ WORK = os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/wo
 EXTRA = ('emit', 'pearl', 'glow', 'gold', 'leaf', 'mask')
 RAW = {'tab_rim': ('col', 'nrm', 'orm', 'pearl', 'glow'), 'tab_cloth': ('col', 'nrm', 'orm', 'gold', 'leaf'), 'gar_ice': ('nrm', 'mask')}   # 전용 셰이더가 채널을 직접 읽는 것들
 CAP = {'tab_rim': 8192, 'tab_cloth': 2048, 'tab_body': 2048, **{k: 512 for k in ('gar_onggi', 'gar_tile', 'gar_oldwood', 'gar_needle', 'gar_reed', 'gar_lattice', 'pav_straw', 'pav_brass', 'pav_lacquer', 'pav_ice', 'tab_brass', 'tab_bronze', 'tab_misc', 'tab_wing', 'tab_celadon', 'tab_club', 'tab_juchil')}, 'gar_glow': 128, 'gar_petal': 256, 'pav_tassel': 256}
-CAP_MAP = {('tab_rim', 'col'): 4096, ('tab_rim', 'orm'): 4096, ('tab_rim', 'glow'): 4096, ('pav_snow', 'col'): 512, ('gar_snow', 'col'): 512, ('gar_snowcap', 'col'): 512}      # 눈에 띄지 않는 판은 작게: 그래픽 메모리 절약
+CAP_MAP = {**{(k, m): 2048 for k in ('pav_dancheong', 'pav_floor') for m in ('col', 'nr')}, ('pav_column', 'col'): 2048, ('pav_rail', 'col'): 2048, ('tab_rim', 'col'): 4096, ('tab_rim', 'orm'): 4096, ('tab_rim', 'glow'): 4096, ('pav_snow', 'col'): 512, ('gar_snow', 'col'): 512, ('gar_snowcap', 'col'): 512}      # 눈에 띄지 않는 판은 작게: 그래픽 메모리 절약
 t3 = lambda p: [round(float(v), 4) for v in (p[0], p[2], -p[1])]
 
 def sector(d, key):
@@ -32,7 +32,7 @@ def textures(m, J, OUT):
             if a is not None: im.putalpha(a)
             J.append(((im, n+'_col'), dict(q=86))); t.append('col')
         if have('nrm') or O is not None:
-            N = np.asarray(fit(Image.open(have('nrm')).convert('RGB'))) if have('nrm') else np.full((*O.shape[:2], 3), 128, np.uint8); R = O[..., 1] if O is not None else np.full(N.shape[:2], P.get('rough', .5), np.float32)
+            N = np.asarray(fit(Image.open(have('nrm')).convert('RGB'), 'nr')) if have('nrm') else np.full((*O.shape[:2], 3), 128, np.uint8); R = O[..., 1] if O is not None else np.full(N.shape[:2], P.get('rough', .5), np.float32)
             if R.shape != N.shape[:2]: R = np.asarray(Image.fromarray(np.uint8(R*255)).resize((N.shape[1], N.shape[0]), Image.LANCZOS))/255.
             J.append(((Image.fromarray(np.dstack([N[..., 0], N[..., 1], np.uint8(np.clip(R, 0, 1)*255+.5)])), n+'_nr'), dict(q=89))); t.append('nr')
         if O is not None and min(O.shape[:2]) > 8 and O[..., 2].max() > .25 and O[..., 2].std() > .03: J.append(((Image.fromarray(np.uint8(np.dstack([np.ones_like(O[..., 0]), O[..., 1], O[..., 2]])*255+.5)), n+'_orm'), dict(q=84))); t.append('orm')

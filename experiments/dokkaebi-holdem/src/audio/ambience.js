@@ -108,7 +108,7 @@ export class Ambience {
       this.au.pcm('amb:hum' + i, 2, (sr) => spiritHum(sr, i), (b) => { const n = c.createBufferSource(); n.buffer = b; n.loop = true; n.connect(f); n.start(c.currentTime, i * 1.7); });
       return { f, v };
     });
-    const t = c.currentTime; this.nextGust = t + 2.5; this.nextSlump = t + 24 + 30 * this.r(); this.nextBird = t + 4; this.nextIdle = t + 6;
+    const t = c.currentTime; this.nextGust = t + 2.5; this.nextSlump = t + 24 + 30 * this.r(); this.nextBird = t + 4; this.nextIdle = t + 22 + 10 * this.r();
     this.apply(1.5);
   }
 
@@ -156,6 +156,10 @@ export class Ambience {
     if (!this.on || !this.airOn) return; const r = this.r;
     if (t >= this.nextGust) { const d = this._gust(t + .05, false, this.scene === 'allin' ? .10 + .1 * r() : undefined); this.nextGust = t + d * (.72 + .4 * r()) + 1.5 + 6 * r() * r(); }
     if (t >= this.nextSlump) { this.nextSlump = t + 38 + 60 * r(); const v = r.int(2); if (this.scene !== 'allin' && this.scene !== 'win') this.au._raw('amb:slump' + v, (sr) => snowSlump(sr, v), t + .3, { gain: .10 + .08 * r(), pan: r() * 1.4 - .7, val: .35, pav: .15 }); }
+    if (t >= this.nextIdle) { // 불이 살아 있는 도깨비가 가끔 자리에서 뒤척인다: 갓끈 구슬, 떨잠, 낮은 그르렁
+      this.nextIdle = t + 16 + 28 * r(); const L = [0, 1, 2].filter((i) => this.flames[i] > .15);
+      if (L.length && this.scene === 'table' && !this.au._recent('stir', 9)) { const i = L[r.int(L.length)]; this.au._cue('stir', t + .3 + r(), { who: i, pan: [-.55, 0, .55][i], gain: .45 + .25 * r(), quiet: true }); }
+    }
     if (t >= this.nextBird) { this.nextBird = t + 3.5 + 10 * r(); if (this.scene === 'dawn' || (this.scene === 'win' && this.night > .9)) { const v = r.int(4), n = 1 + r.int(3), p = r() * 1.5 - .75, g = .016 + .024 * r(); for (let i = 0; i < n; i++) this.au._raw('amb:bird' + v, (sr) => bird(sr, v), t + .3 + i * (.9 + .5 * r()), { gain: g * (1 - .2 * i), pan: p, val: .7, pav: 0, rate: .97 + .06 * r() }); } }
   }
 }

@@ -33,7 +33,8 @@ const VOL_F = PRE + /* glsl */`
 #define FACE_TOP .76
 #endif
 in vec3 vW; uniform sampler3D tNoise; uniform mat4 uInv; uniform vec3 uHalf, uCol, uLean; uniform float uInt, uFlare, uCalm, uSeed, uKind, uDens, uPhase; uniform mat4 uHat; uniform vec2 uFace;
-float dens(vec3 p,out float core){
+// fil: 불기둥 둘레를 따라 위로 흐르는 실결, she: 바깥에 얇게 어리는 불의 막
+float dens(vec3 p,out float core,out float fil,out float she){
   float h=(p.y+uHalf.y)/(2.*uHalf.y); vec3 q=p;
   float sway=h*h; q.xz-=uLean.xz*sway*1.0; q.x-=(.030*sin(uPhase*1.65+h*5.+uSeed)+.016*sin(uPhase*3.2+h*9.+uSeed*2.))*sway*(1.-uCalm*.7)*2.;
   float t=uPhase; vec3 np=vec3(q.x*2.7,q.y*1.55-t*.62,q.z*2.7)+vec3(uSeed*1.7,uSeed*.31,uSeed*.77);
@@ -41,6 +42,7 @@ float dens(vec3 p,out float core){
   float w; if(uKind<.5){ w=mix(.050,.150,smoothstep(0.,.27,h)); w*=1.-smoothstep(.40,1.02,h)*.98; w*=1.+.16*uFlare; } else { w=.115*(1.-pow(h,.75))+.004; }
   float r=length(q.xz*vec2(1.,uKind<.5?1.18:1.)); float amp=mix(.030,.165,smoothstep(.12,.85,h))*(1.+.5*uFlare)*(1.-.35*uCalm); if(uKind>.5)amp*=.62;
   float e=w-r+(n.r-.5)*amp*1.5+(n2.g-.5)*amp*.75-(.5-abs(n2.b-.5))*amp*.10*h; 
+  vec2 dq=q.xz/(r+.03); float s3=texture(tNoise,vec3(dq.x*.55+n.r*.35,q.y*.75-t-r*1.2,dq.y*.55+n.g*.35)+uSeed*.37).r; fil=sat(1.-abs(s3-.5)*4.); fil*=fil; she=exp(-sq((e-.012)*83.));
   core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); if(uKind<.5)d*=1.-smoothstep(.015,.075,dot(p.xz,uFace)+(n.g-.5)*.05)*smoothstep(.10,.20,h)*(1.-smoothstep(FACE_TOP,FACE_TOP+.14,h)); /* 불은 탈과 관모의 뒤에서만 탄다 */ return d; }
 void main(){
   vec3 rd=normalize(vW-cameraPosition); vec3 lo=(uInv*vec4(cameraPosition,1.)).xyz, ld=(uInv*vec4(rd,0.)).xyz; vec3 iv=1./ld, a=(-uHalf-lo)*iv, b=(uHalf-lo)*iv, mn=min(a,b), mx=max(a,b); float t0=max(max(max(mn.x,mn.y),mn.z),.02), t1=min(min(mx.x,mx.y),mx.z);
@@ -54,16 +56,16 @@ void main(){
   t1=min(t1,zS); if(t1<=t0)discard;
   float n=float(STEPS), dt=(t1-t0)/n, t=t0+dt*(.15+.7*fract(ign(gl_FragCoord.xy)+fract(uTime*7.31))); vec3 L=vec3(0.); float T=1.;
   vec3 hot=mix(uCol,vec3(1.),.38), mid=mix(uCol,sqrt(uCol),.18), edge=uCol*uCol*vec3(1.1,.80,1.25)+uCol*.08;
-  for(int i=0;i<STEPS;i++){ vec3 p=lo+ld*t; float c; float d=dens(p,c);
+  for(int i=0;i<STEPS;i++){ vec3 p=lo+ld*t; float c,f,sh; float d=dens(p,c,f,sh);
 #ifdef VEIL
     { vec3 q=hO+hD*t; float rm=.102+max(q.y-.158,0.)*1.7; d*=1.-smoothstep(rm-.020,rm,length(q.xz))*smoothstep(-.03,.0,q.y); }
 #endif
-    if(d>.002){ float h=(p.y+uHalf.y)/(2.*uHalf.y); vec3 e=mix(edge,mid,smoothstep(.02,.32,c)); e=mix(e,hot,smoothstep(.40,1.,c)*.75*(1.-h*.7)); float s=1.-exp(-d*dt*uDens); 
+    if(d>.002){ float h=(p.y+uHalf.y)/(2.*uHalf.y); vec3 e=mix(edge,mid,smoothstep(.02,.32,c)); e=mix(e,hot,sat(smoothstep(.40,1.,c)*.15*(1.-h*.7)+f*.45+sh*.2))*(.10+1.5*f+.3*sh); float s=1.-exp(-d*dt*uDens); 
 #ifdef VEIL
     if(t>tV)e*=.15;
 #endif
-    L+=T*e*s*(1.+1.7*smoothstep(.35,1.,c)); T*=1.-s*.55; } t+=dt; }
-  L*=uInt; float soft=smoothstep(0.,.06,zS-t0); o=vec4(L*soft,(1.-T)*.55*min(uInt,1.)*soft); if(o.a+L.r+L.g+L.b<.002)discard; }`;
+    L+=T*e*s*(1.+.3*smoothstep(.35,1.,c)); T*=1.-min(s*1.4,.95); } t+=dt; }
+  L*=uInt*2.1; float soft=smoothstep(0.,.06,zS-t0); o=vec4(L*soft,(1.-T)*.55*min(uInt,1.)*soft); if(o.a+L.r+L.g+L.b<.002)discard; }`;
 
 export class SpiritFire {
   constructor(eng, { color, half = [.27, .46, .27], kind = 0, seed = 1, dens = 11, intensity = 3.2, veil = false }) {

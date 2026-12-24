@@ -12,6 +12,8 @@ import { decide } from './game/ai.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), url = n => new URL(`../assets/${n}`, import.meta.url).href, wait = ms => new Promise(r => setTimeout(r, ms));
 const store = { get() { try { return JSON.parse(localStorage.getItem('dokkaebi-holdem') || '{}'); } catch { return {}; } }, set(v) { try { localStorage.setItem('dokkaebi-holdem', JSON.stringify(v)); } catch { /* 저장이 막힌 곳에서도 놀 수 있어야 한다 */ } } };
 const cfg = { tier: 'auto', vol: .8, mute: false, odds: true, fast: false, ...store.get() }; const save = () => store.set(cfg);
+/** 치다 만 밤. 판을 돌릴 때마다 적어 두고, 이레가 지나면 잊는다 */
+const NIGHT = 'dokkaebi-holdem-night', kept = { get() { try { const v = JSON.parse(localStorage.getItem(NIGHT)); return v?.v === 1 && Date.now() - v.t < 7 * DAY && v.from.handNo > 0 && v.from.stacks[0] > 0 ? v : null; } catch { return null; } }, set(v) { try { v ? localStorage.setItem(NIGHT, JSON.stringify({ v: 1, t: Date.now(), ...v })) : localStorage.removeItem(NIGHT); } catch { /* 저장이 막힌 곳 */ } } };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches, DAY = 864e5;
 
 /** 기기에 맞는 첫 화질. 그다음은 엔진이 프레임을 보며 해상도를 조절한다 */
@@ -66,12 +68,13 @@ async function boot() {
   dir.base = cfg.fast ? 1.55 : 1; dir.onAsk = (hole, board, n, need) => { if (cfg.odds) hud.odds(equity(hole, board, n, 16000), need); }; if (Q.has('auto')) dir.autoplay = view => decide(view, Q.get('auto') || 'gaksi').action;
 
   // ── 첫 화면과 하룻밤 ──
-  title.innerHTML = '<div class="lock"><h1>도깨비 홀덤</h1><div class="sub">첫닭이 울기 전에</div><div class="stampv">월하정</div></div><div class="go"><button class="big"><span>상 앞에 앉기</span></button><button class="lnk">홀덤이 처음이라면</button></div>';
-  title.querySelector('.lnk').addEventListener('click', () => { audio.unlock?.(); hud.help(); }); const start = () => new Promise(r => title.querySelector('.big').addEventListener('click', r, { once: true }));
+  const old = Q.has('dev') && !Q.has('keep') ? null : kept.get(), per = 3; dir.onSave = v => { if (!Q.has('dev') || Q.has('keep')) kept.set(v); };
+  title.innerHTML = `<div class="lock"><h1>도깨비 홀덤</h1><div class="sub">첫닭이 울기 전에</div><div class="stampv">월하정</div></div><div class="go"><button class="big"><span>${old ? '이어서 앉기' : '상 앞에 앉기'}</span></button>${old ? `<p class="kept">${LEVELS[(old.from.handNo / per) | 0].name} ${['첫', '둘째', '셋째'][old.from.handNo % per]} 판 · 내 밑천 ${won(old.from.stacks[0])}냥</p>` : ''}${crashed ? '<p class="kept">지난번에 등불이 꺼져 가벼운 화질로 열었습니다</p>' : ''}<div class="lnks">${old ? '<button class="lnk new">처음부터 새로</button>' : ''}<button class="lnk how">홀덤이 처음이라면</button></div></div>`;
+  title.querySelector('.how').addEventListener('click', () => { audio.unlock?.(); hud.help(); }); const start = () => new Promise(r => { title.querySelector('.big').addEventListener('click', () => r(old), { once: true }); title.querySelector('.new')?.addEventListener('click', () => r(null), { once: true }); });
   async function night(opt = {}) {
-    const walk = opt.walk !== false; audio.setScene('table'); hud.show(false); if (!walk) await stage.fade(1, .55); stage.resetNight(); dir.reset(); hud.reset(SEATS, LEVELS[0]); awake();
+    const walk = opt.walk !== false; audio.setScene('table'); hud.show(false); if (!walk) await stage.fade(1, .55); const { from, stats } = opt.kept || {}; stage.resetNight(); dir.reset(); hud.reset(SEATS, LEVELS[from ? (from.handNo / per) | 0 : 0]); from?.stacks.forEach((v, i) => { if (i && !v) { stage.gone(i); dir.out[i] = true; } }); awake();
     if (walk) { audio.play('snowStep', { gain: .7 }); stage.walking = true; await stage.rig.enter(Q.has('quick') ? .1 : 7.2); stage.walking = false; stage.rig.go('table', .35); } else { stage.rig.cut('table'); await stage.fade(0, .9); }
-    stage.playing = true; hud.show(true); if (!Q.has('quick')) { dir.greet(); await stage.clock.wait(1.6); } const r = await dir.night({ seed: Q.has('seed') ? +Q.get('seed') : undefined, deckFor: opt.deckFor }); stage.playing = false; if (r) await finale(r);
+    stage.playing = true; hud.show(true); if (!Q.has('quick')) { dir.greet(); await stage.clock.wait(1.6); } const r = await dir.night({ seed: Q.has('seed') ? +Q.get('seed') : undefined, deckFor: opt.deckFor, from, stats }); stage.playing = false; if (r) await finale(r);
   }
   async function finale(r) {
     hud.show(false); const best = r.stats.best, d = r.stack - SEATS[0].stack, L = r.reason === 'busted' ? ['빈손', NARRATION.busted] : r.reason === 'cleared' ? ['정자의 주인', NARRATION.cleared] : r.won ? ['새벽의 승자', NARRATION.dawnWon] : ['첫닭이 울다', NARRATION.dawnLost];
@@ -81,8 +84,8 @@ async function boot() {
   }
   if (Q.has('dev')) window.__dk = { stage, hud, dir, audio, night, finale, frame, cfg, step: async (sec, dt = 1 / 30) => { for (let i = 0, n = Math.round(sec / dt); i < n; i++) { frame(dt); for (let k = 0; k < 6; k++) await null; if (i % 12 === 0) await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } }, shot: () => { hud.update(stage, 0); stage.render(0); } };
   if (!manual) await wait(1500); if (paused === 'lost') return; delete cfg.booting; save();   // 달 뒤에서 잠시 그려 보며 해상도를 맞춘다
-  $('#load').classList.add('off'); meter.stop(); title.classList.add('on'); window.__ready = 1; audio.setScene('title'); window.claude?.hot?.snapshot?.(() => ({ cfg })); addEventListener('pointerdown', () => audio.unlock?.(), { once: true }); if (crashed) hud.toast('지난번에 불이 꺼져 가벼운 화질로 열었습니다', 5);
-  if (!Q.has('noplay')) { title.querySelector('.big').focus({ preventScroll: true }); await start(); audio.unlock?.(); audio.play('uiConfirm'); title.classList.remove('on'); await night(); }
+  $('#load').classList.add('off'); meter.stop(); title.classList.add('on'); window.__ready = 1; audio.setScene('title'); window.claude?.hot?.snapshot?.(() => ({ cfg })); addEventListener('pointerdown', () => audio.unlock?.(), { once: true });
+  if (!Q.has('noplay')) { title.querySelector('.big').focus({ preventScroll: true }); const k = await start(); audio.unlock?.(); audio.play('uiConfirm'); title.classList.remove('on'); await night({ kept: k }); }
 }
 const fail = e => { console.error(e); delete cfg.booting; save(); notice(`정자까지 가는 길이 눈에 막혔습니다.<br><small>${String(e?.message || e).replace(/</g, '&lt;')}</small>`); window.__ready = 1; };
 const go = () => boot().catch(fail); const H = window.claude?.hot; H?.ready ? H.ready(go) : go();

@@ -78,7 +78,7 @@ export class GameAudio {
   /** 도깨비불 세기 [서, 북, 동] 0..1 */
   setFlames(a) { if (!a || a.length < 3) return; for (let i = 0; i < 3; i++) this.flames[i] = clamp(+a[i] || 0, 0, 1.6); if (this.ready) this._safe(() => this.amb.set('flames', this.flames)); }
 
-  /** 효과음. o = { pan:-1..1, gain, rate, delay:초, variant:변주 번호(없으면 고루 섞음), who:foldSigh 의 도깨비 0..2(없으면 pan 으로 가림), level:levelUp 의 경(없으면 setNight 로 셈), walk:snowStep 으로 걷는 초(첫 화면에서 상 앞으로 막 넘어왔으면 저절로 7초, 0 이면 한 걸음), step:star 의 몇째 별 0..4(없으면 잇달아 부를 때마다 한 음씩 오른다) } */
+  /** 효과음. o = { pan:-1..1, gain, rate, delay:초, variant:변주 번호(없으면 고루 섞음), who:foldSigh·stir 의 도깨비 0 허생원·1 연화 각시·2 범 영감(없으면 pan 으로 가림), level:levelUp 의 경(없으면 setNight 로 셈), walk:snowStep 으로 걷는 초(첫 화면에서 상 앞으로 막 넘어왔으면 저절로 7초, 0 이면 한 걸음), step:star 의 몇째 별 0..4(없으면 잇달아 부를 때마다 한 음씩 오른다) } */
   play(name, o = {}) { return !!this._safe(() => this._play(name, o || {})); }
 
   /** 화면이 가려질 때 등: 소리를 재우고 모든 계산을 멈춘다 */
@@ -324,7 +324,7 @@ function* finish(d, v) {
   let n = 0; for (const l of layers) n = Math.max(n, l.ch[0].length); const L = new Float32Array(n), R = new Float32Array(n);
   for (const l of layers) { const g = l.to === 'gaya' ? 1.31 : l.to === 'geo' ? 1.39 : l.ch[1] ? 1 : Math.SQRT1_2, a = l.ch[0], b = l.ch[1] || a; for (let i = 0; i < a.length; i += 65536) { lay(L, R, a, b, g, i, Math.min(a.length, i + 65536)); yield; } }
   const m = yield* loudness([L, R], SR, .4), p = Math.max(peak(L), peak(R)); yield;
-  return { layers, norm: Math.min(db(d.l + CHAIN - m), (d.top || 1.5) / (p || 1)) };
+  return { layers, norm: Math.min(db((Array.isArray(d.l) ? d.l[v % d.l.length] : d.l) + CHAIN - m), (d.top || 1.5) / (p || 1)) };
 }
 
 export const SOUND_NAMES = Object.keys(SFX);

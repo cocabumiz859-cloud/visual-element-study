@@ -112,7 +112,8 @@ def ironwork(mats):
     G.sweep_sides(br, np.stack([0*a, m[1]+.012*np.cos(a), hz+.004+.012*np.sin(a)], -1), G.round_sides(.0035, [0, 360], [5]), [(0, .05)], [(j*.05, j*.05+.05) for j in range(12)], col=IRON, up=(1, 0, 0))
     # 현판을 당기는 두 쇠줄과 받침 못
     for sx in (-1, 1):
-        q = plaque_frame(); top = q@np.array([sx*T.PLQ_W*.36, T.PLQ_H/2-.02, -.02, 1.]); G.sweep_sides(br, [top[:3], (sx*T.PLQ_W*.36, -L.COL_XY-.045, 2.735)], G.round_sides(.004, [0, 360], [5]), [(0, .05)], [(0, .3)], col=IRON); bot = q@np.array([sx*T.PLQ_W*.30, -T.PLQ_H/2-.004, .012, 1.]); G.boxed(br, bot[:3], (.040, .080, .014), .004, lambda ax, sg, P: P[..., :2]*2, seg=1, col=np.array(IRON))
+        q = plaque_frame(); top = q@np.array([sx*T.PLQ_W*.36, T.PLQ_H/2-.02, -.02, 1.]); G.sweep_sides(br, [top[:3], (sx*T.PLQ_W*.36, -L.COL_XY-.045, 2.735)], G.round_sides(.004, [0, 360], [5]), [(0, .05)], [(0, .3)], col=IRON); x = sx*T.PLQ_W*.30; at = lambda y, z: (q@np.array([x, -T.PLQ_H/2+y, z, 1.]))[:3]     # 받침은 둥근 못을 굽힌 갈고리: 납작한 판은 등불을 거울처럼 되비쳐 흰 조각으로 보인다
+        G.sweep_sides(br, K.catmull([at(-.0075, -.030)*[1, 0, 1]+[0, -L.COL_XY-.066, 0], at(-.0065, -.030), at(-.0065, .020), at(-.0010, .0325), at(.0220, .0335)], 9), G.round_sides(.0052, [0, 360], [6]), [(0, .05)], [(j*.05, j*.05+.05) for j in range(8)], col=IRON, up=(1, 0, 0), caps=(None, (0, 0, .02, .02)))
     # 풍경 고리: 사래 끝 밑
     for h in bell_hooks(): a = np.linspace(-.5*math.pi, 1.5*math.pi, 11); u = np.array([h[0], h[1], 0])/math.hypot(h[0], h[1]); G.sweep_sides(br, np.array(h)+[0, 0, .010]+np.outer(np.cos(a), u)*.010+np.outer(np.sin(a), [0, 0, 1])*.010, G.round_sides(.0028, [0, 360], [5]), [(0, .05)], [(j*.05, j*.05+.05) for j in range(10)], col=IRON, up=np.cross((0, 0, 1), u)); G.sweep_sides(br, [np.array(h)+[0, 0, .018], np.array(h)+[0, 0, .060]], G.round_sides(.0028, [0, 360], [5]), [(0, .05)], [(0, .1)], col=IRON)
     return br.make(sharp=45)

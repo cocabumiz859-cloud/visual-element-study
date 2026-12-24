@@ -58,8 +58,9 @@ def snow_h(k, x, d, df):
     h = CROWN*.62+(s-CROWN*.62)*tele+t; br = bare(k, x, d)*fade; h = h*(1-br)+(.071-.017*np.cos(TAU*np.asarray(x)/PITCH)+.013*nz(x/2.1, d/2.1+.3*k, 63+k, 13, 3))*br; return h+.075*np.exp(-(inn/.20)**1.6)
 
 
-def add_snow(mb, k, dx, J):
-    X = XC; n = int(round(2*X/dx)); x = np.linspace(-X, X, n+1); x = np.unique(np.r_[x, X-.012, X-.03, .012-X, .03-X]); ed = G.eave_d(x); x_in = np.abs(x); rc = .15; X0 = X+rc*(1-math.sqrt(.5)); out = X0-rc+np.sqrt(np.clip(rc**2-np.clip(x_in-(X0-rc), 0, None)**2, 0, None)); df = np.maximum(np.minimum(np.maximum(ed+front(k, x), x_in+.045), np.where(x_in > X0-rc, out, 9.)), x_in); endf = K.smooth(0, .16, df-x_in+.01)
+def add_snow(mb, k, m, J):
+    # 기와골 하나에 m 칸. 등마루 한가운데에 정점을 두지 않아, 막새 위로 트인 눈의 앞선이 뾰족하지 않고 둥글게 넘어간다
+    X = XC; x = (np.arange(-20*m, 20*m)+.5)*PITCH/m; x = np.unique(np.r_[x[np.abs(x) < X-.040], X, X-.012, X-.03, -X, .012-X, .03-X]); ed = G.eave_d(x); x_in = np.abs(x); rc = .15; X0 = X+rc*(1-math.sqrt(.5)); out = X0-rc+np.sqrt(np.clip(rc**2-np.clip(x_in-(X0-rc), 0, None)**2, 0, None)); df = np.maximum(np.minimum(np.maximum(ed+front(k, x), x_in+.045), np.where(x_in > X0-rc, out, 9.)), x_in); endf = K.smooth(0, .16, df-x_in+.01)
     Bh = tile_top(x)-.006; Sh = snow_h(k, x, df-.05, df); Sh = np.maximum(Sh, Bh+.050); rh = np.minimum(np.clip((Sh-Bh)*.52, .030, .064)*endf+.004, (df-x_in)*.92); s = 1-(1-np.linspace(0, 1, J))**1.8; dc = df-rh; d_top = x_in[None]+(dc-x_in)[None]*s[:, None]; Xg = np.broadcast_to(x, d_top.shape); H = snow_h(k, Xg, d_top, df[None]); H[-1] = np.maximum(H[-1], Bh+.045); z = G.tile_bed(Xg, d_top)+H; rows = [np.stack([Xg, -d_top, z], -1)]
     zt = z[-1]; zb = G.tile_bed(x, dc)+Bh; zm, rv = (zt+zb)/2, (zt-zb)/2; sl = .30
     for ph in (22, 44, 66, 90, 116, 146, 176):
@@ -194,6 +195,6 @@ def icicles(ic, rng):
 def build(mats):
     rng = np.random.default_rng(7); gw, mk, sn, ic = G.MB('pav_roof_tile', mats['giwa']), G.MB('pav_maksae', mats['maksae']), G.MB('pav_roof_snow', mats['snow']), G.MB('pav_icicles', mats['ice'])
     for k in range(4):
-        add_snow(sn, k, .0335 if k in (0, 3) else .047, 17 if k in (0, 3) else 12); add_tiles(gw, mk, k, rng); bare_tiles(sn, k, rng); hip_ridge(gw, mk, sn, k, rng)
+        add_snow(sn, k, 7 if k in (0, 3) else 5, 17 if k in (0, 3) else 12); add_tiles(gw, mk, k, rng); bare_tiles(sn, k, rng); hip_ridge(gw, mk, sn, k, rng)
     finial(gw, sn); icicles(ic, rng)
     return [K.tag(gw.make(sharp=42), 'upper'), K.tag(mk.make(sharp=40), 'upper'), K.tag(sn.make(sharp=80, weighted=False, weld=2e-5), 'upper'), K.tag(ic.make(sharp=80, weighted=False), 'none')]

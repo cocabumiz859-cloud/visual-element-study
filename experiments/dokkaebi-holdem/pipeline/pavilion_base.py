@@ -124,16 +124,27 @@ SOMAE = G.bez([('M', (.06, .02)), ('L', (-.02, .02)), ('C', (-.30, -.06), (-.60,
 STEP_W = 1.56; STEP_D = .285; N_ST = 3; BH = L.BASE_HALF; RISE = (L.BASE_Z[1]-L.BASE_Z[0])/(N_ST+1)
 
 
-def slab(q, t, z=None):
-    """섬돌 위의 점. q: 가운데 0 → 가장자리 1, t: 각도. z 를 주지 않으면 윗면 높이를 쓴다(기단 윗면 기준)."""
-    q = np.asarray(q, float)*np.ones_like(t); rr = 1+.05*np.sin(3*t+1)+.035*np.sin(5*t+2.2)+.02*np.sin(9*t); sq = (np.abs(np.cos(t))**4.2+np.abs(np.sin(t))**4.2)**(-1/4.2)*rr; h = np.interp(q, [0, .45, .80, .93], [.158, .158, .157, .152]) if z is None else np.full_like(q, z)
-    return np.stack([.56*q*sq*np.cos(t), -2.795+.195*q*sq*np.sin(t), L.BASE_Z[1]+h+.004*nz(np.cos(t)*q*.2+.3, np.sin(t)*q*.2+.4, 7, 6, 3)*(h > .1)], -1)
+def slab_rim(m=1440):
+    """섬돌 윤곽표: 매개 t 마다 점과 바깥 법선. 둘레를 따라 재되 굽은 모서리는 더 촘촘히 재고, 굴곡도 둘레를 따라 몇 cm 로 주어 짧은 끝이 갈라지지 않게 한다."""
+    def out(p): d = np.roll(p[:-1], -1, 0)-np.roll(p[:-1], 1, 0); d /= np.linalg.norm(d, axis=1)[:, None]; d = np.r_[d, d[:1]]; return np.stack([d[:, 1], -d[:, 0]], -1)
+    a = np.linspace(0, TAU, m+1); e = (np.abs(np.cos(a))**4.2+np.abs(np.sin(a))**4.2)**(-1/4.2); p = np.stack([.56*e*np.cos(a), .195*e*np.sin(a)], -1); nr = out(p)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1)+.10*np.linalg.norm(np.diff(nr, axis=0), axis=1))]; s *= TAU/s[-1]
+    p = p+nr*(.008*np.sin(2*s-1.2)+.009*np.sin(3*s+.9)+.006*np.sin(5*s+1.7)+.003*np.sin(9*s+.2))[:, None]; return s, p, out(p)
+
+
+RIM = slab_rim()
+
+
+def slab(q, t, z=None, out=0.):
+    """섬돌 위의 점. q: 가운데 0 → 가장자리 1, t: 둘레 매개(0..2π), out: 바깥 법선으로 더 나간 거리(m). z 를 주지 않으면 윗면 높이를 쓴다(기단 윗면 기준)."""
+    q = np.asarray(q, float)*np.ones_like(t); s, p, nr = RIM; t = np.mod(t, TAU); x, y = (q*np.interp(t, s, p[:, i])+out*np.interp(t, s, nr[:, i]) for i in (0, 1)); h = np.interp(q, [0, .45, .80, .93], [.158, .158, .157, .152]) if z is None else np.full_like(q, z)
+    return np.stack([x, -2.795+y, L.BASE_Z[1]+h+.004*nz(x*.36+.3, y+.4, 7, 6, 3)*(h > .1)], -1)
 
 
 def base(mats):
     mb = G.MB('pav_base', mats['granite']); rng = np.random.default_rng(31); z0, z1 = L.BASE_Z
     # 마루 틈 아래의 어둠과, 물에 비칠 때 올려다보이는 마루 밑면(넓은 판이라 성긴 'yard' 쪽에 둔다)
-    for e, z, up, c in ((L.FLOOR_HALF-.020, -.0125, True, .04), (L.FLOOR_HALF-.0055, -.1752, False, .22)): q = np.linspace(-e, e, 3); X, Y = np.meshgrid(q, q); G.add_grid(mb, np.stack([X, Y, np.full_like(X, z)], -1), np.stack([X, Y], -1)*.5, np.ones(3)*c, flip=not up)
+    for e, z, up, c in ((L.FLOOR_HALF-.020, -.0125, True, .04), (L.FLOOR_HALF-.0074, -.1748, False, .22)): q = np.linspace(-e, e, 3); X, Y = np.meshgrid(q, q); G.add_grid(mb, np.stack([X, Y, np.full_like(X, z)], -1), np.stack([X, Y], -1)*.5, np.ones(3)*c, flip=not up)
     courses = [(z0-.03, z0+.075, BH-.005, .34), (z0+.075, z1-.115, BH-.050, .30), (z1-.115, z1, BH, .46)]
     for ci, (a, b, half, dep) in enumerate(courses):
         for k in range(4):
@@ -160,8 +171,8 @@ def base(mats):
     pr = SOMAE
     for sx in (-1, 1): M = G.frame((0, 1, 0), (0, 0, 1), (1, 0, 0), (sx*(STEP_W/2+.082), -BH, z1)); o = rng.random(2)*3; G.extrude(mb, pr, [], .155, .014, M, lambda q: q+o, lambda s_, z: np.stack(np.broadcast_arrays(np.asarray(s_)+o[0], np.asarray(z)*.155+o[1]), -1), col=np.ones(3)*rng.uniform(.8, .95), bseg=2)
     # 섬돌: 마루 앞의 넓적한 자연석
-    t = np.linspace(0, TAU, 41); P = np.stack([slab(q, t, z) for q, z in ((.97, 0.), (1.0, .045), (1.0, .105), (.975, .138), (.93, None), (.80, None), (.62, None), (.42, None), (.20, None), (0., None))]); al = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[1, :, :2], axis=0), axis=1))]; dn = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, 0], axis=0), axis=1))]
-    G.add_grid(mb, P[:5], np.stack([np.broadcast_to(al, (5, 41)), np.broadcast_to(dn[:5, None], (5, 41))], -1), np.ones(3)*.80); G.add_grid(mb, P[4:], P[4:, :, :2]+.37, np.ones(3)*.84)
+    t = np.linspace(0, TAU, 49); P = np.stack([slab(q, t, z, o) for q, z, o in ((1., 0., -.014), (1., .045, 0.), (1., .105, 0.), (1., .138, -.010), (1., None, -.030), (.80, None, 0.), (.62, None, 0.), (.42, None, 0.), (.20, None, 0.), (0., None, 0.))]); al = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[1, :, :2], axis=0), axis=1))]; dn = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, 0], axis=0), axis=1))]
+    G.add_grid(mb, P[:5], np.stack([np.broadcast_to(al, (5, 49)), np.broadcast_to(dn[:5, None], (5, 49))], -1), np.ones(3)*.80); G.add_grid(mb, P[4:], P[4:, :, :2]+.37, np.ones(3)*.84)
     return mb.make(sharp=50, weld=2e-5)
 
 
@@ -270,14 +281,14 @@ def yard_snow(mats):
     for sx in (-1, 1):
         w = np.array([-1.0, -1.06, -.92, -.62, -.22, .22, .62, .92, 1.06, 1.0]); prof = np.array([-.35, .05, .52, .86, 1., 1., .86, .52, .05, -.35]); en = np.sqrt(np.clip(np.minimum(u/.05, (1-u)/.07), 0, 1)); th = (.050+.016*nz(u*.7, .3, 141+sx, 6, 4)+.006*nz(u*.7, .6, 143+sx, 15, 3))*en; wd = (.079+.006*nz(u*.7, .8, 145+sx, 9, 3))*(.80+.20*en); pr = np.where(prof < 0, prof*.036, prof*th[:, None]); P = np.stack([sx*(STEP_W/2+.082)+wd[:, None]*w, -BH+path[:, :1]+no[:, :1]*pr, z1+path[:, 1:]+no[:, 1:]*pr], -1); G.add_grid(sn, P, np.stack([np.broadcast_to(w*.075, P.shape[:2]), np.broadcast_to(u[:, None]*.8, P.shape[:2])], -1), np.ones(3), flip=True)
     # 섬돌: 가장자리를 따라 남은 눈띠와 안쪽으로 흩어진 가루. 가운데는 신을 벗느라 쓸렸다. 눈띠의 안쪽 끝줄 = 눈막의 첫줄
-    n = 97; t = np.linspace(0, TAU, n); loop = lambda x: np.where(np.arange(n) == n-1, x[0], x); a = loop(nz(t/TAU, .3, 151, 5, 4)); b = loop(nz(t/TAU, .6, 152, 17, 3)); wd = np.clip(K.smooth(-.75, .55, np.cos(t-math.radians(215)))+.42*a+.06*b, 0, 1.15); qi = np.clip(.955-.30*wd-.02*b*wd, .50, .953); T_ = .0005+.027*np.clip((wd-.10)/.9, 0, 1.1)*(1+.25*b)
-    rows = []
-    for u in (0, .14, .32, .54, .78, 1.): q = qi+(.955-qi)*u; p = slab(q, t); p[:, 2] += .0022+T_*(.35*(1-(1-u)**2.4)+.65*u*u*(3-2*u)); rows.append(p)
-    ov = (.004+.014*wd); top = z1+.1575
-    for a_ in (62, 34, 4, -30, -66, -95): c, s_ = math.cos(math.radians(a_)), math.sin(math.radians(a_)); p = slab(.955+(.036+ov/.35)*c*.9, t); p[:, 2] = top-.010*(1-np.clip(wd*2, 0, 1))+T_*.25+(T_*.75 if s_ > 0 else .020+.010*b)*s_; rows.append(p)
-    P = np.array(rows); G.add_grid(sn, P, np.stack([t/TAU*2.2+0*P[..., 0], np.linspace(0, .22, len(rows))[:, None]+0*P[..., 0]], -1), np.ones(3), flip=True, mask=np.broadcast_to(np.maximum(wd[:-1], wd[1:]) > .10, (len(rows)-1, n-1)))
-    v0 = K.lerp(.40, .965, K.smooth(.08, .45, wd)); P, UV = [], []
-    for g in (0, .12, .30, .60, 1.): p = slab(qi*(1-g)+.20*g, t); p[:, 2] += .0022; P.append(p); UV.append(np.stack([t/TAU*2., v0*(1-g)+.065*g], -1))
+    n = 97; t = np.linspace(0, TAU, n); loop = lambda x: np.where(np.arange(n) == n-1, x[0], x); a = loop(nz(t/TAU, .3, 151, 5, 4)); b = loop(nz(t/TAU, .6, 152, 17, 3)); wd = np.clip(1.08*(K.smooth(-.75, .55, np.cos(t-math.radians(215)))+.42*a+.06*b)-.07, 0, 1.15); en = K.smooth(0, .34, wd)
+    qi = np.clip(1-.31*wd-.02*b*wd, .50, 1); o0 = -.012-.020*(1-en); T_ = .0004+.027*np.clip(wd, 0, 1.1)*(1+.25*b)*en; ov = (.012+.015*wd)*en; rows = []     # 눈띠의 두 끝은 폭·두께·처마가 함께 줄어 돌 위에서 뾰족하게 사라진다
+    for u in (0, .14, .32, .54, .78, 1.): p = slab(qi+(1-qi)*u, t, None, o0); p[:, 2] += .0022+T_*(.35*(1-(1-u)**2.4)+.65*u*u*(3-2*u)); rows.append(p)
+    top = slab(1., t, None, o0)[:, 2]+.0022
+    for a_ in (62, 34, 4, -30, -66, -95): c, s_ = math.cos(math.radians(a_)), math.sin(math.radians(a_)); p = slab(1., t, None, o0+ov*c); p[:, 2] = top+T_*.25+(T_*.75 if s_ > 0 else (.024+.010*b)*en+.003)*s_; rows.append(p)
+    P = np.array(rows); G.add_grid(sn, P, np.stack([t/TAU*2.2+0*P[..., 0], np.linspace(0, .22, len(rows))[:, None]+0*P[..., 0]], -1), np.ones(3), flip=True, mask=np.broadcast_to(np.maximum(wd[:-1], wd[1:]) > .004, (len(rows)-1, n-1)))
+    v0 = K.lerp(.40, .965, K.smooth(.04, .42, wd)); P, UV = [], []
+    for g in (0, .12, .30, .60, 1.): p = slab(qi*(1-g)+.20*g, t, None, o0*(1-g)); p[:, 2] += .0022; P.append(p); UV.append(np.stack([t/TAU*2., v0*(1-g)+.065*g], -1))
     G.add_grid(du, np.array(P), np.array(UV), np.ones(3))
     # 드나드는 자리의 기단 윗면: 밟혀 얇아진 눈가루
     X, Y = np.meshgrid(np.linspace(-.64, .64, 9), np.array([-BH+.014, -2.90, -2.70, -2.46])); G.add_grid(du, np.stack([X, Y, np.full_like(X, z1+.0016)], -1), np.stack([X/1.3+.3, np.array([.80, .62, .42, .12])[:, None]+0*X], -1), np.ones(3))
