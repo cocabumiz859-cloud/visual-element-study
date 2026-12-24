@@ -54,25 +54,49 @@ class MB:
         return np.concatenate(s.V), np.concatenate(s.C), np.concatenate(s.LV), np.concatenate(s.LU), np.concatenate(s.S)
 
     def make(s, sharp=38, weighted=True, weld=0.0):
-        """Blender 오브젝트로 굽는다. weighted: 넓은 면이 평평해 보이도록 면적 가중 노멀."""
+        """Blender 오브젝트로 굽는다. weighted: 넓은 면이 평평해 보이도록 넓은 면과 좁은 모따기 사이를 끊는다(crease 참고).
+        weld: 이 거리(m) 안에서 같은 쪽을 보는 정점을 하나로 합친다(weld_facing 참고). 이때 정점색은 면 모서리마다 따로 둔다."""
         V, C, lv, lu, sz = s.arrays()
+        if weld > 0: C = C[lv]; V, lv = weld_facing(V, lv, sz, weld)
         me = bpy.data.meshes.new(s.name)
         me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype(np.float32).ravel())
         me.loops.add(len(lv)); me.loops.foreach_set('vertex_index', lv.astype(np.int32))
         me.polygons.add(len(sz)); me.polygons.foreach_set('loop_start', np.r_[0, np.cumsum(sz)[:-1]].astype(np.int32))
         me.update(calc_edges=True)
         lay = me.uv_layers.new(name='UVMap'); lay.data.foreach_set('uv', lu.astype(np.float32).ravel())
-        ca = me.color_attributes.new('Color', 'BYTE_COLOR', 'POINT'); c4 = np.ones((len(V), 4), np.float32); c4[:, :3] = np.clip(C, 0, 1); ca.data.foreach_set('color', c4.ravel())
+        ca = me.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER' if weld > 0 else 'POINT'); c4 = np.ones((len(C), 4), np.float32); c4[:, :3] = np.clip(C, 0, 1); ca.data.foreach_set('color', c4.ravel())
         me.polygons.foreach_set('use_smooth', np.ones(len(sz), bool))
         if s.mat: me.materials.append(s.mat)
         me.validate(clean_customdata=False)
         o = K.link(bpy.data.objects.new(s.name, me))
-        if weld > 0:
-            K.add_mod(o, 'WELD', merge_threshold=weld); K.apply_mods(o); o.data.name = s.name
         if sharp: o.data.set_sharp_from_angle(angle=math.radians(sharp))
-        if weighted:
-            K.add_mod(o, 'WEIGHTED_NORMAL', keep_sharp=True, weight=80); K.apply_mods(o); o.data.name = s.name
+        if weighted: crease(o.data)
         return o
+
+
+def weld_facing(V, lv, sz, eps, dot=.9):
+    """맞댄 두 토막의 같은 자리·같은 쪽 정점만 합친다. 빛을 정점마다 굽기 때문에 따로 두면 표본 잡음만큼 이음매에 톤 차이가 생긴다.
+    마구리와 옆면처럼 방향이 다른 정점은 남겨 둔다(합치면 법선이 비스듬해져 엉뚱한 빛을 받는다)."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree
+    st = np.r_[0, np.cumsum(sz)[:-1]]; f = np.repeat(np.arange(len(sz)), sz); nx = np.arange(len(lv))+1; nx[st+sz-1] = st; fn = np.add.reduceat(np.cross(V[lv], V[lv[nx]]), st); N = np.zeros_like(V); np.add.at(N, lv, fn[f]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+    pr = cKDTree(V).query_pairs(eps, output_type='ndarray'); pr = pr[(N[pr[:, 0]]*N[pr[:, 1]]).sum(1) > dot]
+    for _ in range(4):   # 한 면의 이웃 두 점이 합쳐져 면이 찌그러지는 자리는 빼고 다시 묶는다
+        lab = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(V),)*2), directed=False)[1]; bad = lab[lv] == lab[lv[nx]]
+        if not bad.any(): break
+        w = np.zeros(len(V), bool); w[lv[bad]] = w[lv[nx[bad]]] = True; pr = pr[~(w[pr[:, 0]] | w[pr[:, 1]])]
+    first = np.full(lab.max()+1, -1); first[lab[::-1]] = np.arange(len(V))[::-1]; return V[first], lab[lv]
+
+
+def crease(me, ratio=.34, narrow=.016, amin=4.):
+    """넓은 면과 좁은 모따기가 만나는 변을 날카로운 변으로 끊는다. 면적 가중 노멀과 거의 같은 인상을 사용자 노멀 없이 얻는다.
+    사용자 노멀은 굽는 단계에서 긴 변을 쪼갤 때 뒤틀려 모서리에 물결무늬 하이라이트를 남기므로 쓰지 않는다."""
+    nl, nf, ne = len(me.loops), len(me.polygons), len(me.edges)
+    get = lambda c, k, n, t: (lambda a: (c.foreach_get(k, a), a)[1])(np.empty(n, t))
+    le = get(me.loops, 'edge_index', nl, np.int32); lt = get(me.polygons, 'loop_total', nf, np.int32); no = get(me.polygons, 'normal', nf*3, np.float32).reshape(-1, 3); ar = get(me.polygons, 'area', nf, np.float32)
+    ev = get(me.edges, 'vertices', ne*2, np.int32).reshape(-1, 2); co = get(me.vertices, 'co', len(me.vertices)*3, np.float32).reshape(-1, 3); ln = np.linalg.norm(co[ev[:, 0]]-co[ev[:, 1]], axis=1)
+    own = np.repeat(np.arange(nf), lt); od = np.argsort(le, kind='stable'); cnt = np.bincount(le, minlength=ne); st = np.r_[0, np.cumsum(cnt)[:-1]]; two = np.where(cnt == 2)[0]; f1, f2 = own[od[st[two]]], own[od[st[two]+1]]
+    w1, w2 = ar[f1]/np.maximum(ln[two], 1e-6), ar[f2]/np.maximum(ln[two], 1e-6); lo, hi = np.minimum(w1, w2), np.maximum(w1, w2); ang = np.degrees(np.arccos(np.clip((no[f1]*no[f2]).sum(1), -1, 1)))
+    sh = get(me.edges, 'use_edge_sharp', ne, bool); sh[two[(ang > amin) & (lo < hi*ratio) & (lo < narrow)]] = True; me.edges.foreach_set('use_edge_sharp', sh); me.update()
 
 
 def rotz(k, origin=(0, 0, 0)):
@@ -212,9 +236,9 @@ def lathe_add(mb, prof, n, uvf=None, col=None, origin=(0, 0, 0), arc=TAU, a0=0.,
     F = np.stack([i*m+j, i*m+jn, (i+1)*m+jn, (i+1)*m+j], -1); L = np.stack([UV[i, j], UV[i, j+1], UV[i+1, j+1], UV[i+1, j]], 1)
     # 반지름 0 인 줄은 삼각형으로 퇴화시킨다
     cc = None if C is None else np.broadcast_to(C, (N, n+1, 3))[:, :m].reshape(-1, 3)
-    keep = np.ones(len(F), bool); V = P[:, :m].reshape(-1, 3); quads, qu, tr, tu = [], [], [], []
+    V = P[:, :m].reshape(-1, 3)
     z0 = p[i, 0] < 1e-6; z1 = p[i+1, 0] < 1e-6
-    q = ~(z0 | z1); V2 = V.copy(); base = mb.n
+    q = ~(z0 | z1); base = mb.n
     mb.add(V, F[q] if q.any() else np.zeros((0, 4), int), L[q] if q.any() else np.zeros((0, 4, 2)), cc)
     for m_, sel, ix in ((z0, (0, 2, 3), 0), (z1, (0, 1, 2), 1)):
         if m_.any():
@@ -234,7 +258,6 @@ def bez(cmds, res=6):
         if k == 'M': out.append(q[0]); cur = q[0]
         elif k == 'L': out.append(q[0]); cur = q[0]
         else:
-            n = c[-1] if isinstance(c[-1], int) else res
             t = np.linspace(0, 1, res+1)[1:, None]
             if k == 'C': a, b, d = q[:3]; pts = (1-t)**3*cur+3*(1-t)**2*t*a+3*(1-t)*t*t*b+t**3*d
             else: a, d = q[:2]; pts = (1-t)**2*cur+2*(1-t)*t*a+t*t*d
@@ -286,7 +309,7 @@ def extrude(mb, outer, holes, t, bevel, M, uvf, edgeuv, col=None, back=True, fro
     """윤곽(바깥 반시계)을 두께 t 로 압출. 로컬 (x,y,z=두께축, 앞면 +z). M: 4x4 로 월드 배치.
     uvf(P2)->uv (앞뒤 면), edgeuv(s01, z01)->uv (옆면; s 는 둘레 길이 m)."""
     M = np.asarray(M, float); outer = ccw(np.asarray(outer, float)); holes = [ccw(np.asarray(h, float))[::-1] for h in holes]
-    flip = np.linalg.det(M[:3, :3]) < 0; tmp = MB('t', None)
+    tmp = MB('t', None)
     ins = [inset(outer, bevel)]+[inset(h, bevel) for h in holes]  # 구멍은 시계방향이라 같은 식으로 재질 쪽이 줄어든다
     Vi, F = triangulate(ins[0], ins[1:])
     for sgn, on in ((1, front), (-1, back)):
@@ -316,7 +339,7 @@ def boxed(mb, c, size, bevel, uvf, M=None, seg=2, col=None, skip=()):
         # 한 변의 좌표: 모서리 호의 45° 까지만 이 면이 가진다
         a = np.linspace(math.pi/4, math.pi/2, n//2+1) if n > 1 else np.array([math.pi/4])
         return a
-    tmp = MB('t', None); a = np.linspace(0, math.pi/4, max(1, n//2)+1); off = b*(1-np.sin(a[::-1])) ;
+    tmp = MB('t', None); a = np.linspace(0, math.pi/4, max(1, n//2)+1)
     # 면 격자: 가운데 평면 + 각 변의 호 절반
     for ax in range(3):
         for sg in (1, -1):

@@ -15,10 +15,10 @@ export class TableFx {
     return lit({ name: 'tab_rim', baked: true, dynShadow: true, maps: { col: m.col, nrm: m.nrm, orm: m.orm }, ormNoMetal: true, nrm: o.nrm ?? .4, metal: 0, coat: 1, coatRough: .045, uniforms, defines: m.glow ? { HAS_GLOW: 1 } : {},
       fragPars: `uniform sampler2D tPearl,tGlow,tRefl; uniform mat4 uReflM; uniform vec2 uReflRes; uniform float uHour,uHourK,uPulse; ${NACRE}`,
       surf: /* glsl */`
-        vec3 pk=texture(tPearl,uv).rgb; float pearl=smoothstep(.35,.65,pk.r); vec3 Tn=normalize(vec3(-gN.z,0.,gN.x)+vec3(1e-4)); if(abs(gN.y)>.6)Tn=normalize(vec3(-vP.z,0.,vP.x)); vec3 Nn; vec3 nac=nacre(gN,s.V,Tn,pk.g,vP.xz*6.,Nn);
-        s.albedo=mix(s.albedo,nac*vec3(.60,.64,.62)*(.55+.45*pk.b),pearl); s.metal=max(orm.b,pearl*.62); s.rough=mix(s.rough,.20,pearl); s.coat*=1.-orm.b*.6; s.N=normalize(mix(s.N,Nn,pearl*.85)); s.coatRough=.05+.05*pearl;
+        { mat3 F=tbn(gN,vP,uv); F[0]=normalize(F[0]); F[1]=normalize(F[1]); vec3 nt=texture(tNrm,uv).xyz*2.-1.; nt.xy*=uNrm; s.N=normalize(F*nt); } vec3 pk=texture(tPearl,uv).rgb; vec2 ps_=fwidth(uv)*vec2(textureSize(tPearl,0)); float mp_=smoothstep(.9,2.4,max(ps_.x,ps_.y)); pk.g=mix(pk.g,texture(tPearl,uv,-1.5).g,mp_); float pearl=smoothstep(mix(.35,.26,mp_),mix(.65,.90,mp_),pk.r); vec3 Tn=normalize(vec3(-gN.z,0.,gN.x)+vec3(1e-4)); if(abs(gN.y)>.6)Tn=normalize(vec3(-vP.z,0.,vP.x)); vec3 Nn; vec3 nac=nacre(gN,s.V,Tn,pk.g,vP.xz*6.,Nn);
+        s.albedo=mix(s.albedo,mix(vec3(dot(nac,vec3(.33))),nac,1.12)*vec3(.86,.86,.83)*(.42+.58*pk.b),pearl); s.metal=max(orm.b,pearl*.42); s.rough=mix(s.rough,.20,pearl); s.coat*=1.-orm.b*.6; s.N=normalize(mix(s.N,Nn,pearl*.85)); s.coatRough=.05+.05*pearl;
         /* 지금 시각의 판이 등불처럼 달아오른다. 자(子)가 북쪽(-Z), 시계방향 */
-        float ang=uv.x*12.; float cen=3.-uHour; float dh=abs(mod(ang-cen+6.,12.)-6.); float now_=smoothstep(.56,.42,dh)*step(uv.y,.72); float br=.80+.20*sin(uTime*1.7);
+        float ang=uv.x*12.; float cen=3.-uHour; float dh=abs(mod(ang-cen+6.,12.)-6.); float now_=smoothstep(.56,.42,dh)*step(.28,uv.y); float br=.80+.20*sin(uTime*1.7);
         vec3 hot=vec3(1.,.62,.24);
         #ifdef HAS_GLOW
         /* 글자와 테두리 구슬은 환하게, 꽃과 새는 은은하게 */
@@ -34,16 +34,17 @@ export class TableFx {
   /** 비단: 쪽빛 + 금박 천상열차분야지도. 판이 깊어질수록 별이 켜진다 */
   cloth(m, o = {}) {
     const uniforms = { ...this.u, tGold: { value: m.gold }, tLeaf: { value: m.leaf || null } };
-    return lit({ name: 'tab_cloth', baked: true, dynShadow: true, maps: { col: m.col, nrm: m.nrm, orm: m.orm }, ormNoMetal: true, nrm: o.nrm ?? 1, metal: 0, sheen: .55, sheenCol: [.34, .46, 1.0], uniforms, defines: m.leaf ? { HAS_LEAF: 1 } : {}, uvHook: 'vec2 uv0=uv; uv*=10.;',
+    return lit({ name: 'tab_cloth', baked: true, dynShadow: true, maps: { col: m.col, nrm: m.nrm, orm: m.orm }, ormNoMetal: true, nrm: o.nrm ?? 1, metal: 0, sheen: .32, sheenCol: [.30, .44, 1.0], uniforms, defines: m.leaf ? { HAS_LEAF: 1 } : {}, uvHook: 'vec2 uv0=uv; uv*=10.;',
       fragPars: 'uniform sampler2D tGold,tLeaf; uniform float uPulse,uStars; uniform vec4 uKnock;',
       surf: /* glsl */`
-        vec3 sd=texture(tGold,uv0).rgb*2.-1.; float w=fwidth(sd.r)*.9+.02; vec3 gm=vec3(smoothstep(-w,w,sd.r),smoothstep(-w,w,sd.g),smoothstep(-w,w,sd.b)); float g=max(gm.r*.92,max(gm.g,gm.b*.90)); 
+        vec2 dx_=dFdx(uv0),dy_=dFdy(uv0); vec2 mj=dot(dx_,dx_)>dot(dy_,dy_)?dx_:dy_; float la=length(mj)*2048.+1e-6, lb=2048.*2048.*abs(dx_.x*dy_.y-dx_.y*dy_.x)/la; float w=clamp(lb*.55,.40,14.)/16.; float lod=max(log2(lb*.6*float(textureSize(tGold,0).x)/2048.),0.); int nt=int(clamp(ceil(la/max(lb,1.)),1.,float(uShadowTaps/2))); vec3 gm=vec3(0.),sd=vec3(0.);
+        for(int i=0;i<nt;i++){ vec3 q=textureLod(tGold,uv0+mj*((float(i)+.5)/float(nt)-.5),lod).rgb*2.-1.; sd+=q; gm+=smoothstep(vec3(-w),vec3(w),q); } sd/=float(nt); gm/=float(nt); float g=max(gm.r*.92,max(gm.g,gm.b*.90)); 
         #ifdef HAS_LEAF
         vec3 lf=texture(tLeaf,uv0*14.).rgb;
         #else
         vec3 lf=vec3(.75+.25*vnoise(uv0*340.),.40,.9);
         #endif
-        g*=lf.r; s.albedo=mix(s.albedo,vec3(.90,.62,.27)*lf.b,g); s.metal=g*.92; s.rough=mix(s.rough,lf.g,g); s.sheen*=1.-g;
+        g*=lf.r; { vec2 ul=uv0*14.; const float e_=1./512.; vec2 lg=vec2(texture(tLeaf,ul+vec2(e_,0.)).b,texture(tLeaf,ul+vec2(0.,e_)).b)-lf.b; s.N=normalize(s.N+vec3(-lg.x,0.,-lg.y)*4.5*g); } s.albedo=mix(s.albedo,vec3(1.,.69,.265)*(.45+.72*lf.b),g); s.metal=g*.80; s.rough=mix(s.rough,lf.g,g); s.sheen*=1.-g;
         vec2 c=uv0-.5; float r=length(c)*2.; float tw=.5+.5*sin(uTime*(1.2+3.*hash12(floor(uv0*48.)))+hash12(floor(uv0*48.)+7.)*40.); float sweep=smoothstep(.0,.10,uStars*1.25-r)*smoothstep(0.,.05,uStars);
         float ring=0.; { float t=uTime-uKnock.w; if(t<1.4){ float d=length(vP.xz-uKnock.xz); ring=exp(-sq((d-t*.62)*16.))*(1.-t/1.4); } }
         vec3 gold=vec3(1.,.60,.20), ice=vec3(.36,.62,1.); float halo=smoothstep(-.95,.25,sd.g)*(1.-gm.g);

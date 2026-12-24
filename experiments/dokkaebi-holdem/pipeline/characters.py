@@ -93,7 +93,7 @@ def bvh(objs):
     return BVHTree.FromPolygons(V, F)
 def front(tree, x, z, off=.004, y0=-1.2):
     h = tree.ray_cast(Vector((x, y0, z)), Vector((0, 1, 0))); return None if h[0] is None else np.array(h[0])+np.array(h[1])*off*(1 if h[1].y < 0 else -1)
-def band(name, C, W, thick, mat, tile=.3, tree=None, lift=.004, uvk=None):
+def band(name, C, W, thick, mat, tile=.3, tree=None, lift=.004, uvk=None, back=.004):
     """중심선 C(n,3) 를 따라 폭 W 의 도톰한 띠. tree 가 있으면 표면에 붙인다."""
     n = len(C); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)+1e-9; m = 7; s = np.linspace(-1, 1, m); W = np.broadcast_to(W, (n,)); lift = np.broadcast_to(lift, (n,)); Nn = np.zeros((n, 3))
     for i in range(n):
@@ -103,7 +103,7 @@ def band(name, C, W, thick, mat, tile=.3, tree=None, lift=.004, uvk=None):
     from scipy.ndimage import gaussian_filter1d as gf
     Nn = gf(Nn, 3, axis=0, mode='nearest'); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True); L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; P = np.zeros((n, m*2+1, 3)); uv = np.zeros((n, m*2+1, 2))
     for i in range(n):
-        b = np.cross(T[i], Nn[i]); top = [C[i]+b*W[i]*q*.5+Nn[i]*(lift[i]+thick*(1-abs(q)**4)) for q in s]; bot = [C[i]+b*W[i]*q*.5-Nn[i]*.004 for q in s[::-1]]; P[i] = np.array(top+bot+[top[0]]); uv[i, :, 0] = np.r_[(s+1)/2, (s[::-1]+1)/2, 0]*W[i]/tile if uvk is None else np.r_[(s+1)/2, (s[::-1]+1)/2, 0]*uvk; uv[i, :, 1] = L_[i]/tile
+        b = np.cross(T[i], Nn[i]); top = [C[i]+b*W[i]*q*.5+Nn[i]*(lift[i]+thick*(1-abs(q)**4)) for q in s]; bot = [C[i]+b*W[i]*q*.5-Nn[i]*back for q in s[::-1]]; P[i] = np.array(top+bot+[top[0]]); uv[i, :, 0] = np.r_[(s+1)/2, (s[::-1]+1)/2, 0]*W[i]/tile if uvk is None else np.r_[(s+1)/2, (s[::-1]+1)/2, 0]*uvk; uv[i, :, 1] = L_[i]/tile
     return grid_surface(name, P, uv, mat=mat)
 def bead(r, seg=10, squash=1.0): return [(1e-5, -r*squash)]+[(r*math.cos(a), r*squash*math.sin(a)) for a in np.linspace(-math.pi/2+.35, math.pi/2-.35, max(4, seg//2))]+[(1e-5, r*squash)]
 def scatter(name, proto_profile, pts, segs=10, scale=None, dirs=None, pal='gold'):
@@ -133,22 +133,44 @@ def collar(tree, key, w=.050, mat_in='chr_white', mat_out='chr_ivory'):
     r = robes.CFG[key]['torso'].get('neck', .105)*1.02; neck = lambda s: [(s*r*.74, r*.66, .842), (s*r*1.0, .012, .836), (s*r*.93, -r*.50, .817)]; end = [(.70, .768), (.34, .708), (-.08, .648), (-.52, .582), (-.92, .520)]
     def side(s, k): return neck(s)+[tuple(h) for h in (front(tree, s*r*x, z, .003) for x, z in end[:k]) if h is not None]
     U_, V_ = side(-1, 4), side(1, 5); C = catmull(U_[::-1]+[(0, r*.94, .844)]+V_, 132); C = gf(C, 2.2, axis=0, mode='nearest'); t = np.linspace(0, 1, len(C)); lift = .0028+.0062*smooth(.45, .80, t); git = band(f'{key}_git', C, w, .0036, M(mat_out), .3, None, lift)
-    T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = C-np.array([0, .03, 0]); N[:, 2] = 0; N /= np.linalg.norm(N, axis=1, keepdims=True); B = np.cross(T, N); up = 1 if B[len(C)//2][2] > 0 else -1; q = slice(20, 104); D = C[q]+B[q]*up*w*.37; return [git, band(f'{key}_dongjeong', D, w*.46*np.clip(np.minimum(np.arange(84), 83-np.arange(84))/6, .25, 1), .0030, M(mat_in), .3, None, lift[q]+.0030)]
+    T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = C-np.array([0, .03, 0]); N[:, 2] = 0; N /= np.linalg.norm(N, axis=1, keepdims=True); B = np.cross(T, N); up = 1 if B[len(C)//2][2] > 0 else -1; q = slice(20, 104); D = C[q]+B[q]*up*w*.37; return [git, band(f'{key}_dongjeong', D, w*.46*np.clip(np.minimum(np.arange(84), 83-np.arange(84))/6, .25, 1), .0030, M(mat_in), .3, None, lift[q]+.0030, None, .0066)]   # 동정은 깃을 안팎으로 감싼다
 
 def ring_on(tree, z, off=.006, n=96, tilt=0):
     P = []
     for a in np.linspace(0, 2*np.pi, n+1): d = Vector((math.cos(a), math.sin(a), 0)); h = tree.ray_cast(Vector((0, .02, z+tilt*math.sin(a)))+d*1.1, -d); P.append(np.array(h[0])+np.array(d)*off if h[0] is not None else np.array((0, .02, z))+np.array(d)*.25)
     P = np.array(P); r = np.hypot(P[:, 0], P[:, 1]-.02); from scipy.ndimage import maximum_filter1d, gaussian_filter1d; r2 = np.maximum(gaussian_filter1d(maximum_filter1d(r, 5, mode='wrap'), 3, mode='wrap'), r); k = (r2/r)[:, None]; return np.concatenate([P[:, :1]*k, (P[:, 1:2]-.02)*k+.02, P[:, 2:]], 1)
-def tassel(name, top, L_, pal, r=.010, n=26, knot='gold', seed=0):
-    """술: 매듭 구슬 + 실 다발"""
+def tassel(name, top, L_, pal, r=.010, n=26, knot='gold', seed=0, tree=None):
+    """술: 매듭 구슬 + 실 다발. tree 를 주면 실이 옷의 굴곡을 타고 늘어진다"""
     rr = np.random.default_rng(seed); top = np.array(top, float); o = [scatter(name+'k', bead(r*1.05), [top], 12, pal=knot), rev(name+'c', [(r*.55, 0), (r*.9, -.004), (r*.95, -.016), (r*.8, -.020)], knot, 14, tuple(top-np.array([0, 0, r*.9])))]
+    if tree is not None:
+        for i in range(n):
+            x = top[0]+r*.8*(rr.random()*2-1); y = top[1]-r*.3*rr.random(); L1 = L_*(.88+.14*rr.random()); w = 1+.55*rr.random(); of = .0022+.0042*rr.random(); P = []
+            for t in np.linspace(0, 1, 7):
+                z = top[2]-r*1.5-L1*t; xx = top[0]+(x-top[0])*(1+(w-1)*t); h = front(tree, xx, z, of); y = y if h is None or abs(h[1]-y) > .045 else min(h[1], y+.002); P.append((xx, y, z))
+            o.append(tube(name+f't{i}', P, .0013, pal, n=4, steps=9))
+        return join(o, name)
     for i in range(n): a = rr.random()*6.283; q = r*.8*math.sqrt(rr.random()); b = top+np.array([q*math.cos(a), q*math.sin(a), -r*1.6]); e = b+np.array([math.cos(a)*r*.55*rr.random(), math.sin(a)*r*.55*rr.random(), -L_*(.9+.12*rr.random())]); o.append(tube(name+f't{i}', [b, (b+e)/2+np.array([math.cos(a), math.sin(a), 0])*r*.25, e], .0013, pal, n=4, steps=5))
     return join(o, name)
 
 # ───────────── 허생원 ─────────────
 def yangban_parts(tree, body):
     B, H = [], []; B += collar(tree, 'yangban', .052, 'chr_white', 'chr_ivory')
-    C = ring_on(body, .615, .0062, tilt=-.012); B.append(tube('yb_cord', C[::3], .0062, 'crimson', n=8, steps=150)); f = front(body, .045, .605, .016); B += [scatter('yb_kn', bead(.013), [f, f+np.array([.016, -.002, -.004]), f+np.array([-.015, -.001, .003])], 12, pal='crimson'), tube('yb_c1', [f, f+np.array([.012, -.014, -.06]), f+np.array([.006, -.012, -.125])], .0048, 'crimson', n=7), tube('yb_c2', [f, f+np.array([-.020, -.012, -.05]), f+np.array([-.014, -.010, -.105])], .0048, 'crimson', n=7), tassel('yb_t1', f+np.array([.006, -.012, -.13]), .085, 'crimson', .011, 34, 'gold', 1), tassel('yb_t2', f+np.array([-.014, -.010, -.11]), .085, 'crimson', .011, 34, 'gold', 2)]
+    # 술띠: 가는 끈 두 줄이 앞으로 처지며 감기고, 고를 낸 매듭에서 술 두 가닥이 옷 위로 늘어진다
+    for dz, tl, r_ in ((.007, .013, .0050), (-.006, .019, .0050)):
+        C = ring_on(body, .612+dz, .0034, tilt=tl); C[:, 2] += .0016*np.sin(np.linspace(0, 2*np.pi, len(C))*7+dz*400)
+        C[:, 1] -= .0088*smooth(.02, -.06, C[:, 1])*smooth(.17, .10, np.abs(C[:, 0]+.02))   # 겹친 깃 위로 넘어간다
+        B.append(tube('yb_cord', C[::3], r_, 'crimson', n=8, steps=170))
+    f = front(body, .045, .597, .015); up_ = np.array([0, 0, 1.]); B += [scatter('yb_kn', bead(.0118), [f, f+np.array([.004, -.004, -.013])], 12, pal='crimson')]
+    for sx, dr in ((-1, .010), (1, .004)):   # 고 두 개
+        B.append(tube('yb_lp', [f+np.array([0, -.004, 0]), f+np.array([sx*.022, -.010, .012]), f+np.array([sx*.046, -.008, .004+dr*.4]), f+np.array([sx*.044, -.010, -.013]), f+np.array([sx*.018, -.010, -.010]), f+np.array([0, -.005, -.004])], .0044, 'crimson', n=7, steps=34))
+    for x0, L_, dr, sd in ((.052, .092, .010, 1), (.034, .070, -.012, 2)):
+        P = [f+np.array([(x0-.045)*.6, -.006, -.012])]
+        for t in np.linspace(.12, 1, 12):
+            h = front(tree, x0+dr*t, .597-.012-L_*t, .0058)
+            if h is None or P[-1][1]-h[1] > .040: break
+            P.append(np.array([h[0], min(h[1], P[-1][1]+.0035), h[2]]))
+        e = P[-1]; lo = [front(tree, e[0], e[2]-d_, .004) for d_ in (.03, .05, .075)]; P[-1] = e+np.array([0, min([0]+[q[1]-e[1] for q in lo if q is not None and abs(q[1]-e[1]) < .035]), 0])   # 술이 배에 파묻히지 않게 끝을 띄운다
+        B += [tube('yb_c', P, .0046, 'crimson', n=7, steps=40), tassel('yb_t', P[-1]+np.array([0, -.004, -.006]), .060, 'crimson', .0098, 40, 'gold', sd, tree)]
     # 탕건 + 갓
     H.append(rev('yb_tang', [(.120, 1.118), (.134, 1.122), (.141, 1.150), (.140, 1.190), (.126, 1.235), (.100, 1.258), (.092, 1.310), (.083, 1.342), (.04, 1.352), (1e-4, 1.353)], 'black', 40, (0, .035, 0))); hz = 1.264; hy = .018
     br = [(.112, hz+.004), (.150, hz+.006), (.200, hz+.004), (.255, hz-.002), (.305, hz-.011), (.345, hz-.022), (.352, hz-.025)]; P = lathe('yb_brim', br, 96, M('chr_horsehair')); setuv_polar(P, 6, 1); cr = [(.114, hz+.002), (.110, hz+.045), (.106, hz+.095), (.102, hz+.135), (.100, hz+.160)]; Q = lathe('yb_crown', cr, 64, M('chr_horsehair')); setuv_polar(Q, 3, 1); T_ = lathe('yb_top', [(1e-4, hz+.171), (.05, hz+.170), (.086, hz+.167), (.100, hz+.160)], 64, M('chr_horsehair')); setuv_polar(T_, 3, 1)
@@ -156,12 +178,12 @@ def yangban_parts(tree, body):
     for z_, r_, w_ in ((hz+.004, .1155, .0042), (hz-.025, .3525, .0026), (hz+.160, .1005, .0024)): o = rev('yb_r', [(r_+w_*math.cos(a), z_+w_*math.sin(a)) for a in np.linspace(0, 2*np.pi, 9)], 'black', 96); o.matrix_basis = Matrix.Translation(Vector((0, hy, hz)))@Matrix.Rotation(math.radians(6), 4, 'X')@Matrix.Translation(-Vector((0, 0, hz))); apply_xform(o); H.append(o)
     # 호박 갓끈: 관자놀이에서 턱 밑으로 모여 가슴까지
     pts = {}; 
-    for s in (-1, 1): pts[s] = catmull([(s*.150, -.045, 1.246), (s*.160, -.075, 1.14), (s*.142, -.120, 1.01), (s*.085, -.150, .930), (s*.020, -.162, .893)], 34)
-    drop = catmull([(.020, -.166, .893), (.034, -.190, .82), (.028, -.226, .73), (.040, -.262, .640)], 40); a_, b_, c_ = [], [], []
+    for s in (-1, 1): pts[s] = catmull([(s*.150, -.045, 1.246), (s*.160, -.075, 1.14), (s*.142, -.120, 1.01), (s*.082, -.152, .930), (s*.0075, -.168, .8895)], 36)
+    drop = catmull([(0, -.172, .874), (.013, -.193, .815), (.010, -.228, .73), (.020, -.262, .648)], 38); a_, b_, c_ = [], [], []
     for s in (-1, 1):
         for i, q in enumerate(pts[s]): (a_ if i % 3 else b_).append(q)
     for i, q in enumerate(drop): (a_ if i % 3 else c_).append(q)
-    H += [scatter('yb_bd1', bead(.0068, 10), a_, 10, pal='amber'), scatter('yb_bd2', bead(.0082, 10, 1.15), b_, 10, pal='black'), scatter('yb_bd3', bead(.0090, 10, 1.15), c_, 10, pal='jade'), tassel('yb_t3', drop[-1]+np.array([0, 0, -.008]), .060, 'navy', .009, 26, 'gold', 5)]
+    H += [scatter('yb_bd1', bead(.0068, 10), a_, 10, pal='amber'), scatter('yb_bd2', bead(.0082, 10, 1.15), b_, 10, pal='black'), scatter('yb_bd3', bead(.0090, 10, 1.15), c_, 10, pal='jade'), scatter('yb_bdk', bead(.0128, 14), [(0, -.170, .8865)], 14, pal='gold'), tassel('yb_t3', drop[-1]+np.array([0, 0, -.008]), .060, 'navy', .009, 26, 'gold', 5)]
     return B, H
 def setuv_polar(o, ru, rv):
     lay = o.data.uv_layers['UVMap']; n = len(o.data.loops); uv = np.empty(n*2, np.float32); lay.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); uv[:, 0] = uv[:, 0]/max(uv[:, 0].max(), 1e-6)*ru; uv[:, 1] = 1-uv[:, 1]/max(uv[:, 1].max(), 1e-6)*rv; lay.data.foreach_set('uv', uv.ravel())
@@ -216,7 +238,7 @@ def beom_parts(tree, body):
     # 삿갓: 살짝 젖혀 쓴 대오리 갓 + 쌓인 눈
     hz = 1.268; prof = [(1e-4, hz+.222), (.018, hz+.216), (.058, hz+.184), (.122, hz+.136), (.198, hz+.084), (.275, hz+.038), (.340, hz+.003), (.368, hz-.009)]; o = lathe('bm_sat', prof, 96, M('chr_bamboo')); setuv_len(o, .22, 9); i_ = lathe('bm_sati', [(a*.985+1e-5, b-.011) for a, b in prof], 96, M('chr_bamboo')); setuv_len(i_, .22, 9); i_.data.flip_normals(); rim = rev('bm_rim', [(.367+.0070*math.cos(a), hz-.014+.0066*math.sin(a)) for a in np.linspace(0, 2*np.pi, 11)], 'bamboo', 96); knob = rev('bm_knob', [(1e-4, hz+.252), (.010, hz+.250), (.015, hz+.240), (.013, hz+.230), (.022, hz+.221), (.024, hz+.210)], 'bamboo', 16); hat = [o, i_, rim, knob]
     for k in range(12): a = k/12*2*np.pi; hat.append(tube('bm_rib', [(math.cos(a)*q[0]*1.004, math.sin(a)*q[0]*1.004, q[1]+.0025) for q in prof[1:]], .0026, 'bamboo', n=5, steps=18))
-    sm = MATS.get('chr_snow') or mat_tex('chr_snow', color=(.86, .91, .98), rough=.72); MATS['chr_snow'] = sm; nu, nv = 120, 40; t = np.linspace(0, 2*np.pi, nu+1); v = np.linspace(0, 1, nv); T, Vv = np.meshgrid(t, v); lim = .252+.045*np.sin(T*3+1)+.028*np.sin(T*7+2)+.016*np.sin(T*13); lim = lim-.075*np.exp(-((((T-4.5+np.pi) % (2*np.pi))-np.pi)/.55)**2); rr_ = Vv*lim+1e-4; pz = np.interp(rr_, [q[0] for q in prof], [q[1] for q in prof]); hh = .0165*np.clip(1-Vv**5, 0, 1)**.5*(1+.35*np.sin(T*5+rr_*22)*Vv+.25*np.sin(T*11-rr_*31)*Vv); hat.append(grid_surface('bm_snow', np.stack([rr_*np.cos(T), rr_*np.sin(T), pz+hh-.003*Vv**12], -1), np.stack([T, Vv], -1), mat=sm))
+    sm = MATS.get('chr_snow') or mat_tex('chr_snow', color=(.86, .91, .98), rough=.72); MATS['chr_snow'] = sm; nu, nv = 120, 40; t = np.linspace(0, 2*np.pi, nu+1); v = np.linspace(0, 1, nv); T, Vv = np.meshgrid(t, v); lim = .252+.045*np.sin(T*3+1)+.028*np.sin(T*7+2)+.016*np.sin(T*13); lim = lim-.075*np.exp(-((((T-4.5+np.pi) % (2*np.pi))-np.pi)/.55)**2); rr_ = Vv*lim+1e-4; pz = np.interp(rr_, [q[0] for q in prof], [q[1] for q in prof]); hh = .0165*np.clip(1-Vv**5, 0, 1)**.5*(1+.35*np.sin(T*5+rr_*22)*Vv+.25*np.sin(T*11-rr_*31)*Vv); sn = grid_surface('bm_snow', np.stack([rr_*np.cos(T), rr_*np.sin(T), pz+hh-.003*Vv**12], -1), np.stack([T, Vv], -1), mat=sm); sn.data.flip_normals(); hat.append(sn)
     X = Matrix.Translation(Vector((0, .045, hz)))@Matrix.Rotation(math.radians(-13), 4, 'X')@Matrix.Rotation(math.radians(-4), 4, 'Y')@Matrix.Translation(-Vector((0, 0, hz)))
     for h in hat: h.matrix_basis = X; apply_xform(h); H.append(h)
     # 장죽: 호랑이 담배 피우던 시절. 입꼬리에 물고 앞으로 비스듬히
@@ -225,7 +247,7 @@ def beom_parts(tree, body):
     beom_parts.pipe = tuple(q(1.0)+np.array([-.012, -.012, .036])); return B, H
 def setuv_len(o, tile, ru): lay = o.data.uv_layers['UVMap']; n = len(o.data.loops); uv = np.empty(n*2, np.float32); lay.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); uv[:, 0] = uv[:, 0]/uv[:, 0].max()*ru; uv[:, 1] = uv[:, 1]/tile; lay.data.foreach_set('uv', uv.ravel())
 def grid_ear(s):
-    n, m = 18, 12; u = np.linspace(-1, 1, n); v = np.linspace(0, 1, m); U_, V_ = np.meshgrid(u, v); w = .044*np.sqrt(np.clip(1-V_**2.6, 0, 1))+.004; X = U_*w; Z = V_*.066; Y = -.020*(1-U_**2)*(1-V_*.6)+.016*(1-U_**2); P = np.stack([X, Y+.012*U_**2, Z], -1); R = np.array(Matrix.Rotation(s*math.radians(32), 3, 'Y')); P = P@R.T+MASK_POS+np.array([s*.122, .020, .098]); c = np.where((np.abs(U_) < .62)[..., None] & (V_ < .82)[..., None], np.array(lin('#e2cdb0')), np.array(lin('#1a120d')))*np.ones((m, n, 1)); m_ = MATS['chr_fur'] if 'chr_fur' in MATS else None; return grid_surface('bm_ear', P, np.zeros((m, n, 2)), mat=m_, colors=c)
+    n, m = 34, 22; u = np.linspace(-1, 1, n); v = np.linspace(0, 1, m); U_, V_ = np.meshgrid(u, v); w = .044*np.sqrt(np.clip(1-V_**2.6, 0, 1))+.004; X = U_*w; Z = V_*.066; Y = -.020*(1-U_**2)*(1-V_*.6)+.016*(1-U_**2); P = np.stack([X, Y+.012*U_**2, Z], -1); R = np.array(Matrix.Rotation(s*math.radians(32), 3, 'Y')); P = P@R.T+MASK_POS+np.array([s*.122, .020, .098]); k_ = (smooth(.80, .42, np.abs(U_)+.05*np.sin(V_*31+U_*9))*smooth(.92, .62, V_))[..., None]; c = lerp(np.array(lin('#1a120d')), lerp(np.array(lin('#8d5a3a')), np.array(lin('#e8d6bb')), V_[..., None]**.6), k_); m_ = MATS['chr_fur'] if 'chr_fur' in MATS else None; return grid_surface('bm_ear', P, np.zeros((m, n, 2)), mat=m_, colors=c)
 
 # ───────────── 조립 ─────────────
 FAB = dict(yangban=('chr_ivory', 'chr_ivory'), gaksi=('chr_crimson', 'chr_saekdong'), beom=('chr_quilt', 'chr_quilt')); PARTS = dict(yangban=yangban_parts, gaksi=gaksi_parts, beom=beom_parts); TILE = dict(yangban=.42, gaksi=.30, beom=.36)

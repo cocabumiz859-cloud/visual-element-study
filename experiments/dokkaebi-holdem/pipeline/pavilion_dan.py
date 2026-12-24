@@ -1,6 +1,6 @@
 """월하정 — 단청(丹靑) 트림시트. 모로단청/금모로: 머리초(연화·항아리·석류동·휘), 긋기, 부리초(연화·태평화), 익공·화반·낙양.
 cairo 로 2배(4096²) 크기로 긋고 줄여서 자로 댄 듯한 선을 얻은 뒤, numpy 로 나뭇결·갈라짐·박락을 입힌다."""
-import math, os
+import math
 import numpy as np
 import cairo
 import kit as K
@@ -181,7 +181,7 @@ def jikhwi(c, h, x=0., s=1.0):
 
 
 def edges(c, w, h, k=1.0, top=True, bot=True, x0=-20):
-    """긋기: 부재 가장자리를 따라 하엽 띠·분선·먹선, 안쪽 실선 한 줄."""
+    """긋기: 부재 가장자리를 따라 하엽 띠·분선·먹선, 안쪽 실선 한 줄. 줄 자리는 k/h 로 정해지므로 맞닿는 구획끼리 이 비가 같아야 이음매에서 줄이 어긋나지 않는다(넓은 띠 .0037, 장여 .0050)."""
     for on, y, s in ((top, 0, 1), (bot, h, -1)):
         if not on: continue
         def bar(a, b, col): c.rectangle(x0, min(y+s*a*k, y+s*b*k), w+60, (b-a)*k); fill(c, col)
@@ -226,7 +226,7 @@ def jikhwi_w(k=1.0): return (9+4+24+4+3+21+3+4+24+4+3)*k
 
 def paint_under(c, w, h):
     """부재 밑면: 연화 대신 주화 반쪽을 맞물린 인휘 머리초."""
-    k = .82; m = 14*k; H = h-2*m; c.rectangle(-20, -20, w+40, h+40); fill(c, NOE); inner_rule(c, w, h, k)
+    k = .74; m = 14*k; H = h-2*m; c.rectangle(-20, -20, w+40, h+40); fill(c, NOE); inner_rule(c, w, h, k)
     A = H*.42; bw = H*.44; x = hwi(c, w-H*.34, h, A, [GR, YL, RD, BL, GR], bw, scallop, m, h-m); x = sil(c, x-1, h, A, scallop, m, h-m, .6)
     left_of(c, x, h, A, scallop, m, h-m); fill(c, SG[2]); x0 = jikhwi_w(k); R = H*.50
     for i in range(3):
@@ -237,7 +237,7 @@ def paint_under(c, w, h):
 
 def paint_dori(c, w, h):
     """도리: 둥근 부재. 반연화를 위아래로 물린 머리초."""
-    k = .70; m = 12*k; H = h-2*m; c.rectangle(-20, -20, w+40, h+40); fill(c, NOE); inner_rule(c, w, h, k)
+    k = .63; m = 14*k; H = h-2*m; c.rectangle(-20, -20, w+40, h+40); fill(c, NOE); inner_rule(c, w, h, k)
     A = H*.55; bw = H*.44; x = hwi(c, w-H*.4, h, A, [BL, OR, GR, RD, YL], bw, wave, m, h-m, 3, 2); x = sil(c, x-1, h, A, wave, m, h-m, .62)
     left_of(c, x, h, A, wave, m, h-m); fill(c, HAYEOP); x0 = jikhwi_w(k); R = H*.48
     for y in (m, h-m): juhwa(c, x0+R*2.55, y, R*.52, 8, RD, YL, white=2.3, ink=1.4); gop(c, x0+R*3.32, y+(1 if y < h/2 else -1)*R*.16, R*.24, 0, 1, GR, 2, 1.3)
@@ -275,8 +275,8 @@ def paint_plank(c, w, h):
 
 def paint_rafter(c, w, h):
     """서까래 머리초: u=길이(왼쪽이 마구리), v=둘레. 둘레로 네 번 되풀이."""
-    k = .62; c.rectangle(-20, -20, w+40, h+40); fill(c, NOE); n = 3; q = h/n
-    A = 34; bw = 34; y0 = 0
+    c.rectangle(-20, -20, w+40, h+40); fill(c, NOE); n = 3; q = h/n
+    A = 34; bw = 34
     for i in range(n):
         c.save(); c.rectangle(-20, i*q-.5, w+40, q+1); c.clip(); c.translate(0, i*q); x = hwi(c, w-70, q, A, [GR, YL, RD, BL], bw, wave, 0, q, 2.8, 2.0)
         left_of(c, x, q, A, wave, 0, q); fill(c, HAYEOP); c.restore()
@@ -298,7 +298,7 @@ def paint_bu_side(c, w, h):
 
 def paint_bu_end(c, w, h):
     """부연 부리초: 네모 테 안의 소슬매화점."""
-    c.rectangle(-20, -20, w+40, h+40); fill(c, HAYEOP);
+    c.rectangle(-20, -20, w+40, h+40); fill(c, HAYEOP)
     for d, col in ((7, BUN), (11, MUK), (14, GR[1]), (22, GR[0]), (26, MUK), (28, SG[1])): c.rectangle(d, d, w-2*d, h-2*d); fill(c, col)
     cx, cy = w/2, h/2
     for sx in (-1, 1):
@@ -356,7 +356,7 @@ def contour(c, pts, bands, holes=(), base=NOE):
 def paint_ikgong(c, w, h, name, front=RD):
     P = SHAPES[name]; s, ox, oy = shape_map(name, w, h, G.bbox(P)); Q = np.stack([ox+P[:, 0]*s, oy-P[:, 1]*s], -1); c.rectangle(-20, -20, w+40, h+40); fill(c, HAYEOP)
     contour(c, Q, [(30, MUK), (28.4, GR[2]), (22, GR[1]), (14, GR[0]), (8, MUK), (6, BUN)], base=NOE)
-    X = lambda x: ox+x/100*s; Y = lambda y: oy-y/100*s; top = P[:, 1].max()*100
+    X = lambda x: ox+x/100*s; Y = lambda y: oy-y/100*s
     if name == 'IK1':
         # 쇠서를 따라 뻗는 주홍 불꽃 줄기
         for col, lw in ((MUK, 25), (BUN, 21.5), (RD[0], 15), (RD[1], 9.5), (RD[2], 4)):
@@ -396,7 +396,7 @@ def paint_soro(c, w, h):
 
 
 PAINT = {
-    'CB': lambda c, w, h: paint_meoricho(c, w, h), 'DB': lambda c, w, h: paint_meoricho(c, w, h, True, 1.12, [YL, BL, RD, GR], wave, OR, BL, RD),
+    'CB': lambda c, w, h: paint_meoricho(c, w, h), 'DB': lambda c, w, h: paint_meoricho(c, w, h, True, 1.22, [YL, BL, RD, GR], wave, OR, BL, RD),
     'UB': paint_under, 'DR': paint_dori, 'JY': paint_jang, 'CN': paint_chunyeo, 'RAF': paint_rafter, 'BYS': paint_bu_side, 'BYE': paint_bu_end, 'CNE': paint_chu_end,
     'MID': lambda c, w, h: paint_mid(c, w, h, .74), 'MID2': lambda c, w, h: paint_mid(c, w, h, .50), 'PLANK': paint_plank,
     'IK1': lambda c, w, h: paint_ikgong(c, w, h, 'IK1'), 'IK2': lambda c, w, h: paint_ikgong(c, w, h, 'IK2'), 'HWB': paint_hwaban, 'NAK': paint_nakyang,
@@ -419,7 +419,7 @@ def paint_sheet(only=None):
 # ───────────────────────── 세월 입히기 ─────────────────────────
 def age(col, seed=5, amount=1.0):
     """나뭇결 방향(가로) 갈라짐·박락·얼룩. (col, nrm, orm) 를 돌려준다."""
-    h, w = col.shape[:2]; rng = np.random.default_rng(seed)
+    h, w = col.shape[:2]
     grain = K.fbm(h, w, 220, 6, 4, .6, seed=seed); grain2 = K.fbm(h, w, 420, 14, 3, .6, seed=seed+1); big = K.fbm(h, w, 5, 5, 5, .55, seed=seed+2); mid = K.fbm(h, w, 34, 16, 5, .6, seed=seed+3)
     # 갈라짐: 가로로 길게 뻗은 능선 노이즈의 얇은 골
     cr = 1-np.abs(K.fbm(h, w, 60, 3, 4, .55, seed=seed+4)); crack = K.smooth(.985, .999, cr)*K.smooth(-.05, .35, K.fbm(h, w, 12, 5, 3, seed=seed+5))
@@ -435,7 +435,8 @@ def age(col, seed=5, amount=1.0):
     lin = K.lerp(lin, ground, (.72*flake)[..., None]); lin = K.lerp(lin, wood, (.85*deep)[..., None]); lin = lin*(1-.72*crack)[..., None]
     height = .55*grain+.30*grain2-1.6*flake-1.0*deep-3.2*crack+.25*mid
     lumd = K.blur((K.to_srgb(lum[..., 0])), .8); height += .55*lumd   # 두껍게 올린 분선이 살짝 도드라진다
-    rough = np.clip(.60+.07*mid+.05*big-.05*grain+.16*flake+.10*deep+.15*crack, .36, .95); ao = 1-.55*crack-.12*flake
+    # 아교에 갠 석채는 무광이다. 번들거리면 비껴 볼 때 뇌록이 회벽처럼 허옇게 뜬다
+    rough = np.clip(.80+.05*mid+.04*big-.05*grain+.08*flake+.06*deep+.08*crack, .60, .97); ao = 1-.55*crack-.12*flake
     return K.to_srgb(lin), K.normal_map(height, .55), K.orm(ao, rough, 0)
 
 

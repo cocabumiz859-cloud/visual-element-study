@@ -61,6 +61,7 @@ def _bud(b, c, d, h=.085, w=.034, seg=8):
     pr = [(0, .0), (.62, .02), (1., .26), (.92, .50), (.55, .74), (.20, .92), (.0, 1.)]; a = np.linspace(0, 2*np.pi, seg+1); t = np.array([-d[1], d[0], 0]); d = np.array([d[0], d[1], 0]); P = np.array([[c+t*(r*w*math.cos(q))+d*(r*w*.62*math.sin(q)+.030*z*z)+np.array([0, 0, z*h]) for q in a] for r, z in pr]); uv = np.stack(np.meshgrid(a*.05, np.array([z for _, z in pr])*.1), -1); b.add(P.reshape(-1, 3), quads(len(pr), seg+1, flip=True), uv.reshape(-1, 2))
 
 def build_lantern():
+    """팔각 석등: 지대석·연꽃 받침·기둥·화사석·지붕돌·보주와 눈, 창살, 안쪽 한지 불빛"""
     gz = float(ground_z(SLANT[0], SLANT[1])[0]); b = Buf(); z = GZ-.06; th = oct_th(); thd = np.linspace(0, 2*np.pi, 8*9+1); thu = np.linspace(0, 2*np.pi, 8*12+1)
     def add(rows, thx=th, p=30, **k): P, uv = ringstack(rows, thx, p, **k); b.add(P.reshape(-1, 3), quads(*P.shape[:2]), uv.reshape(-1, 2)); return P
     # 지대석(네모 받침)
@@ -135,6 +136,7 @@ SHAPE = [[(0, .60), (.02, .615), (.10, .70), (.25, .855), (.42, .965), (.56, 1.)
          [(0, .64), (.02, .66), (.10, .76), (.25, .91), (.42, 1.), (.55, 1.), (.67, .955), (.78, .87), (.86, .775), (.91, .71), (.935, .69), (.95, .705), (.965, .75), (.985, .755), (1., .72)]]
 
 def build_jang():
+    """장독대: 막돌로 두른 낮은 단, 옹기 열두 점과 뚜껑, 소복한 눈"""
     x0, y0, wd, dp = JANG; R = rotz(JANG_ROT); g = float(ground_z(x0, y0, False)[0]); zt = GZ+.30; rg = np.random.default_rng(55); W_ = lambda u, v, z=0.: R@np.array([u, v, z])+np.array([x0, y0, 0]); st, jr, sn = Buf(), Buf(), Buf()
     # 단: 막돌 두 줄 둘러쌓기(보이는 남·동·서쪽)
     for rw, (z, hh) in enumerate([(GZ+.05, .20), (GZ+.215, .17)]):
@@ -162,7 +164,8 @@ def build_jang():
         if k in (0, 1, 2, 5):    # 바람받이(북서) 어깨에 얇게 달라붙은 눈: 둘레가 들쭉날쭉한 한 겹
             a0 = 2.25+rg.normal()*.35 if k != 2 else 3.4; aw = rg.uniform(1.1, 1.5); na, nz = 13, 5; al = np.linspace(-1, 1, na); S_ = np.zeros((nz, na, 3)); kk = np.array(SHAPE[sh]); lo_ = .74-.10*np.sqrt(np.clip(1-al**2, 0, 1))+.035*np.sin(al*7+k); hi_ = .905-.05*np.abs(al)**3
             for i, q in enumerate(np.linspace(0, 1, nz)): zf = lerp(lo_, hi_, q); rf = np.interp(zf, kk[:, 0], kk[:, 1])*rm; tk = .016*np.sqrt(np.clip(1-al**2, 0, 1))*math.sin(math.pi*min(1., q*.9+.02))**.6; an = a0+al*aw*.5; S_[i] = np.stack([(rf+tk-.003)*np.cos(an), (rf+tk-.003)*np.sin(an), zf*H+tk*.6+z0], -1)
-            S_[..., 0] += p[0]+tl[0]*(S_[..., 2]-z0); S_[..., 1] += p[1]+tl[1]*(S_[..., 2]-z0); sn.add(S_.reshape(-1, 3), quads(nz, na), (S_[..., :2]*1.1).reshape(-1, 2))
+            S_[..., 0] += p[0]+tl[0]*(S_[..., 2]-z0); S_[..., 1] += p[1]+tl[1]*(S_[..., 2]-z0)
+            if k != 2: sn.add(S_.reshape(-1, 3), quads(nz, na), (S_[..., :2]*1.1).reshape(-1, 2))      # 셋째 것은 앞 항아리 틈으로 솜뭉치처럼 보여서 뺀다
     jo = jr.build('gar_jars', M('gar_onggi')); so.name = so.data.name = 'gar_jangdok_base'; weather(so, .8, 1., 9, GZ, 16)
     ao = vertex_ao(jo, 14, .30, (so,)); recolor(jo, lambda P, N, c: c*(.50+.50*np.clip(ao*1.15, 0, 1))[:, None]); sno = sn.build('gar_jangdok_snow', M('gar_snowcap')); print('jang', {x.name: tris([x]) for x in (so, jo, sno)}); return [so, jo, sno]
 
@@ -170,9 +173,10 @@ def build_jang():
 GAP = (-3.02, -1.72)            # 북쪽 담이 트인 곳(x)
 def wall_runs():
     """담 구간들: (시작, 끝, 안쪽 법선). 안쪽 = 정자를 바라보는 면"""
-    return [((-13.2, WALL_Y), (GAP[0], WALL_Y), (0, -1)), ((GAP[1], WALL_Y), (WALL_X, WALL_Y), (0, -1)), ((WALL_X, WALL_Y), (WALL_X, -8.0), (-1, 0))]
+    return [((-15.9, WALL_Y), (GAP[0], WALL_Y), (0, -1)), ((GAP[1], WALL_Y), (WALL_X, WALL_Y), (0, -1)), ((WALL_X, WALL_Y), (WALL_X, -4.6), (-1, 0))]
 
 def build_wall():
+    """돌담: 돌과 흙을 섞어 쌓은 몸체, 기와 물매, 지붕을 덮은 눈, 밑줄의 큰 받침돌"""
     rg = np.random.default_rng(66); face, tile, snow, stone = Buf(), Buf(), Buf(), Buf(); Hb, T_ = .93, .23      # 몸체 높이, 반두께
     for ri, (p0, p1, nn) in enumerate(wall_runs()):
         p0, p1, nn = np.array(p0, float), np.array(p1, float), np.array(nn, float); d = unit(p1-p0); Ln = np.linalg.norm(p1-p0); at = lambda s: p0+d*np.asarray(s)[..., None]; w0, w1 = (ri == 1), (ri == 0)           # 트인 쪽 마구리
@@ -205,7 +209,7 @@ def build_wall():
         if w0: ends[:3] = [-.42, .30, .82]; nar[:3] = [.93, .965, .99]
         if w1: ends[-3:] = [.82, .30, -.42]; nar[-3:] = [.99, .965, .93]
         for i, (f, _, t) in enumerate(prof): y = np.broadcast_to(f*(yo-lo) if f > 0 else f*(yo-.05), (ns,))*nar; h = (yo-np.abs(y))*sl+.040-(.105 if i == 0 else 0)+thk*t*ends+(.012*gn2(s/.33, y/.2+9, 87) if t > .5 else 0); P[i, :, :2] = q+nn*y[:, None]; P[i, :, 2] = zt+h
-        o = np.cross(P[5, 1]-P[5, 0], P[6, 0]-P[5, 0])[2]; snow.add(P.reshape(-1, 3), quads(len(prof), ns, flip=o < 0), np.stack(np.broadcast_arrays(s[None]*1.1+ri*.3, np.cumsum([0, .04, .03, .035, .05, .08, .1, .1, .25, .06])[:, None]*1.1), -1).reshape(-1, 2))
+        mi = ns//2; o = np.cross(P[5, mi+1]-P[5, mi], P[6, mi]-P[5, mi])[2]; snow.add(P.reshape(-1, 3), quads(len(prof), ns, flip=o < 0), np.stack(np.broadcast_arrays(s[None]*1.1+ri*.3, np.cumsum([0, .04, .03, .035, .05, .08, .1, .1, .25, .06])[:, None]*1.1), -1).reshape(-1, 2))
         for e, on in ((0, w0), (-1, w1)):       # 박공: 마구리의 돌쌓기가 기와 밑까지 이어져 올라간 세모꼴
             if not on: continue
             sg = -1 if e == 0 else 1; c = np.r_[at(0. if e == 0 else Ln)+d*sg*.049, float(top(np.array([0. if e == 0 else Ln]))[0])]; V = np.array([c+np.r_[nn*y, h_] for y, h_ in ((T_+ov-.03, .006), (T_+ov-.03, .026), (T_*.5, .020+(yo-T_*.5)*sl), (0, .022+yo*sl), (-T_*.5, .020+(yo-T_*.5)*sl), (-T_-ov+.03, .026), (-T_-ov+.03, .006))]); F_ = np.array([[0, k_, k_+1] for k_ in range(1, 6)]); n_ = np.cross(V[1]-V[0], V[3]-V[0]); yy = np.array([T_+ov-.03]*2+[T_*.5, 0, -T_*.5]+[-T_-ov+.03]*2); face.add(V, F_ if n_@np.r_[d*sg, 0] > 0 else F_[:, ::-1], np.c_[.31+(T_-yy)*.26, (V[:, 2]-GZ)/.95-.28], (.86, .82, .78))

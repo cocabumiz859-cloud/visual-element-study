@@ -51,6 +51,7 @@ def make_ice():
 def ice_tex(): return cached('gar_ice', make_ice, (ice_outline, ice_bbox), ('col', 'nrm', 'orm', 'mask'))
 
 def build_ice():
+    """연못의 얼음판. UV 는 둘레 상자에 펴 바른 평면이고 눈·금·서리는 gar_ice_mask 에 담는다"""
     S = resample_closed(ice_outline(), .16); x0, x1, y0, y1 = ice_bbox(); g = np.stack(np.meshgrid(np.arange(x0, x1, 1.1), np.arange(y0, y1, 1.1)), -1).reshape(-1, 2); sd, _ = poly_sd(g, S); P = np.vstack([S, g[sd < -.5]]); t = delaunay(P); sd, _ = poly_sd(P[t].mean(1), S); t = t[sd < 0]
     tx = ice_tex(); m = mat_tex('gar_ice', tx['col'], tx['nrm'], tx['orm']); b = Buf(); b.add(np.c_[P, np.full(len(P), IZ)], t, np.stack([(P[:, 0]-x0)/(x1-x0), (P[:, 1]-y0)/(y1-y0)], -1), nrm=(0, 0, 1)); o = b.build('gar_ice', m, 'none', split_nrm=True); o['mask'] = os.path.basename(tx['mask']); o['bbox'] = [x0, x1, y0, y1]; return [o]
 
@@ -91,6 +92,7 @@ def scholar_rock(seed, target, res=52):
     me = o.data; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < -.10], context='FACES'); bm.to_mesh(me); bm.free(); add_mod(o, 'DECIMATE', ratio=min(1, target/len(me.polygons))); apply_mods(o); return o
 
 def build_rocks():
+    """연못가의 괴석 다섯과 그 위에 얹힌 눈"""
     from garden_stone import vertex_ao, recolor
     rs, sn = [], Buf()
     for (x, y, H, sd, rot), tgt in zip(ROCKS, (2300, 900, 700, 520, 1000)):

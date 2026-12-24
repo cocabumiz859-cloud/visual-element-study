@@ -1,7 +1,7 @@
 // 렌더 파이프라인: 등불 그림자맵 → 평면 반사 → HDR MSAA 본 패스 → 피사계 심도 → 불꽃·눈(FX) → 블룸 → AgX 그레이딩 → FXAA
 import * as T from '../../vendor/three.js';
 import { TEX } from './textures.js';
-import { U, eachLit, SETTINGS } from './material.js';
+import { U } from './material.js';
 import { COMMON } from './glsl.js';
 import { LANTERN, TIERS } from '../config.js';
 
@@ -30,17 +30,19 @@ export class Engine {
   }
 
   setTier(name) {
-    this.tierName = name; const q = this.q = TIERS[name]; SETTINGS.shadowTaps = q.shadowTaps; eachLit(m => { if (m.defines.SHADOW_TAPS !== q.shadowTaps) { m.defines.SHADOW_TAPS = q.shadowTaps; m.needsUpdate = true; } });
-    this.shRT.setSize(q.shadow, q.shadow); U.uShadowTexel.value = 1 / q.shadow; this.p.dof.m.defines.TAPS = q.dofTaps; this.p.dof.m.needsUpdate = true; this.scaleAuto = 1; for (const [m, a, b] of this.lites) m.geometry = this.useLite ? b : a; if (this.w) this.resize(this.w, this.h, true);
+    this.tierName = name; const q = this.q = TIERS[name]; U.uShadowTaps.value = q.shadowTaps;
+    this.shRT.setSize(q.shadow, q.shadow); U.uShadowTexel.value = 1 / q.shadow; this.p.dof.m.defines.TAPS = q.dofTaps; this.p.dof.m.needsUpdate = true; this.scaleAuto = 1; this._cap = this._try = null; this._good = this._up = 0; this._ft.length = 0; for (const [m, a, b] of this.lites) m.geometry = this.useLite ? b : a; if (this.w) this.resize(this.w, this.h, true);
   }
 
   /** 성긴 삼각형: 거울 속 장면에는 늘, 저사양·휴대폰에서는 본 화면에도 쓴다 */
   lite(m, full, few) { this.lites.push([m, full, few]); m.geometry = this.useLite ? few : full; }
   get useLite() { return this.q.lite || this.touch; }
 
-  resize(w, h, force) {
-    if (!force && w === this.w && h === this.h) return; this.w = w; this.h = h; const q = this.q; let pr = Math.min(q.dpr, window.devicePixelRatio || 1); const px = w * h * pr * pr; if (px > q.pixels) pr *= Math.sqrt(q.pixels / px); pr *= this.scaleAuto; if (this.forceRatio) pr = this.forceRatio;
-    const W = this.W = Math.max(64, Math.round(w * pr)), H = this.H = Math.max(64, Math.round(h * pr)); this.r.setSize(W, H, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+  /** 크기는 적어만 두고 다음 그리기 직전에 바꾼다. 그린 뒤에 바꾸면 그 프레임이 지워져 검게 번쩍인다 */
+  resize(w, h, force) { if (!force && w === this.w && h === this.h) return; this.w = w; this.h = h; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.main) this._dirty = true; else this._fit(); }
+  _fit() {
+    this._dirty = false; const { w, h, q } = this; let pr = Math.min(q.dpr, window.devicePixelRatio || 1); const px = w * h * pr * pr; if (px > q.pixels) pr *= Math.sqrt(q.pixels / px); pr *= this.scaleAuto; if (this.forceRatio) pr = this.forceRatio;
+    const W = this.W = Math.max(64, Math.round(w * pr)), H = this.H = Math.max(64, Math.round(h * pr)); this.r.setSize(W, H, false);
     const mk = (a, b, o = {}) => new T.WebGLRenderTarget(a, b, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, ...o });
     this.rts?.forEach(t => { t.depthTexture?.dispose(); t.dispose(); }); const hw = W >> 1, hh = H >> 1;
     const dt = new T.DepthTexture(W, H, T.UnsignedIntType); dt.minFilter = dt.magFilter = T.NearestFilter;
@@ -65,16 +67,16 @@ export class Engine {
     const c = this.camera; this.reflU = { tRefl: { value: null }, uReflM: { value: new T.Matrix4() }, uReflRes: { value: new T.Vector2() } }; this.fxU = { tDepth: { value: null }, uRes: { value: new T.Vector2() }, uNF: { value: new T.Vector2(c.near, c.far) } };
     this.reflCam = new T.PerspectiveCamera(); const V2 = () => ({ value: new T.Vector2() });
     this.p = {
-      coc: new Pass(`uniform sampler2D tA,tDepth; uniform vec2 uPx,uNF; uniform vec4 uD; // focus, aperture*H, max, range
-        float cocAt(vec2 q){float z=textureLod(tDepth,q,0.).r;float d=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));float q_=d-uD.x;return clamp(sign(q_)*max(abs(q_)-uD.w,0.)/d*uD.y,-uD.z,uD.z);}
+      coc: new Pass(`uniform sampler2D tA,tDepth; uniform vec2 uPx,uNF; uniform vec4 uD; uniform float uFar; // focus, aperture*H, max, range · 초점 너머의 흐림 비율
+        float cocAt(vec2 q){float z=textureLod(tDepth,q,0.).r;float d=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));float q_=d-uD.x;float c=clamp(sign(q_)*max(abs(q_)-uD.w,0.)/d*uD.y,-uD.z,uD.z);return c>0.?c*uFar:c;}
         void main(){vec4 a=vec4(0.);float cm=0.,w=0.;for(int i=0;i<4;i++){vec2 q=vUv+(vec2(i&1,i>>1)-.5)*uPx;float c=cocAt(q);vec3 s=min(texture(tA,q).rgb,vec3(60.));float k=1./(1.+max(max(s.r,s.g),s.b)*.15);a.rgb+=s*k;w+=k;cm=abs(c)>abs(cm)?c:cm;}o=vec4(a.rgb/w,cm);}`,
-        { tA: { value: null }, tDepth: { value: null }, uPx: V2(), uNF: this.fxU.uNF, uD: { value: new T.Vector4() } }),
+        { tA: { value: null }, tDepth: { value: null }, uPx: V2(), uNF: this.fxU.uNF, uD: { value: new T.Vector4() }, uFar: this.uFar = { value: 1 } }),
       dof: new Pass(`uniform sampler2D tA; uniform vec2 uPx; uniform float uMax;
         void main(){vec4 c=texture(tA,vUv);float cs=abs(c.a)*.5;vec3 col=c.rgb;float tot=1.;float rad=.55,ang=ign(gl_FragCoord.xy)*6.283;float step_=uMax*.5*uMax*.5/float(TAPS)*.5;
         for(int i=0;i<TAPS;i++){ang+=2.39996323;rad=sqrt((float(i)+.7)/float(TAPS))*uMax*.5;vec4 s=textureLod(tA,vUv+vec2(cos(ang),sin(ang))*uPx*rad,0.);float ss=abs(s.a)*.5;if(s.a>c.a)ss=clamp(ss,0.,cs*2.);float m=smoothstep(rad-.75,rad+.75,ss);col+=mix(col/tot,s.rgb,m);tot+=1.;}
         o=vec4(col/tot,cs*2.);}`, { tA: { value: null }, uPx: V2(), uMax: { value: 9 } }, { TAPS: 32 }),
-      comp: new Pass(`uniform sampler2D tA,tB,tDepth; uniform vec2 uNF; uniform vec4 uD; void main(){vec4 a=texture(tA,vUv);float z=textureLod(tDepth,vUv,0.).r;float d=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));float q_=d-uD.x;float c=min(max(abs(q_)-uD.w,0.)/d*uD.y,uD.z);vec4 b=texture(tB,vUv);o=vec4(mix(a.rgb,b.rgb,smoothstep(.5,1.8,max(c,b.a*step(.6,c)))),1.);}`,
-        { tA: { value: null }, tB: { value: null }, tDepth: { value: null }, uNF: this.fxU.uNF, uD: { value: new T.Vector4() } }),
+      comp: new Pass(`uniform sampler2D tA,tB,tDepth; uniform vec2 uNF; uniform vec4 uD; uniform float uFar; void main(){vec4 a=texture(tA,vUv);float z=textureLod(tDepth,vUv,0.).r;float d=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));float q_=d-uD.x;float c=min(max(abs(q_)-uD.w,0.)/d*uD.y,uD.z)*(q_>0.?uFar:1.);vec4 b=texture(tB,vUv);o=vec4(mix(a.rgb,b.rgb,smoothstep(.5,1.8,max(c,b.a*step(.6,c)))),1.);}`,
+        { tA: { value: null }, tB: { value: null }, tDepth: { value: null }, uNF: this.fxU.uNF, uD: { value: new T.Vector4() }, uFar: this.uFar }),
       copy: new Pass(`uniform sampler2D tA; void main(){o=vec4(texture(tA,vUv).rgb,1.);}`, { tA: { value: null } }),
       down: new Pass(`uniform sampler2D tA; uniform vec2 uPx; uniform float uFirst; vec3 t(vec2 d){vec3 c=texture(tA,vUv+d*uPx).rgb;return uFirst>.5?c/(1.+lum(c)*.06):c;}
         void main(){vec3 a=t(vec2(0))*.125+(t(vec2(-1,-1))+t(vec2(1,-1))+t(vec2(-1,1))+t(vec2(1,1)))*.125+(t(vec2(-2,0))+t(vec2(2,0))+t(vec2(0,-2))+t(vec2(0,2)))*.0625+(t(vec2(-2,-2))+t(vec2(2,-2))+t(vec2(-2,2))+t(vec2(2,2)))*.03125;o=vec4(max(a,vec3(0.)),1.);}`, { tA: { value: null }, uPx: V2(), uFirst: { value: 0 } }),
@@ -109,10 +111,10 @@ export class Engine {
   }
 
   render(dt) {
-    const r = this.r, L = this.look, p = this.p, W = this.W, H = this.H, c = this.camera; r.info.reset(); this.frame++; c.updateMatrixWorld();
+    if (this._dirty) this._fit(); const r = this.r, L = this.look, p = this.p, W = this.W, H = this.H, c = this.camera; r.info.reset(); this.frame++; c.updateMatrixWorld();
     this._shadow(); this._reflect();
     r.setRenderTarget(this.main); r.clear(true, true, false); r.render(this.scene, c);
-    let src = this.main; const maxB = L.maxBlur * H / 1080, D = new T.Vector4(L.focus, L.aperture * H * 2.2, maxB, L.range);
+    let src = this.main; const maxB = L.maxBlur * H / 1080, D = new T.Vector4(L.focus, L.aperture * H * 2.2, maxB, L.range); this.uFar.value = L.far ?? 1;
     if (L.aperture > 0 && maxB > 1) {
       p.coc.u.tA.value = this.main.texture; p.coc.u.tDepth.value = this.main.depthTexture; p.coc.u.uPx.value.set(1 / W, 1 / H); p.coc.u.uD.value.copy(D); this.draw(p.coc, this.half);
       p.dof.u.tA.value = this.half.texture; p.dof.u.uPx.value.set(2 / W, 2 / H); p.dof.u.uMax.value = maxB; this.draw(p.dof, this.dofRT);
@@ -126,8 +128,17 @@ export class Engine {
     if (this.auto && dt) this._adapt(dt);
   }
 
-  _adapt(dt) { // 1.5초 평균 프레임 시간으로 내부 해상도를 조절
-    if (document.hidden || dt > .25) return; this._ft.push(dt); if (this._ft.length < 70) return; const a = this._ft.slice().sort((x, y) => x - y)[35]; this._ft.length = 0; let s = this.scaleAuto; if (a > 1 / 38) s *= .86; else if (a > 1 / 50) s *= .94; else if (a < 1 / 58.5 && s < 1 && !(this._up > 3)) { s = Math.min(1, s * 1.06); this._up = (this._up || 0) + .5; } s = Math.max(.45, Math.min(1, s)); if (Math.abs(s - this.scaleAuto) > .015) { this.scaleAuto = s; this.resize(this.w, this.h, true); } if (s <= .5 && a > 1 / 28) this.onStruggle?.();
+  /** 버거우면 내부 해상도를 낮춘다. 낮춰도 빨라지지 않으면(절전 모드의 30프레임 제한, CPU 병목) 헛수고이므로 되돌린다. */
+  _adapt(dt) {
+    if (document.hidden || dt > .6) return; const F = this._ft; F.push(dt); if (F.length < 70 && !(F.length >= 14 && F.reduce((a, b) => a + b) > 1)) return;
+    const a = F.slice().sort((x, y) => x - y)[F.length >> 1], goal = this._cap ? this._cap * 1.12 : 1 / 50, T0 = this._try; F.length = 0; let s = this.scaleAuto;
+    if (a > goal) {
+      if (this._good && s > this._good + .01) { s = this._good; this._up = 9; }   // 한 번 넘친 크기로는 다시 올라가지 않는다
+      else if (T0 && T0.s - s > .36 && a > T0.a * .93) { s = T0.s; this._cap = a; this._try = null; }
+      else if (s > .451) { this._try = T0 || { a, s }; s *= Math.max(.70, Math.min(.95, Math.sqrt(goal / a))); }
+      else if (a > 1 / 28) { this.onStruggle?.(); }
+    } else { this._try = null; this._good = s; if (a < 1 / 58.5 && s < 1 && !(this._up > 3)) { s *= 1.06; this._up = (this._up || 0) + .5; } }
+    s = Math.max(.45, Math.min(1, s)); if (Math.abs(s - this.scaleAuto) > .015) { this.scaleAuto = s; this.resize(this.w, this.h, true); }
   }
   /** 셰이더를 미리 컴파일해 첫 장면의 끊김을 없앤다. */
   async warm(onStep) { const r = this.r; if (r.compileAsync) { await r.compileAsync(this.scene, this.camera); onStep?.(.6); await r.compileAsync(this.fx, this.camera); } const keep = this.casters.map(m => m.material); this.casters.forEach(m => { m.material = m.material.userData.depth || m.material; }); if (r.compileAsync) await r.compileAsync(this.scene, this.shCam); this.casters.forEach((m, i) => { m.material = keep[i]; }); onStep?.(1); }

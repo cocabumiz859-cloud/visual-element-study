@@ -120,7 +120,7 @@ export function* ajaeng(sr, o) {
       const m = Math.min(e, i + 48), t = i / sr, env = smooth(0, up, t) * (1 - smooth(o.dur - down, o.dur, t));
       jt += (r() - .5) * .9; jt *= .92; ph += TAU * (3.1 + .9 * smooth(0, o.dur, t)) * 48 / sr;
       const c = bend(t) + vib * Math.sin(ph) * smooth(up * .5, up * 1.2, t) + jt * 2.2, N = sr / (o.f * Math.pow(2, c / 1200)) - 1.2, Db = N * beta, Dn = N * (1 - beta);
-      const vb = (.028 + .040 * env) * (t < o.dur ? 1 : Math.exp(-(t - o.dur) * 9)), slope = 3 - 2 * pr, kl = .33 + .05 * env, lev = .12 + .88 * env;
+      const vb = (.028 + .040 * env) * (t < o.dur ? 1 : Math.exp(-(t - o.dur) * 9)), slope = 3 - 2 * pr, kl = .29 + .09 * env, lev = .02 + .98 * Math.pow(env, 1.5);
       for (; i < m; i++) {
         seed = (Math.imul(seed, 1664525) + 1013904223) | 0; const ns = seed * 4.656612873077393e-10; sl += (ns - sl) * .22;
         let q = w - Db, k = Math.floor(q), f = q - k; const br0 = db[k & mask] * (1 - f) + db[(k + 1) & mask] * f;
@@ -133,7 +133,7 @@ export function* ajaeng(sr, o) {
   };
   for (let i = 0; i < n;) { const e = Math.min(n, i + 4096); run(i, e); i = e; yield; }
   // 오동나무 통: 넓고 낮은 봉우리 몇 개
-  yield* filt(x, sr, ['hp', o.f * .8, .7], ['ls', 320, .6, 6], ['peak', 190, 1.4, 5], ['peak', 390, 1.8, 6], ['peak', 760, 1.6, 4], ['lp', 2300, .6], ['lp', 4200, .7]);
+  yield* filt(x, sr, ['hp', o.f * .8, .7], ['ls', 320, .6, 6], ['peak', 190, 1.4, 5], ['peak', 390, 1.8, 6], ['peak', 760, 1.6, 3], ['lp', 1700, .6], ['lp', 3600, .7]);
   let p = 0; for (let i = 0; i < n; i++) { const a = Math.abs(x[i]); if (a > p) p = a; } const g = .5 / (p || 1); for (let i = 0; i < n; i++) x[i] *= g;
   yield; const fo = Math.round(.45 * sr); for (let i = 0; i < fo; i++) x[n - 1 - i] *= smooth(0, 1, i / fo);
   return x;

@@ -19,7 +19,7 @@ SLANT_ROT = math.radians(6)
 JANG = (1.75, 10.75, 2.55, 1.35)          # 장독대 단: 중심 x,y, 폭, 깊이
 JANG_ROT = math.radians(-5)
 WALL_Y, WALL_X = 13.1, 11.3               # 북쪽 담 중심선 y, 동쪽 담 중심선 x
-SHRUB = (-3.95, 12.25)                    # 담 앞 눈 덮인 떨기나무
+SHRUB = (-3.95, 12.25)                    # 담 앞 눈 덮인 조릿대
 PINES = dict(A=(8.7, 2.9), B=(7.3, 7.6), C=(-11.2, 9.2))
 SOTDAE = [(-7.55, 1.35, 5.3), (-7.05, .55, 4.5), (-6.62, 1.75, 3.9)]   # x, y, 높이
 # 연못 가장자리(반시계). layout 의 타원(POND_C, POND_R)을 바탕으로, 타이틀 화면에 얼음이 들어오도록 북서쪽으로 늘였다.
@@ -187,7 +187,6 @@ def lathe_arr(profile, segs=32, urep=1., vscale=None, rfun=None, zfun=None, t0=0
     s = prof_len(p); v = s/s[-1] if vscale is None else s*vscale; uv = np.stack(np.broadcast_arrays(np.linspace(0, 1, segs+1)[None]*urep, v[:, None]), -1)
     return np.stack([R2*np.cos(TH), R2*np.sin(TH), Z2], -1), uv
 
-def grid_faces(P, flip=False): return quads(P.shape[0], P.shape[1], flip)
 
 
 # ───────────────────────── 들로네 / 표면 눈 ─────────────────────────
@@ -271,7 +270,6 @@ def outward(V, F, c=None):
     V = np.asarray(V, float); F = np.asarray(F, int); a = V[F[:, 0]]; n = np.cross(V[F[:, 1]]-a, V[F[:, 2]]-a); m = V[F].mean(1); c = V.mean(0) if c is None else np.asarray(c, float); return F if (n*(m-c)).sum() >= 0 else F[:, ::-1]
 
 def rotz(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
-def xform(R=np.eye(3), t=(0, 0, 0), s=1.): M = np.eye(4); M[:3, :3] = np.asarray(R)*s; M[:3, 3] = t; return M
 
 def basis_from(z, up=(0, 0, 1), spin=0.):
     """z 축이 주어진 방향을 향하는 회전행렬(열벡터)."""
@@ -283,6 +281,7 @@ def save_part(name, objs):
     p = PARTS+name+'.blend'; bpy.data.libraries.write(p, set(objs), path_remap='ABSOLUTE', fake_user=False, compress=False); print('PART', name, [f'{o.name}:{tris([o])}' for o in objs], 'tris', tris(objs), flush=True)
 
 def load_part(name):
+    """따로 저장해 둔 조각을 현재 씬으로 불러온다."""
     p = PARTS+name+'.blend'
     with bpy.data.libraries.load(p, link=False) as (a, b): b.objects = list(a.objects)
     r = [o for o in b.objects if o]

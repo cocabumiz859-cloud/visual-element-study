@@ -9,7 +9,7 @@ import { clamp, db, cents, loudness, peak, makeRng } from './dsp.js';
 import { Baker } from './bake.js';
 import { pavilionIR, valleyIR, gayageumIR, geomungoIR } from './space.js';
 import { TUNING } from './score.js';
-import { SFX, PERC, macro } from './sfx.js';
+import { SFX, PERC, STAR_STEPS, macro } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 
@@ -17,16 +17,20 @@ const SR = 48000;                 // 굽는 표본율
 const SCENES = ['title', 'table', 'allin', 'dawn', 'win', 'lose'];
 const MUSIC = 1.72, CHAIN = 1.6;   // 음악 묶음의 기준 세기 / 마스터 사슬이 여린 소리를 깎는 양(dB)
 const NOTE_BYTES = 34e6;          // 현악 낱음 보관 한도
+// 판이 달아오르는 정도: 상 위에서 난 소리가 음악을 조금씩 데우고, 가만두면 식는다
+const HEAT = { coin: .035, coinStack: .07, flameWhoosh: .12, buk: .05, cardDeal: -.006, knock: -.01, foldSigh: -.05, winSmall: -.12, winBig: -.10, levelUp: -.10 };
+const FIRST = ['coin', 'cardDeal', 'cardFlip', 'coinPour', 'jing']; // 상 앞에 앉자마자 쓰는 소리: 먼저 굽는다
+const STOPS = new Set(['cardDeal', 'levelUp', 'jing', 'maskCreak', 'coin', 'winBig', 'lose']); // 이 소리가 나면 걸음을 그친다
 const curve = (v) => Math.pow(clamp(v), 1.6); // 슬라이더 → 귀에 고르게 들리는 세기
 
 export class GameAudio {
-  /** opts.context 에 OfflineAudioContext 를 주면 시험용 오프라인 렌더로 돈다. opts.prebake=false 면 미리 굽지 않는다 */
+  /** opts.context 에 OfflineAudioContext 를 주면 시험용 오프라인 렌더로 돈다. opts.prebake=false 면 미리 굽지 않는다. opts.adaptive=false 면 음악이 setTension 값만 따른다 */
   constructor(opts = {}) {
     this.opts = opts; this.ctx = null; this.dead = false; this.ready = false; this.muted = false; this.hold = false; this.offline = !!opts.context;
     this.vol = { master: 1, music: 1, sfx: 1 }; this.scene = 'title'; this.night = 0; this.tension = 0; this.flames = [0, 0, 0];
     this.seed = opts.seed ?? ((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0) % 1000003;
     this.r = makeRng(this.seed + 3); this.bank = new Map(); this.store = new Map(); this.notes = new Map(); this.noteBytes = 0;
-    this.last = new Map(); this.voices = new Map(); this.wait = []; this.later = []; this.stamp = new Map(); this.duckT = 0; this.duckTo = 1;
+    this.last = new Map(); this.voices = new Map(); this.wait = []; this.later = []; this.stamp = new Map(); this.duckT = 0; this.duckTo = 1; this.heat = 0; this.heatT = 0; this.surge = 0; this.left = 0; this.walk = null; this.step = 0;
     this.baker = new Baker({ sync: this.offline, slice: opts.slice || 4 });
     if (!this.offline && opts.prebake !== false) this._safe(() => this._prebake());
   }
@@ -63,17 +67,18 @@ export class GameAudio {
   }
 
   setScene(s) {
-    if (!SCENES.includes(s) || (s === this.scene && this.ready && this.music && this.music.take)) return; this.scene = s;
-    if (this.ready) this._safe(() => { this.amb.set('scene', s); this.music.start(s); this._levels(.6); });
+    if (!SCENES.includes(s) || (s === this.scene && this.ready && this.music && this.music.take)) return; if (this.scene === 'title' && s === 'table') this.left = Date.now(); this.scene = s; this._halt(); if (s === 'table') this._safe(() => this._soon(FIRST));
+    if (s === 'title') this.heat = 0;
+    if (this.ready) this._safe(() => { this.music.setTension(this._tense()); this.amb.set('scene', s); this.music.start(s); this._levels(.6); });
   }
   /** 밤의 깊이 0 초저녁 ~ 1 새벽 직전 */
   setNight(t) { this.night = clamp(+t || 0); if (this.ready) this._safe(() => { this.amb.set('night', this.night); this.music.night = this.night; }); }
-  /** 판의 긴장 0..1. 장단의 빠르기·짜임·음역이 따라간다 */
-  setTension(t) { this.tension = clamp(+t || 0); if (this.ready) this._safe(() => this.music.setTension(this.tension)); }
+  /** 판의 긴장 0..1. 장단의 빠르기·짜임·음역이 따라간다. 0 이어도 밤이 깊거나 판돈이 오가면 상 앞의 음악은 저절로 조금 달아오른다 */
+  setTension(t) { this.tension = clamp(+t || 0); if (this.ready) this._safe(() => this.music.setTension(this._tense())); }
   /** 도깨비불 세기 [서, 북, 동] 0..1 */
   setFlames(a) { if (!a || a.length < 3) return; for (let i = 0; i < 3; i++) this.flames[i] = clamp(+a[i] || 0, 0, 1.6); if (this.ready) this._safe(() => this.amb.set('flames', this.flames)); }
 
-  /** 효과음. o = { pan:-1..1, gain, rate, delay:초, variant:변주 번호(없으면 고루 섞음), level:levelUp 의 경(更) } */
+  /** 효과음. o = { pan:-1..1, gain, rate, delay:초, variant:변주 번호(없으면 고루 섞음), who:foldSigh 의 도깨비 0..2(없으면 pan 으로 가림), level:levelUp 의 경(없으면 setNight 로 셈), walk:snowStep 으로 걷는 초(첫 화면에서 상 앞으로 막 넘어왔으면 저절로 7초, 0 이면 한 걸음), step:star 의 몇째 별 0..4(없으면 잇달아 부를 때마다 한 음씩 오른다) } */
   play(name, o = {}) { return !!this._safe(() => this._play(name, o || {})); }
 
   /** 화면이 가려질 때 등: 소리를 재우고 모든 계산을 멈춘다 */
@@ -81,9 +86,16 @@ export class GameAudio {
   resume() { this.hold = false; if (!this.ready || this.offline || this.muted) return; this._safe(() => { this._wake(); this._fade(curve(this.vol.master), .10); }); }
 
   /** 살펴보기용 수치 */
-  get stats() { const s = this.baker.stat; let live = 0; for (const v of this.voices.values()) live += v.length; return { slices: s.slices, worstSliceMs: +s.worst.toFixed(2), over8ms: s.over8, bakeMs: Math.round(s.total), jobs: s.jobs, queue: this.baker.jobs.length, noteMB: +(this.noteBytes / 1e6).toFixed(1), notes: this.notes.size, sfxVoices: live, state: this.ctx ? this.ctx.state : 'none' }; }
+  get stats() { const s = this.baker.stat; let live = 0; for (const v of this.voices.values()) live += v.length; return { slices: s.slices, worstSliceMs: +s.worst.toFixed(2), over8ms: s.over8, jammed: s.jam, bakeMs: Math.round(s.total), jobs: s.jobs, queue: this.baker.jobs.length, noteMB: +(this.noteBytes / 1e6).toFixed(1), notes: this.notes.size, sfxVoices: live, state: this.ctx ? this.ctx.state : 'none' }; }
 
   // ───────────── 안쪽 ─────────────
+
+  /** 음악이 따를 긴장: 게임이 준 값에 밤의 깊이와 판의 열기를 얹는다 */
+  _tense() {
+    const x = this.tension; if (this.scene !== 'table' || this.opts.adaptive === false) return x;
+    const n = this.night, base = .46 * Math.pow(n, 1.15); return clamp(x + (1 - x) * .9 * (base + this._warm(0)));
+  }
+  _warm(d) { const t = this.ctx.currentTime; this.heat = clamp(this.heat * Math.exp(-(t - this.heatT) / 75) + d, 0, .5); this.heatT = t; return this.heat; }
 
   _safe(f) { if (this.dead) return undefined; try { return f(); } catch (e) { this._warn(e); return undefined; } }
   _warn(e) { if (this.warned) return; this.warned = true; try { console.warn('[소리]', e && e.message ? e.message : e); } catch (_) { /* 무시 */ } }
@@ -116,8 +128,10 @@ export class GameAudio {
     const paths = () => ({ d: G(), p: G(), v: G(), gaya: G(), geo: G() });
     this.mus = paths(); this.fx = paths();
     // 두 공간
-    const pav = c.createConvolver(), val = c.createConvolver(); pav.normalize = false; val.normalize = false; this.pav = pav; this.val = val;
-    const pavOut = G(.62), valOut = G(.50), valLp = bq('lowpass', 3400, .5); pav.connect(pavOut); pavOut.connect(glue); val.connect(valLp); valLp.connect(valOut); valOut.connect(glue);
+    const conv = () => { const k = c.createConvolver(); k.normalize = false; return k; };
+    // 왼쪽·오른쪽을 따로 울린다: 계산량은 같고, 임펄스를 꽂는 일을 반씩 나눌 수 있다
+    const space = (dst) => { const i = G(), sp = c.createChannelSplitter(2), mg = c.createChannelMerger(2), K = [conv(), conv()]; i.channelCount = 2; i.channelCountMode = 'explicit'; i.connect(sp); K.forEach((k, n) => { sp.connect(k, n); k.connect(mg, 0, n); }); mg.connect(dst); i.K = K; return i; };
+    const pavOut = G(.62), valOut = G(.50), valLp = bq('lowpass', 3400, .5); pavOut.connect(glue); valLp.connect(valOut); valOut.connect(glue); const pav = space(pavOut), val = space(valLp);
     for (const t of [this.mus, this.fx]) { t.d.connect(glue); t.p.connect(pav); t.v.connect(val); }
     // 악기별 길. to 는 {d, p, v} 를 가진 도착지
     const bus = (to, level, p, v, ...eq) => {
@@ -125,22 +139,22 @@ export class GameAudio {
       o.connect(sp); o.connect(sv); o.connect(to.d); sp.connect(to.p); sv.connect(to.v); i.out = [o, sp, sv]; return i;
     };
     // 울림통(합성곱)은 하나씩만 두고 음악과 효과음이 함께 쓴다
-    const room = { d: glue, p: pav, v: val }, box = (key, out) => { const k = c.createConvolver(); k.normalize = false; k.connect(out); for (const t of [this.mus, this.fx]) { t[key].connect(k); t[key].out = out.out; } return k; };
+    const room = { d: glue, p: pav, v: val }, box = (key, out) => { const k = conv(); k.connect(out); for (const t of [this.mus, this.fx]) { t[key].connect(k); t[key].out = out.out; } return k; };
     const kGaya = box('gaya', bus(room, .62, .34, .07, bq('highpass', 62, .6), bq('peaking', 2300, .8, 1.5))), kGeo = box('geo', bus(room, .60, .22, .04, bq('highpass', 38, .6)));
     this.bus = { gaya: this.mus.gaya, geo: this.mus.geo, dae: bus(this.mus, .62, .42, .30, bq('highpass', 170, .6), bq('highshelf', 5200, .6, -3)), perc: bus(this.mus, .86, .26, .06) };
     this.fxBus = { gaya: this.fx.gaya, geo: this.fx.geo };
-    // 울림 임펄스: 굽는 대로 꽂는다. 꽂는 일 자체가 무거워(브라우저가 그 자리에서 변환한다) 한 번에 하나씩 나눠 한다
-    let lag = 0; const put = (k, chs) => { const b = c.createBuffer(chs.length, chs[0].length, c.sampleRate); chs.forEach((x, i) => b.copyToChannel(x, i)); k.buffer = b; };
-    const ir = c.sampleRate, IR = (key, gen, k) => {
-      const id = 'ir:' + key + ir, h = this.store.get(id), set = (x) => { this.store.delete(id); put(k, x); };
-      if (h && h.raw) { if (this.offline || !lag) set(h.raw); else setTimeout(() => this._safe(() => set(h.raw)), 45 * lag); lag++; } else if (h) { h.cb = set; if (h.job) h.job.pri = 0; } else this.baker.add(() => gen(ir), 0, set);
+    // 울림 임펄스: 굽는 대로 꽂는다. 꽂는 일 자체가 무거워(브라우저가 그 자리에서 변환한다) 한 번에 하나씩, 클릭 처리가 끝난 뒤에 나눠 한다
+    let lag = 0; const ir = c.sampleRate, put = (k, x) => { const go = () => { const b = c.createBuffer(1, x.length, ir); b.copyToChannel(x, 0); k.buffer = b; }; if (this.offline) go(); else setTimeout(() => this._safe(go), 30 * ++lag); };
+    const IR = (key, gen, K) => {
+      const id = 'ir:' + key + ir, h = this.store.get(id), set = (x) => { this.store.delete(id); K.forEach((k, i) => put(k, x[i % x.length])); };
+      if (h && h.raw) set(h.raw); else if (h) { h.cb = set; if (h.job) this.baker.hurry(h.job, 0); } else this.baker.add(() => gen(ir), 0, set);
     };
-    IR('gaya', gayaIR, kGaya); IR('pav', pavilionIR, pav); IR('geo', geomungoIR, kGeo); IR('val', valleyIR, val);
+    IR('gaya', gayaIR, [kGaya]); IR('pav', pavilionIR, pav.K); IR('geo', geomungoIR, [kGeo]); IR('val', valleyIR, val.K);
     // 환경음은 아교 압축을 거치지 않아 음악에 눌려 출렁이지 않는다
     this.air = G(); this.air.connect(limIn);
     this.ready = true; this._levels(0);
     this.amb = new Ambience(this); this.amb.scene = this.scene; this.amb.night = this.night; this.amb.flames = this.flames; this.airP = G(1); this.airP.connect(pav); this.airV = G(1); this.airV.connect(val); this.amb.start(this.air, this.airP, this.airV);
-    this.music = new Music(this); this.music.night = this.night; this.music.tension = this.tension; this.music.start(this.scene, this.offline ? .1 : .5);
+    this.music = new Music(this); this.music.night = this.night; this.music.tension = this._tense(); this.music.start(this.scene, this.offline ? .1 : .5);
     if (!this.offline) { if (this.opts.prebake === false) this._prebake(); this._arm(); }
     this._tick();
     const w = this.wait; this.wait = []; const now = Date.now(); for (const q of w) if (now - q.at < 900) this._play(q.name, q.o);
@@ -161,7 +175,7 @@ export class GameAudio {
   _tick() {
     if (!this.ready) return; const t = this.ctx.currentTime;
     if (this.later.length) { const L = this.later; this.later = []; for (const q of L) if (q.t <= t) q.f(); else this.later.push(q); }
-    this.music.tick(t); this.amb.tick(t);
+    if (this.scene === 'table') this.music.setTension(this._tense()); this.music.tick(t); this.amb.tick(t);
   }
   _later(t, f) { this.later.push({ t, f }); }
 
@@ -175,11 +189,11 @@ export class GameAudio {
   }
 
   /** 효과음 한 변주의 자리. 없으면 굽기 시작한다 */
-  _entry(name, v, pri) {
+  _entry(name, v, pri, wait) {
     const key = name + ':' + v; let e = this.bank.get(key);
-    if (e) { if (e.job && pri < e.job.pri) { e.job.pri = pri; if (pri <= 0) this.baker._wake(); } return e; }
+    if (e) { if (e.job) this.baker.hurry(e.job, pri, wait); return e; }
     const d = SFX[name]; e = { raw: null, layers: null, norm: 1, wait: [], job: null }; this.bank.set(key, e);
-    e.job = this.baker.add(() => finish(d, v), pri, (r) => { e.raw = r.layers; e.norm = r.norm; e.job = null; const w = e.wait; e.wait = []; for (const f of w) this._safe(f); });
+    e.job = this.baker.add(() => finish(d, v), pri, (r) => { e.raw = r.layers; e.norm = r.norm; e.job = null; const w = e.wait; e.wait = []; for (const f of w) this._safe(f); }, wait);
     if (this.offline) e.job = null;
     return e;
   }
@@ -194,14 +208,14 @@ export class GameAudio {
   _perc(name, v, cb) { const e = this._percEntry(name, v % PERC[name].n, 0), go = () => { if (!e.buf) { e.buf = this._buffer(e.raw); e.raw = null; } cb(e.buf); }; if (e.raw || e.buf) go(); else e.wait.push(go); }
 
   /** 현악 낱음·대금 가락: 열쇠가 있으면 보관했다가 다시 쓴다 */
-  _note(key, pri, gen, cb) {
+  _note(key, pri, gen, cb, wait) {
     let e = key && this.notes.get(key);
-    if (e) { this.notes.delete(key); this.notes.set(key, e); if (e.buf) { cb(e.buf); return; } if (e.job && pri < e.job.pri) e.job.pri = pri; e.wait.push(cb); return; }
+    if (e) { this.notes.delete(key); this.notes.set(key, e); if (e.buf) { cb(e.buf); return; } if (e.job) this.baker.hurry(e.job, pri, wait); e.wait.push(cb); return; }
     e = { buf: null, wait: [cb], bytes: 0, job: null }; if (key) this.notes.set(key, e);
     e.job = this.baker.add(() => gen(SR), pri, (x) => {
       e.buf = this._buffer([x]); e.job = null; const w = e.wait; e.wait = []; for (const f of w) this._safe(() => f(e.buf)); if (!key) return;
       e.bytes = x.length * 4; this.noteBytes += e.bytes; for (const [k, q] of this.notes) { if (this.noteBytes < NOTE_BYTES) break; if (q.buf && k !== key) { this.notes.delete(k); this.noteBytes -= q.bytes; } }
-    });
+    }, wait);
   }
   /** 반복음·잔향처럼 하나만 있으면 되는 것 */
   pcm(key, pri, gen, cb) {
@@ -213,20 +227,47 @@ export class GameAudio {
 
   _recent(name, s) { const t = this.stamp.get(name); return t !== undefined && Math.abs(this.ctx.currentTime - t) < s; }
 
-  _pickVar(name, n) { const L = this.last.get(name) || []; let v; do v = this.r.int(n); while (n > 1 && (v === L[0] || (n > 3 && v === L[1]))); this.last.set(name, [v, L[0]]); return v; }
+  /** 바로 앞(넷 넘게 있으면 그 앞까지)과 겹치지 않게 변주를 고른다. 아직 굽는 중인 것은 되도록 피해 바로 소리가 나게 한다 */
+  _pickVar(name, n) {
+    const L = this.last.get(name) || []; let c = Array.from({ length: n }, (_, v) => v).filter((v) => n < 2 || (v !== L[0] && (n < 4 || v !== L[1])));
+    const ready = c.filter((v) => { const e = this.bank.get(name + ':' + v); return !(e && e.job); }); if (ready.length) c = ready;
+    const v = c[this.r.int(c.length)]; this.last.set(name, [v, L[0]]); return v;
+  }
+
+  /** 목소리가 있는 소리: 앉은 자리(좌우)로 누구인지 가려 그 도깨비의 소리 가운데서 고른다 */
+  _pickWho(name, d, o) { const p = +o.pan || 0, w = Number.isInteger(o.who) ? clamp(o.who, 0, 2) : p < -.2 ? 0 : p > .2 ? 2 : 1; return w + 3 * this._pickVar(name + '@' + w, d.n / 3); }
 
   _play(name, o) {
     const d = SFX[name]; if (!d) { this._warn(new Error('모르는 소리: ' + name)); return false; }
     if (!this.ready) { this.wait.push({ name, o: { ...o }, at: Date.now() }); if (this.wait.length > 12) this.wait.shift(); return false; }
+    const h = HEAT[name]; if (h) this._warm(h * clamp(o.gain ?? 1));
     if (this.muted || this.hold) return false;
-    const at = this.ctx.currentTime + Math.max(0, +o.delay || 0) + .003; this.stamp.set(name, at);
-    if (d.macro) { for (const q of macro(name, o, this.r)) this._cue(q.name, at + q.at, { gain: (o.gain ?? 1) * q.gain, pan: o.pan, rate: (o.rate || 1) * q.rate, quiet: true, big: true }); this._duck(d.duck, at, 3.2); return true; }
+    const at = this.ctx.currentTime + Math.max(0, +o.delay || 0) + .003, prev = this.stamp.get(name); this.stamp.set(name, at);
+    if (name === 'heartbeat' && this.scene === 'allin' && this.vol.music > .2) { this.surge = at + 5; return true; } // 음악 속에서 이미 뛰는 심장을 키운다. 심장이 둘일 수는 없다
+    if (name === 'star' && !Number.isInteger(o.variant)) { this.step = Number.isInteger(o.step) ? o.step : at - prev < 1.6 ? this.step + 1 : 0; const S = this._recent('winSmall', 6) || this._recent('winBig', 6) ? STAR_STEPS.warm : STAR_STEPS.cool; const k = clamp(this.step, 0, 4); o = { ...o, variant: S[k], gain: (o.gain ?? 1) * (.80 + .08 * k) }; }
+    if (name === 'snowStep') { const w = o.walk ?? (!this.walk && Date.now() - this.left < 1500 ? 7 : 0); this.left = 0; this._halt(); if (w > 0) { this._walk(w, at, o); return true; } }
+    else if (STOPS.has(name)) this._halt();
+    if (d.macro) { for (const q of macro(name, { level: Math.round(this.night * 4) + 1, ...o }, this.r)) this._cue(q.name, at + q.at, { gain: (o.gain ?? 1) * q.gain, pan: o.pan, rate: (o.rate || 1) * q.rate, quiet: true, big: true }); this._duck(d.duck, at, 3.2); return true; }
     this._cue(name, at, { ...o, fresh: true }); return true;
   }
 
+  /** 눈밭을 걸어 정자에 오른다. w 초 동안 좌우 발을 번갈아 딛고 마지막 두 걸음은 마루를 밟는다. 판이 먼저 시작되면 그친다 */
+  _walk(w, at, o) {
+    const r = this.r, me = this.walk = { v: [] }, n = Math.max(3, Math.round(w / .60)); let t = at + .10; const gap = Array.from({ length: n }, (_, i) => 1.22 - .34 * Math.sin(Math.PI * (i + .5) / n) + (r() - .5) * .07), k = (w - .65) / gap.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < n; i++) {
+      const T = t, wood = i >= n - 2, side = i & 1 ? 1 : -1; t += gap[i] * k;
+      const go = () => { if (this.walk === me) this._cue(wood ? 'woodStep' : 'snowStep', T, { gain: (o.gain ?? 1) * (.86 + .2 * r()) * (side > 0 ? .94 : 1), pan: (+o.pan || 0) + .11 * side, own: me }); };
+      if (T - at < 1.4) go(); else this._later(T - 1.4, go); // 화면이 느려도 걸음이 늦지 않게 넉넉히 앞서 걸어 둔다
+    }
+  }
+  /** 걸음을 그친다: 아직 딛지 않은 걸음은 거둔다 */
+  _halt() { const w = this.walk; this.walk = null; if (!w || !this.ctx) return; const t = this.ctx.currentTime; for (const v of w.v) if (v.t > t + .01) for (const s of v.s) try { s.stop(t); } catch (_) { /* 이미 멈춤 */ } }
+  /** 곧 쓸 소리를 굽는 줄 앞쪽으로 옮긴다 */
+  _soon(names, pri = 2) { for (const n of names) for (let v = 0; v < SFX[n].n; v++) { const e = this.bank.get(n + ':' + v); if (e && e.job) this.baker.hurry(e.job, pri + (v > 1 ? .5 : 0)); } }
+
   /** 정해진 때에 효과음 하나. quiet 면 음악을 누르지 않는다. music 이면 음악 볼륨을 따른다 */
   _cue(name, t, o = {}) {
-    const d = SFX[name]; if (!d || this.muted) return; const v = Number.isInteger(o.variant) ? ((o.variant % d.n) + d.n) % d.n : this._pickVar(name, d.n), e = this._entry(name, v, 0), take = o.music && this.music.take;
+    const d = SFX[name]; if (!d || this.muted) return; const v = Number.isInteger(o.variant) ? ((o.variant % d.n) + d.n) % d.n : d.who ? this._pickWho(name, d, o) : this._pickVar(name, d.n), e = this._entry(name, v, 0, Math.max(0, t - this.ctx.currentTime) + (d.late || .28)), take = o.music && this.music.take;
     const go = () => { const now = this.ctx.currentTime; if ((take && !take.alive) || now - t > (d.late || .28)) return; this._fire(name, d, e, Math.max(t, now), o); };
     if (e.raw || e.layers) go(); else e.wait.push(go);
   }
@@ -238,7 +279,7 @@ export class GameAudio {
     const rate = clamp((+o.rate || 1) * cents((r() * 2 - 1) * (d.pr || 0)), .25, 4), g = c.createGain(), T = o.music ? this.mus : this.fx; g.gain.value = Math.max(0, o.gain ?? 1) * db((r() * 2 - 1) * (d.gr || 0)) * e.norm;
     let out = g; if (c.createStereoPanner) { out = c.createStereoPanner(); out.pan.value = clamp(+o.pan || 0, -1, 1); g.connect(out); }
     out.connect(T.d); const sends = []; for (const [k, a] of [['p', d.p], ['v', d.v]]) if (a > 0) { const s = c.createGain(); s.gain.value = a; out.connect(s); s.connect(T[k]); sends.push(s); }
-    const voice = { g, s: [], n: e.layers.length }; const done = () => { if (--voice.n > 0) return; const i = L.indexOf(voice); if (i >= 0) L.splice(i, 1); for (const n of [g, out, ...sends, ...(voice.x || [])]) try { n.disconnect(); } catch (_) { /* 이미 끊김 */ } };
+    const voice = { g, t, s: [], n: e.layers.length }; if (o.own) o.own.v.push(voice); const done = () => { if (--voice.n > 0) return; const i = L.indexOf(voice); if (i >= 0) L.splice(i, 1); for (const n of [g, out, ...sends, ...(voice.x || [])]) try { n.disconnect(); } catch (_) { /* 이미 끊김 */ } };
     for (const l of e.layers) {
       const s = c.createBufferSource(); s.buffer = l.buf; if (rate !== 1) s.playbackRate.value = rate;
       if (l.to === 'dry') s.connect(g); else { const q = c.createGain(); q.gain.value = g.gain.value; s.connect(q); q.connect(this.fxBus[l.to]); (voice.x = voice.x || []).push(q); }
@@ -266,16 +307,24 @@ export class GameAudio {
 function* gayaIR(sr) { return yield* gayageumIR(sr, TUNING); }
 
 function lay(L, R, a, b, g, i, e) { for (; i < e; i++) { L[i] += a[i] * g; R[i] += b[i] * g; } }
+function lastLoud(x, th) { let i = x.length - 1; while (i > 0 && x[i] < th && x[i] > -th) i--; return i; }
+/** 들리지 않는 꼬리(제 봉우리보다 74dB 아래)를 잘라 기억 공간을 아낀다 */
+function* trim(ch) {
+  let p = 0, end = 0; for (const x of ch) { p = Math.max(p, peak(x)); yield; } for (const x of ch) end = Math.max(end, lastLoud(x, p * 2e-4));
+  const n = Math.min(ch[0].length, end + 480), f = 480; if (n > ch[0].length * .94) return ch;
+  const out = []; for (const x of ch) { const y = x.slice(0, n); for (let i = 0; i < f; i++) y[n - 1 - i] *= i / f; out.push(y); yield; } return out;
+}
 /** 그린 소리를 층으로 나누고 목표 라우드니스에 맞는 배율을 구한다 */
 function* finish(d, v) {
   const x = yield* d.gen(SR, v), layers = [];
   if (x instanceof Float32Array) layers.push({ to: 'dry', ch: [x] }); else if (Array.isArray(x)) layers.push({ to: 'dry', ch: x });
   else for (const k of ['dry', 'gaya', 'geo']) if (x[k]) layers.push({ to: k, ch: Array.isArray(x[k]) ? x[k] : [x[k]] });
-  // 층을 모노로 겹쳐 재고(배음통을 거친 층은 크기가 거의 그대로다) 맞춘다
+  for (const l of layers) l.ch = yield* trim(l.ch);
+  // 층을 겹쳐 재고 맞춘다. 울림통을 거치는 층은 통의 공진과 버스 세기를 더한 실제 크기(잰 값)로 셈한다
   let n = 0; for (const l of layers) n = Math.max(n, l.ch[0].length); const L = new Float32Array(n), R = new Float32Array(n);
-  for (const l of layers) { const g = (l.to === 'dry' ? 1 : .62) * (l.ch[1] ? 1 : Math.SQRT1_2), a = l.ch[0], b = l.ch[1] || a; for (let i = 0; i < a.length; i += 65536) { lay(L, R, a, b, g, i, Math.min(a.length, i + 65536)); yield; } }
+  for (const l of layers) { const g = l.to === 'gaya' ? 1.31 : l.to === 'geo' ? 1.39 : l.ch[1] ? 1 : Math.SQRT1_2, a = l.ch[0], b = l.ch[1] || a; for (let i = 0; i < a.length; i += 65536) { lay(L, R, a, b, g, i, Math.min(a.length, i + 65536)); yield; } }
   const m = yield* loudness([L, R], SR, .4), p = Math.max(peak(L), peak(R)); yield;
-  return { layers, norm: Math.min(db(d.l + CHAIN - m), 1.5 / (p || 1)) };
+  return { layers, norm: Math.min(db(d.l + CHAIN - m), (d.top || 1.5) / (p || 1)) };
 }
 
 export const SOUND_NAMES = Object.keys(SFX);

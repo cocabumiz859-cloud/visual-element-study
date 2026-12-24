@@ -15,8 +15,8 @@
 import { rankOf, suitOf, RANK_CODES } from './cards.js'
 
 export const HAND_NAMES = [
-  '하이 카드', '원 페어', '투 페어', '트리플', '스트레이트',
-  '플러시', '풀 하우스', '포카드', '스트레이트 플러시', '로열 플러시',
+  '하이카드', '원페어', '투페어', '트리플', '스트레이트',
+  '플러시', '풀하우스', '포카드', '스트레이트 플러시', '로열 플러시',
 ]
 export const RANK_WORDS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', '잭', '퀸', '킹', '에이스']
 export const SUIT_WORDS = ['스페이드', '하트', '다이아몬드', '클럽']
@@ -152,12 +152,12 @@ function detailOf(score, cat, suit, n, more = 0) {
     case ROYAL: return `${SUIT_WORDS[suit]} 로열 플러시`
     case STRAIGHT_FLUSH: return `${w(0)} 하이 스트레이트 플러시`
     case QUADS: return `${w(0)} 포카드${kicker(1, 4)}`
-    case FULL_HOUSE: return `${w(0)} 풀 하우스, ${w(1)} 페어`
+    case FULL_HOUSE: return `${w(0)} 풀하우스, ${w(1)} 페어`
     case FLUSH: return `${run(0)} 하이 플러시`
     case STRAIGHT: return `${w(0)} 하이 스트레이트`
     case TRIPS: return `${w(0)} 트리플${kicker(1, 3)}`
-    case TWO_PAIR: return `${w(0)}·${w(1)} 투 페어${kicker(2, 4)}`
-    case PAIR: return `${w(0)} 원 페어${kicker(1, 2)}`
+    case TWO_PAIR: return `${w(0)}·${w(1)} 투페어${kicker(2, 4)}`
+    case PAIR: return `${w(0)} 원페어${kicker(1, 2)}`
     default: return `${w(0)} 하이${kicker(1, 1)}`
   }
 }
@@ -179,12 +179,12 @@ export function evaluate(cards) {
   }
 }
 
-// 설명에 처음부터 적히는 숫자의 개수 (하이 카드·원 페어·트리플은 첫 키커까지)
+// 설명에 처음부터 적히는 숫자의 개수 (하이카드·원페어·트리플은 첫 키커까지)
 const SHOWN = { 0: 2, [PAIR]: 2, [TRIPS]: 2, [FLUSH]: 1 }
 
 /**
- * '10 원 페어, 에이스 키커' 끼리 겨뤘는데 한쪽이 이기면 보는 사람은 어리둥절하다.
- * 그런 패들끼리는 갈린 자리까지 적는다:  '10 원 페어, 에이스·킹 키커'  대  '10 원 페어, 에이스·잭 키커'
+ * '10 원페어, 에이스 키커' 끼리 겨뤘는데 한쪽이 이기면 보는 사람은 어리둥절하다.
+ * 그런 패들끼리는 갈린 자리까지 적는다:  '10 원페어, 에이스·킹 키커'  대  '10 원페어, 에이스·잭 키커'
  * @template {{score:number, cat:number, detail:string}} E
  * @param {E[]} evals 쇼다운에 나온 패들 (일곱 장짜리)
  * @returns {E[]} 같은 순서. detail 만 필요한 만큼 길어진 사본
@@ -239,7 +239,7 @@ export function describe(hole, board = []) {
     const pair = rankOf(a) === rankOf(b), suited = suitOf(a) === suitOf(b)
     return {
       cat: -1,
-      name: pair ? `포켓 ${RANK_WORDS[rankOf(a)]}` : `${short(rankOf(a))}-${short(rankOf(b))} ${suited ? '수딧' : '오프수트'}`,
+      name: pair ? `포켓 ${RANK_WORDS[rankOf(a)]}` : `${short(rankOf(a))} · ${short(rankOf(b))}`,
       detail: pair ? '같은 숫자 두 장' : suited ? '같은 무늬 두 장' : '무늬가 다른 두 장',
       best: [a, b],
       draws: [],
@@ -248,7 +248,7 @@ export function describe(hole, board = []) {
   }
   const { cat, name, detail, best } = evaluate(cards)
   const draws = drawsOf(hole, board, cat)
-  // 플러시·스트레이트를 먼저 알려 주고, 그게 없을 때만 풀 하우스 이상을 귀띔한다.
+  // 플러시·스트레이트를 먼저 알려 주고, 그게 없을 때만 풀하우스 이상을 귀띔한다.
   const pick = [STRAIGHT_FLUSH, FLUSH, STRAIGHT].filter((k) => draws.some((d) => d.cat === k))
   const names = pick.length > 1 && pick[0] === STRAIGHT_FLUSH ? pick.slice(1) : pick
   const words = names.length ? names : draws.filter((d) => d.cat === FULL_HOUSE).map((d) => d.cat)

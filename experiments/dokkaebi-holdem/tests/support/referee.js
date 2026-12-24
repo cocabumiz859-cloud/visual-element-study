@@ -68,6 +68,7 @@ export class Referee {
     this.total = this.stacks.reduce((a, b) => a + b, 0)
     this.levels = e.levels
     this.level = -1
+    this.habits = e.seats.map(() => ({ hands: 0, entered: 0, raised: 0, shoved: 0, acts: 0, bets: 0, faced: 0, folded: 0 }))
     this.expected = 'level'
   }
 
@@ -93,8 +94,14 @@ export class Referee {
     assert.equal(e.handsPerLevel, this.handsPerLevel)
     assert.equal(e.level, this.level)
     if (this.button === null) assert.ok(active.includes(e.button))
-    else assert.equal(e.button, this.#next(this.button, active), '버튼은 칩이 있는 다음 자리로')
+    else {
+      // 버튼은 칩이 있는 다음 자리로. 단, 둘만 남아 그 때문에 같은 사람이 빅 블라인드를 거푸 내게 되면 둘이 자리를 바꾼다.
+      const next = this.#next(this.button, active), other = active.find((s) => s !== next)
+      const again = active.length === 2 && other === this.lastBlind
+      assert.equal(e.button, again ? other : next, '버튼 자리')
+    }
     this.button = e.button
+    this.lastBlind = e.bbSeat
     const sb = active.length === 2 ? e.button : this.#next(e.button, active)
     const bb = this.#next(sb, active)
     assert.equal(e.sbSeat, sb, '스몰 블라인드 자리')
@@ -107,6 +114,7 @@ export class Referee {
       bet: new Map(active.map((s) => [s, 0])), put: new Map(active.map((s) => [s, 0])), paid: 0,
       in: new Set(active), street: 'preflop', board: [], runout: false,
       match: 0, step: this.levels[this.level].bb, matched: new Map(), bettor: null,
+      said: [],
     }
     this.expected = 'blind'
   }
@@ -184,6 +192,41 @@ export class Referee {
     this.expected = 'action'
   }
 
+  /** 지금 차례인 사람의 시야(night.view)가, 모두가 본 사건만 듣고 따로 적은 장부와 한 칸도 다르지 않은가 */
+  sees(view) {
+    const h = this.h, me = h.queue[0], sum = (list) => list.reduce((a, b) => a + b, 0)
+    const all = (map) => this.stacks.map((_, s) => map.get(s) ?? 0)
+    const put = all(h.put), can = put[me] + this.stacks[me]
+    const live = [...h.in].sort((a, b) => a - b), after = h.left.slice(h.left.indexOf(me) + 1)
+    assert.deepEqual(view, {
+      seat: me, hole: h.hole[me], board: h.board, street: h.street, legal: this.legal,
+      pot: sum(put), winnable: sum(put.map((x) => (x < can ? x : can))),          // 내가 낼 수 있는 금액까지만 내 것이 된다
+      sb: this.levels[this.level].sb, bb: this.levels[this.level].bb, button: this.button, sbSeat: h.sb, bbSeat: h.bb,
+      active: h.active, live, nOpponents: live.length - 1,
+      stacks: this.stacks, bets: all(h.bet), put, startStacks: h.start,
+      yetToAct: live.filter((s) => s !== me && this.stacks[s] > 0 && !h.matched.has(s)),
+      behind: after.filter((s) => h.in.has(s)).length,
+      history: h.said, habits: this.habits,
+      handNo: this.hands + 1, handsLeft: this.levels.length * this.handsPerLevel - this.hands - 1,
+    }, '시야')
+  }
+
+  /** 버릇 장부: 판마다 한 번만 세는 것(들어옴·올림·다짜고짜 올인)은 처음 본 순간에, 플랍 뒤의 행동은 볼 때마다 센다 */
+  #note(e) {
+    const h = this.h, log = h.tally?.[e.seat] ?? ((h.tally ??= {})[e.seat] = {}), up = e.kind === 'raise' || e.kind === 'bet'
+    const count = (key) => { log[key] = (log[key] ?? 0) + 1 }
+    if (h.street === 'preflop') {
+      if (up || e.kind === 'call') log.entered = 1
+      if (up) log.raised = 1
+      if (up && e.stack === 0) log.shoved = 1
+    } else {
+      count('acts')
+      if (up) count('bets')
+      if (!this.legal.canCheck) { count('faced'); if (e.kind === 'fold') count('folded') }
+    }
+    h.said.push({ street: h.street, seat: e.seat, kind: e.kind, amount: e.amount, to: e.to, allIn: e.allIn, potBefore: this.legal.pot, toCall: this.legal.toCall, betBefore: this.legal.currentBet })
+  }
+
   on_action(e) {
     const h = this.h, L = this.legal, r = this.reply
     assert.equal(e.seat, h.queue[0])
@@ -205,6 +248,7 @@ export class Referee {
       if (r.kind === 'allin' && L.canRaise) assert.equal(e.to, L.maxRaiseTo)
       if (r.kind === 'raise' && L.canRaise && isMoney(r.to) && r.to >= L.minRaiseTo && r.to <= L.maxRaiseTo) assert.equal(e.to, r.to)
     }
+    this.#note(e)
     this.#pay(e.seat, e.amount)
     assert.equal(e.bet, h.bet.get(e.seat))
     assert.equal(e.to, e.bet)
@@ -358,6 +402,7 @@ export class Referee {
     assert.deepEqual(e.stacks, this.stacks)
     assert.deepEqual(e.deltas, this.stacks.map((s, i) => s - this.h.start[i]))
     assert.equal(e.deltas.reduce((a, b) => a + b, 0), 0)
+    for (const s of this.h.active) { this.habits[s].hands++; for (const [key, n] of Object.entries(this.h.tally?.[s] ?? {})) this.habits[s][key] += n }
     this.h = null
     const alive = this.stacks.filter((s) => s > 0).length
     this.reason = this.stacks[this.hero] === 0 ? 'busted' : alive === 1 ? 'cleared' : this.hands === this.levels.length * this.handsPerLevel ? 'dawn' : null

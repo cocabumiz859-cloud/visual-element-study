@@ -192,12 +192,22 @@ export class Night {
       yield { type: 'level', index: level, ...this.levels[level] }
       for (let handInLevel = 1; handInLevel <= this.handsPerLevel; handInLevel++) {
         yield* this.#playHand({ handNo: ++handNo, handInLevel, level, button })
-        if (this.stacks[this.hero] === 0) return yield this.#end('busted')
-        if (this.alive.length < 2) return yield this.#end('cleared')
-        button = this.#after(button, this.alive)
+        const over = this.stacks[this.hero] === 0 ? 'busted' : this.alive.length < 2 ? 'cleared' : null
+        if (over) { yield this.#end(over); return }
+        button = this.#nextButton(button)
       }
     }
     yield this.#end('dawn')
+  }
+
+  /**
+   * 버튼은 칩이 있는 다음 자리로 옮긴다. 털린 자리는 건너뛴다.
+   * 다만 둘만 남는 순간 그대로 옮기면 방금 빅 블라인드를 낸 사람이 연거푸 또 내는 수가 있다.
+   * 그래서 둘이 치는 판에서는 언제나 직전의 빅 블라인드가 버튼(스몰 블라인드)을 넘겨받는다. (대회 규칙과 같다)
+   */
+  #nextButton(button) {
+    const alive = this.alive, { bbSeat } = this.hand
+    return alive.length === 2 && alive.includes(bbSeat) ? bbSeat : this.#after(button, alive)
   }
 
   #end(reason) {
@@ -434,6 +444,7 @@ export class Night {
     const live = this.#live()
     const seatsFromLeft = dealOrder(live, h.button)
     const evals = {}
+    const shown = (s) => ({ ...evals[s], best: evals[s].best.slice() })   // 밖에는 사본만: 받은 쪽이 고쳐도 승패가 바뀌지 않는다
     if (live.length > 1) {
       tellApart(live.map((s) => evaluate([...h.hole[s], ...h.board]))).forEach((e, i) => { evals[live[i]] = e })
       // 리버에서 마지막으로 건 사람이 먼저 보여 준다. 아무도 걸지 않았으면 버튼 왼쪽부터.
@@ -441,7 +452,7 @@ export class Night {
       yield {
         type: 'showdown',
         order: [...seatsFromLeft.slice(lead), ...seatsFromLeft.slice(0, lead)],
-        hands: Object.fromEntries(live.map((s) => [s, { cards: h.hole[s].slice(), eval: evals[s] }])),
+        hands: Object.fromEntries(live.map((s) => [s, { cards: h.hole[s].slice(), eval: shown(s) }])),
       }
     }
     // 곁 팟부터 나누고 메인 팟을 마지막에.
@@ -459,7 +470,7 @@ export class Night {
         return { seat, amount: share + extra, stack: this.stacks[seat] }
       })
       h.pots[potIndex].amount = 0
-      yield { type: 'award', potIndex, amount, winners, eval: byFold ? null : evals[takers[0]], byFold }
+      yield { type: 'award', potIndex, amount, winners, eval: byFold ? null : shown(takers[0]), byFold }
     }
     h.put.fill(0)
   }

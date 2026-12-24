@@ -22,7 +22,7 @@ def textures(m, J, OUT):
     if n in RAW:
         for k in RAW[n]:
             p = have(k)
-            if p: J.append(((fit(Image.open(p), k), f'{n}_{k}'), dict(q={'nrm': 90, 'pearl': 90, 'gold': 93, 'glow': 82, 'leaf': 84}.get(k, 87)))); t.append(k)
+            if p: J.append(((fit(Image.open(p), k), f'{n}_{k}'), dict(lossless=True, q=80) if k in ('pearl', 'gold') else dict(q={'nrm': 90, 'glow': 82, 'leaf': 84}.get(k, 87)))); t.append(k)   # 거리장과 조각 번호는 손실 압축을 견디지 못한다
     else:
         orm = have('orm'); O = np.asarray(fit(Image.open(orm).convert('RGB'))).astype(np.float32)/255 if orm else None
         if have('col'):
@@ -44,7 +44,14 @@ def textures(m, J, OUT):
     return dict(t=t, color=lin(P.get('color', (1, 1, 1))) if 'col' not in t else [1, 1, 1], rough=P.get('rough', .5), metal=P.get('metal', 0), nrm=P.get('nrm_strength', 1), coat=P.get('coat', 0), coatRough=P.get('coat_rough', .08), sheen=P.get('sheen', 0), vc=int(P.get('vc', 0)), alpha=int(P.get('alpha', 0)), double=int(P.get('double', 0)), emit=P.get('emit_strength') or 0, emitCol=lin(P['emit']) if P.get('emit') else None)
 
 # 경량화 허용 오차(m): (본 화면, 거울·저사양)
-TOL = {'tab': dict(near=(.0003, .003), far=(.0006, .005)), 'pav': dict(near=(.0008, .007), far=(.0016, .014)), 'gar': dict(near=(.003, .020), far=(.008, .050))}
+TOL = {'tab': dict(near=(.0003, .003), far=(.0006, .005)), 'pav': dict(near=(.0008, .007), far=(.0016, .014)), 'gar': dict(near=(.003, .020), far=(.008, .050)),
+       'gar_petal': dict(near=(.0010, .012), far=(.0025, .030)), 'gar_feather': dict(near=(.0006, .008), far=(.0012, .020)), 'gar_plumbark': dict(near=(.0012, .014), far=(.0030, .030)), 'gar_lattice': dict(near=(.0010, .010), far=(.0020, .020))}
+
+def ground(part, pool):
+    """눈밭과 얼음에 덧입히는 또렷한 빛 그림(garden_lightmap.py)"""
+    d = WORK+'/garden/tex/gar_ground_'; 
+    if not os.path.exists(d+'lm.json'): return
+    m = json.load(open(d+'lm.json')); pool([((d+f'l{k}.png', f'gar_ground_l{k}'), dict(q=92)) for k in 'ab']); part('ground', dict(rect=m['rect'], A=m['A'], B=m['B']))
 
 def main(part, pool, OUT):
     bpy.ops.wm.open_mainfile(filepath=WORK+'/scene/baked.blend'); G, N, nodes, used, dynm = {}, [], {}, {}, set()
@@ -68,7 +75,7 @@ def main(part, pool, OUT):
         if d['mat'] in both: q = d['mat']+'~d'; mats[q] = dict(mats[d['mat']], dyn=1, src=d['mat']); d['mat'] = q
     for n in both: mats[n]['dyn'] = 0
     files = {}; S = [np.concatenate([e[k][:, :3][np.unique(e['idx'])].max(1) for v in G.values() for e in v]) for k in ('la', 'lb', 'lc')]; lm = [round(float(np.percentile(s, 99.7))*1.25, 4) for s in S]; print('라이트 배율', lm, '최대', [round(float(s.max()), 3) for s in S])
-    for (key, mat, q, nf), v in sorted(G.items()): d = pack.merge(v, f'{mat}.{q}.{nf}'); f = {'pav': 'scene_pavilion', 'gar': 'scene_garden', 'tab': 'scene_table'}[key]; files.setdefault(f, []).append(pack.quantize(d, lm, *TOL[key]['far' if nf == 'far' else 'near']))
+    for (key, mat, q, nf), v in sorted(G.items()): d = pack.merge(v, f'{mat}.{q}.{nf}'); f = {'pav': 'scene_pavilion', 'gar': 'scene_garden', 'tab': 'scene_table'}[key]; files.setdefault(f, []).append(pack.quantize(d, lm, *TOL.get(mat, TOL[key])['far' if nf == 'far' else 'near']))
     files['scene_moving'] = [pack.quantize(d) for d in N]; tot = 0
     for f, ms in files.items(): pack.write_pak(OUT+f+'.bin', ms); tot += len(ms)
-    pool(J); part('mats', mats); part('scene', [f+'.bin' for f in files]); part('lm', lm); part('nodes', nodes); S_ = bpy.context.scene.get('stone', L.STONE_LANTERN); spots = dict(stone=t3((S_[0], S_[1], S_[2]+1.05)), pipe=[-.335, .063, .407], candles=[t3((x, y, .62)) for x, y in L.CANDLES])   # pipe: 범 영감 곰방대 대통(머리 회전축 기준, characters.beom_parts); part('spots', spots); print('메시', tot, '재질', len(mats))
+    pool(J); part('mats', mats); part('scene', [f+'.bin' for f in files]); part('lm', lm); part('nodes', nodes); S_ = bpy.context.scene.get('stone', L.STONE_LANTERN); spots = dict(stone=t3((S_[0], S_[1], S_[2]+1.05)), pipe=[-.335, .063, .407], candles=[t3((x, y, .757)) for x, y in L.CANDLES])   # pipe: 범 영감 곰방대 대통(머리 회전축 기준, characters.beom_parts); part('spots', spots); ground(part, pool); print('메시', tot, '재질', len(mats))

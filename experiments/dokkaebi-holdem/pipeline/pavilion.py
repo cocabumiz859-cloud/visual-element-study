@@ -8,7 +8,6 @@ import bpy
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit as K, layout as L
-import pavilion_geo as G
 import pavilion_tex as T
 
 WORK = T.WORK; PREV = f'{WORK}/preview'
@@ -24,7 +23,7 @@ def materials():
     t = lambda n: dict(col=f'{T.TEX}/{n}_col.png', nrm=f'{T.TEX}/{n}_nrm.png', orm=f'{T.TEX}/{n}_orm.png'); M = K.mat_tex
     m = dict(
         dan=M('pav_dancheong', **t('pav_dancheong'), vc=True), rail=M('pav_rail', **t('pav_rail'), vc=True), column=M('pav_column', **t('pav_column'), vc=True), floor=M('pav_floor', **t('pav_floor'), vc=True, coat=.25, coat_rough=.22),
-        granite=M('pav_granite', **t('pav_granite'), vc=True), giwa=M('pav_giwa', **t('pav_giwa'), vc=True), maksae=M('pav_maksae', **t('pav_maksae'), vc=True), snow=M('pav_snow', **t('pav_snow'), vc=True), dust=M('pav_snowdust', **t('pav_snowdust'), alpha=True),
+        granite=M('pav_granite', **t('pav_granite'), vc=True), giwa=M('pav_giwa', **t('pav_giwa'), vc=True), maksae=M('pav_maksae', **t('pav_maksae'), vc=True), snow=M('pav_snow', **t('pav_snow'), vc=True), dust=M('pav_snowdust', **t('pav_snowdust'), alpha=True), dust_st=M('pav_snowdust_st', **t('pav_snowdust_st'), alpha=True),
         brass=M('pav_brass', **t('pav_brass'), vc=True), lacquer=M('pav_lacquer', **t('pav_lacquer'), vc=True, coat=.3, coat_rough=.25), tassel=M('pav_tassel', **t('pav_tassel'), vc=True, sheen=.3), ice=M('pav_ice', **t('pav_ice'), vc=True, alpha=True),
         straw=M('pav_straw', **t('pav_straw'), vc=True), plaque=emit_image(M('pav_plaque', **t('pav_plaque'), vc=True), f'{T.TEX}/pav_plaque_emit.png', .22))
     m['hanji'] = emit_image(M('pav_hanji', **t('pav_hanji'), vc=False), f'{T.TEX}/pav_hanji_emit.png', 1.5); m['silk'] = emit_image(M('pav_silk', **t('pav_silk'), vc=False), f'{T.TEX}/pav_silk_emit.png', 1.45); return m
@@ -115,7 +114,7 @@ def check_faces(objs):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--parts', default='wood,base,roof,lamp'); a.add_argument('--shots', default=''); a.add_argument('--size', default='960x540'); a.add_argument('--spp', type=int, default=24); a.add_argument('--tag', default=''); a.add_argument('--studio', action='store_true'); a.add_argument('--check', action='store_true'); a.add_argument('--exposure', type=float); a.add_argument('--save', action='store_true'); a.add_argument('--norobe', action='store_true'); a.add_argument('--tex', default=''); a.add_argument('--load', action='store_true'); a.add_argument('--crop', default='', help='x0,y0,x1,y1 (0..1, 왼쪽 위 원점)'); a.add_argument('--fires', type=float, default=0.); q = a.parse_args(); full = len(sys.argv) == 1
-    os.makedirs(PREV, exist_ok=True); w, h = map(int, q.size.split('x')); T.ensure(q.tex.split(',') if q.tex else None); sc = K.reset(q.spp, w, h); parts = [p for p in q.parts.split(',') if p]
+    os.makedirs(PREV, exist_ok=True); w, h = map(int, q.size.split('x')); T.ensure(q.tex.split(',') if q.tex else None); K.reset(q.spp, w, h); parts = [p for p in q.parts.split(',') if p]
     if q.load:
         with bpy.data.libraries.load(f'{WORK}/pavilion.blend') as (src, dst): dst.objects = src.objects
         objs = [K.link(o) for o in dst.objects if o and not o.name.startswith('zz_')]

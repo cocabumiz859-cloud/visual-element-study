@@ -103,6 +103,11 @@ def load(key):
     if key in GOOD: # 한쪽 어깨만 주저앉은 시뮬레이션: 온전한 쪽 어깨를 거울처럼 옮기고, 소맷자락은 제 주름을 그대로 둔다
         g = GOOD[key]; m = np.array([-1., 1, 1]); T = R['torso']; nv, nu, _ = T.shape; v = np.linspace(0, 1, nv)[:, None]; M_ = T[:, (nu//2-np.arange(nu)) % nu]*m; R['torso'] = lerp(T, M_, (smooth(-.05, .05, -g*T[..., 0])*smooth(.62, .40, v))[..., None])
         A, B = R[f'sl{g}'], R[f'sl{-g}']; nv, nu, _ = A.shape; v = np.linspace(0, 1, nv)[:, None]; R[f'sl{-g}'] = lerp(B, A[:, -np.arange(nu) % nu]*m, np.broadcast_to(smooth(.72, .42, v), (nv, nu))[..., None])
+    if key == 'yangban':
+        for s, c in ((1, (.341, -.103, .486)), (-1, (-.306, -.118, .490))):   # 팔오금에 파고든 주름을 편다(깊은 골이 구멍처럼 보인다)
+            P = R[f'sl{s}']; w = np.exp(-(np.linalg.norm(P-np.array(c), axis=-1)/.062)**2); R[f'sl{s}'] = relax(P, np.clip(w*1.25, 0, 1), 130)
+        T = R['torso']; th = np.arctan2(T[..., 1]-.02, T[..., 0]); z = T[..., 2]-(.612+.014*np.sin(th)); r = np.hypot(T[..., 0], T[..., 1]-.02)   # 술띠가 조인 자리: 옷이 오목해지고 잔주름이 모인다
+        k = 1-(.0085*np.exp(-(z/.017)**2)+.0034*np.sin(th*23+np.sin(th*5)*1.4)*np.exp(-(z/.060)**2)*np.clip(np.abs(z)/.012, .25, 1))/np.maximum(r, .05); T[..., 0] *= k; T[..., 1] = (T[..., 1]-.02)*k+.02
     return R
 
 if __name__ == '__main__':

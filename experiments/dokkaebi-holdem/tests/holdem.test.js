@@ -91,6 +91,21 @@ test('버튼은 한 칸씩, 털린 자리는 건너뛰고, 둘만 남으면 둘�
   ])
 })
 
+test('둘만 남는 순간에도 같은 사람이 빅 블라인드를 거푸 내지 않는다', () => {
+  // 셋 중 버튼(1)이 빅 블라인드(0)에게 털렸다. 버튼을 그냥 다음 자리(2)로 옮기면 0 이 빅 블라인드를 또 내야 한다.
+  const three = play({
+    stacks: [2000, 1000, 2000], hands: 3, button: 1, deals: [{ hole: { 0: 'As Ad', 1: 'Ks Kd' }, board: '2c 7d 9h 4s 3c' }],
+    script: [[1, 'allin'], [2, 'fold'], [0, 'call'], [0, 'fold'], [2, 'fold']],
+  })
+  assert.deepEqual(three.all('handStart').map((h) => [h.button, h.sbSeat, h.bbSeat]), [[1, 2, 0], [0, 0, 2], [2, 2, 0]])
+  // 넷 중 버튼(2)과 맨 앞자리(1)가 한꺼번에 빅 블라인드(0)에게 털려도 마찬가지
+  const four = play({
+    stacks: [3000, 900, 1000, 2000], hands: 3, button: 2, deals: [{ hole: { 0: 'As Ad', 1: 'Ks Kd', 2: 'Qs Qd' }, board: '2c 7d 9h 4s 3c' }],
+    script: [[1, 'allin'], [2, 'allin'], [3, 'fold'], [0, 'call'], [0, 'fold'], [3, 'fold']],
+  })
+  assert.deepEqual(four.all('handStart').map((h) => [h.button, h.sbSeat, h.bbSeat]), [[2, 3, 0], [0, 0, 3], [3, 3, 0]])
+})
+
 test('빅 블라인드의 옵션: 모두 콜만 했어도 올릴 수 있고, 올리면 모두가 다시 답한다', () => {
   const g = play({
     stacks: [2000, 2000, 2000, 2000], button: 0,
@@ -221,7 +236,7 @@ test('나눠 갖기: 남는 10냥은 버튼 왼쪽부터', () => {
 test('쇼다운과 시상에는 승부를 가른 키커가 적힌다', () => {
   const g = play({ stacks: [2000, 2000], hole: { 0: '8d Ks', 1: '5d 9d' }, board: 'Tc Td 6h Ah Jh', script: [[0, 'call']], after: checkDown })
   const { hands } = g.one('showdown')
-  assert.deepEqual([hands[0].eval.detail, hands[1].eval.detail], ['10 원 페어, 에이스·킹 키커', '10 원 페어, 에이스·잭 키커'])
+  assert.deepEqual([hands[0].eval.detail, hands[1].eval.detail], ['10 원페어, 에이스·킹 키커', '10 원페어, 에이스·잭 키커'])
   assert.equal(g.one('award').eval.detail, hands[0].eval.detail)
 })
 
@@ -407,6 +422,7 @@ test('무작위 답(엉터리 포함)으로 2만 판 넘게: 모든 사건을 �
       try {
         referee.watch(e)
         if (e.type === 'turn') {
+          referee.sees(night.view(e.seat))
           const x = rng(), L = e.legal
           if (x < 0.12) reply = junk[Math.floor(rng() * junk.length)]
           else if (x < 0.55) reply = { kind: 'call' }
@@ -429,6 +445,24 @@ test('무작위 답(엉터리 포함)으로 2만 판 넘게: 모든 사건을 �
   assert.ok(hands >= 20000)
   // 모든 종류의 사건이 충분히 나왔는지 (난타가 엉뚱한 곳만 두드리지 않았는지)
   for (const type of ['uncalled', 'reveal', 'equity', 'showdown', 'award', 'bust', 'street', 'nightEnd']) assert.ok(seen[type] > 500, `${type} ${seen[type]}`)
+})
+
+test('차례가 아닌 때의 답은 무시하고, 받은 사건을 마구 고쳐도 판은 흔들리지 않는다', () => {
+  const start = () => new Night({ seats: [0, 1, 2, 3].map((i) => ({ id: `s${i}`, name: `${i}`, human: !i, stack: 2000 })), rng: mulberry32(4), samples: 60 }).run()
+  const wreck = (o) => { for (const k of Object.keys(o)) { if (o[k] && typeof o[k] === 'object') wreck(o[k]); o[k] = typeof o[k] === 'number' ? -999 : null } }
+  const calm = start(), wild = start()
+  let a = calm.next(), b = wild.next({ kind: 'allin' }), n = 0, shown = 0
+  while (!a.done) {
+    assert.deepEqual(b.value, a.value)
+    const { type, legal } = structuredClone(a.value)
+    if (type === 'showdown') shown++
+    wreck(b.value)               // 쇼다운에 실린 족보까지 엉망으로 만들어도 이긴 사람은 그대로여야 한다
+    const reply = type === 'turn' ? (legal.canRaise && n++ % 5 === 0 ? { kind: 'raise', to: legal.minRaiseTo } : { kind: 'call' }) : undefined
+    a = calm.next(reply)
+    b = wild.next(reply ?? { kind: 'raise', to: 500 })
+  }
+  assert.ok(shown > 5)
+  assert.deepEqual([b, wild.next({ kind: 'call' })], [{ value: undefined, done: true }, { value: undefined, done: true }])
 })
 
 test('같은 씨앗이면 같은 밤', () => {

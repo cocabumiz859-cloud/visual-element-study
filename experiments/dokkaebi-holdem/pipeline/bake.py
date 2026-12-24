@@ -57,8 +57,8 @@ def sun(az, el, col, k, ang): d = L.azel(az, el); light('SUN', (0, 0, 10), k, co
 def warm_lights(k=1.):
     x, y, z = L.MAIN_LANTERN; light('POINT', (x, y, z-.05), 62*k, WARM, .16, name='lantern')
     for p in L.EAVE_LANTERNS: light('POINT', p, 10*k, WARM, .10, name='eave')
-    s = L.STONE_LANTERN; light('POINT', (s[0], s[1], s[2]+1.05), 7*k, WARM, .08, name='stone')
-    for c in L.CANDLES: light('POINT', (c[0], c[1], .62), 1.6*k, WARM, .02, name='candle')
+    s = L.STONE_LANTERN; light('POINT', (s[0], s[1], s[2]+1.05), 40*k, WARM, .08, name='stone')
+    for c in L.CANDLES: light('POINT', (c[0], c[1], .785), 1.6*k, WARM, .02, name='candle')
 def group_lights(g):
     clear_lights()
     if g == 'A': world((0, 0, 0), 0); warm_lights()

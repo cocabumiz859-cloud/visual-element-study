@@ -1,4 +1,4 @@
-"""늙은 소나무 셋, 솟대 셋, 눈을 인 떨기나무."""
+"""늙은 소나무 셋, 솟대 셋, 담 밑의 눈 쌓인 조릿대."""
 from garden_util import *
 from garden_tex import M
 from garden_ground import ground_z, _tint, UVS
@@ -66,18 +66,20 @@ def pine_specs():
     B = dict(trunk=[(bx, by, gb-.35), (bx+.10, by, gb+.7), (bx+.62, by-.10, gb+1.9), (bx+.45, by-.15, gb+3.1), (bx-.25, by-.05, gb+4.2), (bx-.20, by, gb+5.2), (bx+.25, by, gb+5.9)], r=(.21, .060), dens=.60, sides=10,
              limbs=[([(bx+.30, by-.12, gb+3.4), (bx-.65, by-.45, gb+3.75), (bx-1.45, by-.55, gb+3.6), (bx-2.20, by-.75, gb+3.85)], .062, [(.58, (.80, .70), .36), (1., (1.05, .85), .40)]), ([(bx+.40, by-.15, gb+3.0), (bx+1.2, by+.1, gb+3.5), (bx+1.9, by, gb+3.4)], .055, [(.95, (1.05, .85), .40)]),
                     ([(bx-.22, by, gb+4.8), (bx-1.0, by+.2, gb+5.15), (bx-1.5, by+.1, gb+5.1)], .045, [(.95, (.95, .80), .38)]), ([(bx-.10, by, gb+5.4), (bx+.75, by-.2, gb+5.65), (bx+1.2, by-.2, gb+5.6)], .042, [(.95, (.90, .75), .36)]), ([(bx+.20, by, gb+5.8), (bx+.25, by, gb+6.1)], .042, [(1., (1.15, .95), .46)])])
-    Cc = dict(trunk=[(cx, cy, gc-.35), (cx+.05, cy, gc+.8), (cx+.70, cy-.05, gc+2.0), (cx+1.35, cy-.10, gc+3.0), (cx+1.30, cy-.10, gc+4.1), (cx+.75, cy, gc+5.0), (cx+.85, cy, gc+5.8)], r=(.23, .060), dens=.68, sides=11,
+    Cc = dict(trunk=[(cx, cy, gc-.35), (cx+.05, cy, gc+.8), (cx+.70, cy-.05, gc+2.0), (cx+1.35, cy-.10, gc+3.0), (cx+1.30, cy-.10, gc+4.1), (cx+.75, cy, gc+5.0), (cx+.85, cy, gc+5.8)], r=(.23, .060), dens=.665, sides=11,
               limbs=[([(cx+1.30, cy-.10, gc+3.2), (cx+2.2, cy-.35, gc+3.45), (cx+3.0, cy-.45, gc+3.25), (cx+3.8, cy-.60, gc+3.45)], .068, [(.52, (.80, .70), .36), (1., (1.15, .90), .42)]), ([(cx+.95, cy-.08, gc+2.5), (cx+.10, cy-.4, gc+3.0), (cx-.6, cy-.5, gc+2.95)], .050, [(.95, (.95, .8), .38)]),
                      ([(cx+1.28, cy-.10, gc+4.0), (cx+2.0, cy+.2, gc+4.4), (cx+2.6, cy+.1, gc+4.35)], .050, [(.95, (1.0, .85), .40)]), ([(cx+.80, cy, gc+4.9), (cx, cy+.1, gc+5.2), (cx-.6, cy, gc+5.1)], .045, [(.95, (.95, .80), .38)]), ([(cx+.84, cy, gc+5.7), (cx+.86, cy, gc+6.0)], .042, [(1., (1.2, 1.0), .46)])])
     return [('A', A, 201), ('B', B, 212), ('C', Cc, 223)]
 
 def build_pine():
+    """늙은 소나무 셋: 거북등 껍질의 굽은 줄기, 구름 같은 솔잎 덩이, 그 위의 눈"""
     w, n, s, k = Buf(), Buf(), Buf(), Buf()
     for nm, sp, sd in pine_specs(): a, b, c, d = pine(nm, sp, sd); print('소나무', nm, a.tris(), b.tris(), c.tris(), d.tris()); w.merge(a); n.merge(b); s.merge(c); k.merge(d)
     o = [w.build('gar_pine_wood', M('gar_pinebark'), 'yard'), n.build('gar_pine_needles', M('gar_needle'), 'none', sway=True, split_nrm=True), s.build('gar_pine_snow', M('gar_snowcap'), 'none', sway=True), k.build('gar_pine_mass', M('gar_needlemass'), 'none', sway=True)]; print('pine', {x.name: tris([x]) for x in o}); return o
 
 # ───────── 솟대 ─────────
 def build_sotdae():
+    """솟대 셋: 긴 장대 끝에 앉은 나무오리, 새끼줄 금줄과 흰 종이 술"""
     rg = np.random.default_rng(77); wd, sn, cl = Buf(), Buf(), Buf()
     for k, (x, y, H) in enumerate(SOTDAE):
         g = G(x, y); le = rg.normal(size=2)*.018; pts = [(x+le[0]*z*H+.035*math.sin(z*6+k*2), y+le[1]*z*H+.03*math.sin(z*5+k), g-.3+(H+.3)*z) for z in (0, .2, .42, .63, .82, 1.)]; p = catmull(pts, 16); r = np.linspace(.050, .026, 16)*(1+.05*gn2(np.arange(16)*.9, np.full(16, k*3.), 5)); V, F, uv, I = tube(p, r, 8, 1, 1., k*.3, lambda P, s, t, r_: 1+.10*fb3(P/.09, 2, 130+k), True, tip=False); wd.add(V, F, uv, np.array([1, 1, 1])*rg.uniform(.80, .98)*(1+.15*fb3(V/.4, 2, 9)[:, None])); top = p[-1]
@@ -96,7 +98,7 @@ def build_sotdae():
             cl.add(q, quads(5, 2), None, np.array([.74, .72, .66]), np.c_[np.repeat(np.linspace(0, 1, 5)**1.5, 2), np.full(10, rg.random())])
     o = [wd.build('gar_sotdae', M('gar_oldwood'), 'yard'), sn.build('gar_sotdae_snow', M('gar_snowcap'), 'yard'), cl.build('gar_sotdae_cloth', M('gar_reed'), 'none', sway=True)]; shade(o[0], 40); print('sotdae', {x.name: tris([x]) for x in o}); return o
 
-# ───────── 담 앞 떨기나무 ─────────
+# ───────── 담 앞 조릿대 ─────────
 def clod(buf, c, r, th, rg, sway, seg=7, lobes=0, ph=0., tilt=.18):
     """잎이 모인 자리에 내려앉은 눈 한 줌: 잎을 따라 갈래가 지고(lobes) 비스듬하며 밑도 막혀 있다. r: 반지름"""
     a = np.arange(seg)*2*np.pi/seg; k = rg.uniform(0, 99); lob = 1+(.26*np.cos(lobes*(a-ph)) if lobes else .20*np.sin(2*a+k))+rg.uniform(-.17, .17, seg); up = unit(np.array([*rg.normal(size=2)*tilt, 1.])); M_ = basis_from(up); P = [np.stack([r*f*lob*np.cos(a), r*f*lob*np.sin(a), th*(z+rg.uniform(-.16, .16, seg))-e*r*(lob-.9)*.35], -1) for f, z, e in ((1., -.10, 1.), (.72, .72, .3))]

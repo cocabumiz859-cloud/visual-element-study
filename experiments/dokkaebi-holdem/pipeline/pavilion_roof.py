@@ -94,15 +94,14 @@ def add_tiles(gw, mk, k, rng):
             # 수키와: 반원통. 0.27 m 마다 겹쳐지는 단을 준다
             n = max(1, int(math.ceil(ln/.27))); r0 = de+.018; q = [r0]+[r0-.27*(j+1) for j in range(n)]; th = np.linspace(math.radians(-14), math.radians(194), 9)
             for a, b in zip(q[:-1], q[1:]):
-                b = max(b, de-ln); 
+                b = max(b, de-ln)
                 if a-b < .02: continue
                 P = []
                 for d, r in ((a, R_SU), (b, R_SU-.0045)): z0 = float(G.tile_bed(x, d))+.018; P.append(np.stack([x+r*np.cos(th), np.full(9, -d), z0+r*np.sin(th)], -1))
                 u = rng.random(2); G.add_grid(t1, np.array(P), np.stack([np.stack([u[0]+th*R_SU, np.full(9, u[1]+w)], -1) for w in (0, a-b)]), tint, flip=True)
-                P2 = [P[0], P[0]+np.array([0, .0, 0])]; 
             # 수막새: 테를 두른 둥근 판(귀면·연화)
             s = slope(x, de); nrm = np.array([0, -1., -s*.35]); nrm /= np.linalg.norm(nrm); up = np.array([0, 0, 1.])-nrm*nrm[2]; up /= np.linalg.norm(up); ri = np.cross(up, nrm); c = np.array([x, -(de+.018), float(G.tile_bed(x, de))+.030]); R = .068; m = 14; a = np.arange(m+1)/m*TAU; ring = lambda r, o: c+nrm*o+ri*(np.cos(a)*r)[:, None]+up*(np.sin(a)*r)[:, None]
-            pu = lambda w, h: PL[0]+(PL[2]-PL[0])*w, ; P = np.stack([ring(R*.99, -.016), ring(R, .008), ring(R*.955, .0135)]); uv = np.stack(np.broadcast_arrays((PL[0]+(PL[2]-PL[0])*np.linspace(.05, .9, m+1))[None], np.array([PL[1]+.02, PL[1]+.09, PL[1]+.11])[:, None]), -1); G.add_grid(t2, P, uv, tint)
+            P = np.stack([ring(R*.99, -.016), ring(R, .008), ring(R*.955, .0135)]); uv = np.stack(np.broadcast_arrays((PL[0]+(PL[2]-PL[0])*np.linspace(.05, .9, m+1))[None], np.array([PL[1]+.02, PL[1]+.09, PL[1]+.11])[:, None]), -1); G.add_grid(t2, P, uv, tint)
             sv = S[(i+k) % 2] if abs(i) % 3 else S[0]; f = list(range(m)); F = ring(R*.955, .0135)[:m]; q_ = np.stack([np.cos(a[:m]), np.sin(a[:m])], -1)*.5*.965+.5; uvc = np.stack([sv[0]+(sv[2]-sv[0])*q_[:, 0], sv[1]+(sv[3]-sv[1])*q_[:, 1]], -1); t2.add(F, [f], np.zeros((m, 2)), tint); t2.LU[-1] = uvc
         if i == NROW: break
         # 암키와 + 암막새: 두 수키와 사이의 오목한 골
@@ -133,7 +132,7 @@ RID_H = .185
 
 def hip_ridge(gw, mk, sn, k, rng):
     """추녀마루: 적새를 켜켜이 쌓고 수키와로 덮은 마루. 끝에는 귀면 망와."""
-    t = np.linspace(.20, 3.62, 19); zb = np.array([float(G.tile_bed(q, q)) for q in t]); s = math.sqrt(.5); tmp = G.MB('t', None); path = np.array([diag(q, z) for q, z in zip(t, zb)])
+    t = np.linspace(.20, 3.62, 19); zb = np.array([float(G.tile_bed(q, q)) for q in t]); tmp = G.MB('t', None); path = np.array([diag(q, z) for q, z in zip(t, zb)])
     # 단면: 적새 네 켜(살짝 들쭉날쭉) + 위에 덮은 수키와
     half = [(.074, -.05)]; z = .0
     for i, w in enumerate((.074, .069, .072, .066)): half += [(w, z+.004), (w, z+.033), (w-.008, z+.037)]; z += .037
@@ -197,4 +196,4 @@ def build(mats):
     for k in range(4):
         add_snow(sn, k, .0335 if k in (0, 3) else .047, 17 if k in (0, 3) else 12); add_tiles(gw, mk, k, rng); bare_tiles(sn, k, rng); hip_ridge(gw, mk, sn, k, rng)
     finial(gw, sn); icicles(ic, rng)
-    return [K.tag(gw.make(sharp=42), 'upper'), K.tag(mk.make(sharp=40), 'upper'), K.tag(sn.make(sharp=80, weighted=False), 'upper'), K.tag(ic.make(sharp=80, weighted=False), 'none')]
+    return [K.tag(gw.make(sharp=42), 'upper'), K.tag(mk.make(sharp=40), 'upper'), K.tag(sn.make(sharp=80, weighted=False, weld=2e-5), 'upper'), K.tag(ic.make(sharp=80, weighted=False), 'none')]

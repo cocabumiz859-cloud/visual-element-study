@@ -220,6 +220,7 @@ def magpie(o, yaw, sway, look=-.20):
     return b
 
 def build_plum():
+    """홍매: 늙은 줄기, 곧은 햇가지, 꽃과 봉오리, 가지에 쌓인 눈, 떨어진 꽃잎, 가지에 앉은 까치"""
     B = skeleton(); rg = np.random.default_rng(33); wood, twig, snow, tsnow = Buf(), Buf(), Buf(), Buf()
     for k, b in enumerate(B): skin(wood if b.kind in ('trunk', 'limb', 'stub', 'root') else twig, b, k); snow_strip(snow if b.kind in ('trunk', 'limb', 'stub', 'root') else tsnow, b, k, rg)
     # 부러진 둥치 꼭대기의 눈

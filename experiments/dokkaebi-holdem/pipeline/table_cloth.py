@@ -3,7 +3,8 @@
 별 자리: 예일 밝은 별 목록(BSC5, 퍼블릭 도메인)의 실제 좌표를 서기 1년 하늘로 세차·고유운동 보정한 뒤 북극 중심 등거리 투영.
 (1395년 각석의 바깥 하늘은 고구려 때, 1세기 무렵의 하늘로 알려져 있다.)
 하늘을 올려다본 모습 그대로라 적경은 위에서 볼 때 시계방향으로 늘고 북두칠성이 뒤집히지 않는다.
-출력: tab_cloth_gold.png (2048², R=선 G=별 B=글자·문양의 부호거리장, 0.5=가장자리, ±16px)
+출력: tab_cloth_gold.png (2048², R=선과 은하수 금가루 G=별 B=글자·문양의 부호거리장, 0.5=가장자리, ±16px)
+      tab_cloth_cover.png (1024², 같은 채널의 면적 피복. 저사양에서 멀리 보일 때 대신 쓸 수 있는 예비 지도)
 """
 import os, sys, math, json
 import numpy as np
@@ -348,12 +349,13 @@ def finish_gold(buf, ctx, D):
     for _ in range(90000):
         t = rng.random()*TAU; u = np.interp(t, l, bu); w = np.interp(t, l, bd); z = np.clip(rng.normal(0, .46), -1, 1); b = (u+w)/2+z*(u-w)/2*.96; p = to_chart(pt(np.array([t]), np.radians([b])))[0]; r = np.hypot(*p)
         if r > R_OUT-5 or rng.random() < .35*(r < D['rin']+6): continue
-        s = rng.choice([.52, .62, .78, 1.0], p=[.40, .33, .19, .08]); x, y = m(p)
+        s = rng.choice([.80, .92, 1.08, 1.32], p=[.42, .32, .18, .08])      # 2048 판에서 반지름 1.3px 밑이면 둥글게 되살아나지 않는다
+        x, y = m(p)
         if not (0 <= x < H and 0 <= y < H) or dist[y, x] < s+1.2: continue
         if inside(p, D['rift']): continue
-        g = 3.5+2.8*abs(z); c = (int(p[0]//8), int(p[1]//8)); near = [v for i in (-1, 0, 1) for j in (-1, 0, 1) for v in cell.get((c[0]+i, c[1]+j), ())]
+        g = 4.2+3.3*abs(z); c = (int(p[0]//8), int(p[1]//8)); near = [v for i in (-1, 0, 1) for j in (-1, 0, 1) for v in cell.get((c[0]+i, c[1]+j), ())]
         if any((p[0]-v[0])**2+(p[1]-v[1])**2 < g*g for v in near): continue
-        cell.setdefault(c, []).append(p); dot(G, p, s); n += 1
+        cell.setdefault(c, []).append(p); dot(ctx['R'], p, s); n += 1      # 별 판(G)이 아니라 선 판(R)에: 실시간에서 별이 켜질 때 띠가 하얗게 뭉치지 않는다
         if n > 6500: break
     print('   금가루', n)
     srandan(ctx, D, R3)

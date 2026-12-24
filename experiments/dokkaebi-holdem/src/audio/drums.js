@@ -1,6 +1,6 @@
 // 타악·금속 유물: 장구, 북, 징, 목탁, 풍경, 심장 소리.
 // 막·판·종의 고유 진동을 하나하나 쌓는 모드 합성. 진동수 비와 감쇠는 실물 녹음을 재서 정했다.
-import { TAU, makeRng, white, filt, modes, shape, mix, clamp, cents, edges, drive } from './dsp.js';
+import { TAU, makeRng, white, filt, modes, shape, mix, edges, drive, chest } from './dsp.js';
 
 /** 짧은 잡음 타격: 대역 lo~hi, 감쇠 dec 초 */
 export function* hit(sr, dur, seed, lo, hi, dec, atk = 0.0004) {
@@ -66,7 +66,7 @@ export function* bukHit(sr, vel, seed, size = 1) {
   mix(x, yield* hit(sr, 0.12, seed + 1, 90, 500 + 1100 * vel, 0.018, 0.0012), sr, 0, 0.75 * vel * k);
   mix(x, yield* hit(sr, 0.05, seed + 2, 900, 5200, 0.0055, 0.0003), sr, 0, 0.16 * vel * k);
   yield* modes(x, sr, [[213, .10, .11], [338, .08, .09], [512, .05, .07], [760, .03, .06]].map(([q, a, t]) => [q * (1 + (r() - .5) * .04), a * vel, t, r() * TAU]));
-  return edges(yield* drive(x, 1.15, 0.95), sr, 0.0003, 0.3);
+  yield* drive(x, 1.15, 0.95); return edges(yield* chest(x, sr, .75, 170, 600, 5), sr, 0.0003, 0.3);
 }
 
 /** 북통(각)을 치는 '딱' */
@@ -133,6 +133,21 @@ export function* bellTap(out, sr, at, vel, f, r, far = 0) {
   mix(out, yield* hit(sr, 0.02, (r() * 1e6) | 0, 2500, 12000, 0.0016, 0.0001), sr, at, 0.10 * vel * (1 - far));
 }
 
+/** 양금 한 소리: 가는 대나무 채로 놋쇠줄 네 가닥을 톡 친다. 네 줄이 조금씩 어긋나 소리가 일렁인다 */
+export function* yanggeum(sr, f, vel, seed, len = 1.9) {
+  const r = makeRng(seed), x = new Float32Array(Math.round(len * sr)), L = [], B = 5e-4 * Math.pow(f / 988, 1.2), fc = 2200 + 4200 * vel, at = .118 + .02 * r();
+  const four = [-1.7, -.5, .8, 2.0].map((c) => [Math.pow(2, (c + (r() - .5) * 1.2) / 1200), .7 + .6 * r(), r() * .00035]); // 줄마다 어긋난 음높이·세기·닿는 때
+  for (let n = 1; n < 18; n++) {
+    const g = f * n * Math.sqrt((1 + B * n * n) / (1 + B)); if (g > 15500) break;
+    const a = .30 * Math.abs(Math.sin(Math.PI * n * at)) / Math.pow(n, .35) / (1 + Math.pow(g / fc, 2)), T = 3.2 / (1 + .19 * Math.pow(g / 1000, 1.6));
+    four.forEach(([d, k, dt], i) => { if (n < 7 || i % 2) L.push([g * d, a * k * (n < 7 ? 1 : 1.6), T * (1 - .07 * i), -TAU * g * dt, .0003]); });
+  }
+  yield* modes(x, sr, L, .002);
+  yield* modes(x, sr, [[268, .05, .10, .3, .0006], [437, .045, .075, 1, .0005], [702, .03, .05, 2, .0004], [1140, .02, .035, 0, .0003]], .002, vel); // 납작한 오동 상자
+  mix(x, yield* hit(sr, .02, seed + 3, 2400, 9500, .0013, .0001), sr, .002, .13 * vel);
+  return edges(x, sr, .0002, .5);
+}
+
 /** 심장 '두근': 가슴 안쪽에서 듣는 낮은 두 번 */
 export function* heartHit(sr, vel, seed, gap = 0.27) {
   const r = makeRng(seed), x = new Float32Array(Math.round(0.95 * sr));
@@ -143,6 +158,6 @@ export function* heartHit(sr, vel, seed, gap = 0.27) {
   };
   yield* beat(0.004, vel, 47 * (1 + (r() - 0.5) * 0.04), 0.34);
   yield* beat(0.004 + gap * (1 + (r() - 0.5) * 0.05), vel * 0.72, 56 * (1 + (r() - 0.5) * 0.04), 0.26);
-  yield* drive(x, 1.5, 0.9);
+  yield* drive(x, 1.5, 0.9); yield* chest(x, sr, 1.5, 145, 460, 4.5);
   return edges(x, sr, 0.001, 0.2);
 }

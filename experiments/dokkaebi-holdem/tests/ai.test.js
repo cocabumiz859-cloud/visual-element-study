@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { parseAll, mulberry32 } from '../src/game/cards.js'
 import { Night, coerceAction, stackDeck } from '../src/game/holdem.js'
 import { decide, PERSONAS } from '../src/game/ai.js'
+import { equityOf } from '../src/game/evaluator.js'
 import { runArena, SEATS } from './support/arena.js'
 
 const WHO = ['yangban', 'gaksi', 'beom']
@@ -115,6 +116,109 @@ test('큰 스택의 올인 앞에서 딸 수 없는 돈에 홀리지 않는다',
   assert.equal(deep.winnable, deep.pot)
 })
 
+test('더 올릴 수 없는 자리에서도 좋은 패를 버리지 않는다: 받는 것이 곧 마지막 승부다', () => {
+  const late = { sb: 200, bb: 400 }
+  const spots = {
+    '밑천이 빅 블라인드에도 모자란 에이스': spot({ ...late, stacks: [2000, 2000, 2000, 350], hole: { 3: 'As Ad' } }),
+    '밑천이 빅 블라인드와 똑같은 에이스': spot({ ...late, stacks: [2000, 2000, 2000, 400], hole: { 3: 'As Ad' } }),
+    '스몰 블라인드를 내고 150 남은 킹': spot({ ...late, stacks: [2000, 350, 2000, 2000], hole: { 1: 'Ks Kd' }, script: [[3, 'fold'], [0, 'fold']] }),
+    '300 으로 올인한 빅 블라인드에게 100 만 더 내면 되는 에이스': spot({ ...late, stacks: [2000, 2000, 300, 2000], hole: { 1: 'As Ad' }, script: [[3, 'fold'], [0, 'fold']] }),
+    // 팟 500 에 100. 상대는 아무 패나 들었으니 7-2 라도 여섯에 한 번보다는 훨씬 자주 이긴다
+    '같은 자리의 7-2': spot({ ...late, stacks: [2000, 2000, 300, 2000], hole: { 1: '7s 2d' }, script: [[3, 'fold'], [0, 'fold']] }),
+    '둘이서, 250 으로 올인한 상대에게 50 만 더 내면 되는 7-2': spot({ ...late, stacks: [250, 5000], button: 1, hole: { 1: '7s 2d' } }),
+  }
+  for (const [what, v] of Object.entries(spots)) {
+    assert.equal(v.legal.canRaise, false, what)
+    for (const who of WHO) { const { fold } = ask(v, who); assert.ok(fold <= 3, `${who}, ${what}: 접기 ${fold}%`) }
+  }
+})
+
+test('거저나 다름없는 값 앞에서는 겁도 고집도 나지 않는다', () => {
+  // 빅 블라인드를 내고 40 남았다. 40 으로 840 을 노릴 수 있는데 새벽이 무섭다고 접으면 우습다
+  const crumbs = spot({ sb: 200, bb: 400, stacks: [7600, 440], hole: { 1: '3s 4s' }, script: [[0, 'allin']] })
+  // 플랍의 팟 1200 에 20 짜리 올인
+  const penny = spot({
+    sb: 200, bb: 400, stacks: [2000, 420, 2000], hole: { 2: '7s 2d' }, board: 'Kh Jd 9c', script: [[0, 'call'], [1, 'call'], [2, 'check'], [1, 'allin']],
+  })
+  // 마지막 판, 앞서 있어 겁이 가장 날 때. 440 으로 올인한 상대에게 40 만 더 내면 840 을 다툰다
+  const ahead = { ...spot({ sb: 200, bb: 400, stacks: [440, 2000], hole: { 1: '7s 2d' }, script: [[0, 'allin']] }), handsLeft: 0 }
+  for (const v of [crumbs, { ...crumbs, handsLeft: 0 }, penny, ahead]) for (const who of WHO) {
+    const { fold } = ask(v, who, 100)
+    assert.ok(fold <= 5, `${who}: ${v.legal.toCall} 으로 ${v.winnable} 을 따는 자리에서 접기 ${fold}%`)
+  }
+})
+
+test('올인이 뒤섞인 판의 셈: 작은 올인에게 지더라도 곁 팟은 내 것이고, 아무도 받지 못한 돈은 돌아온다', () => {
+  // 두 블라인드가 이미 150·300 으로 올인. 뒤에 남은 버튼이 접으면 2000 을 밀어도 실제로 걸리는 돈은 300 뿐이다
+  const blinds = spot({ sb: 200, bb: 400, stacks: [2000, 150, 300, 2000], hole: { 3: 'As Kd' } })
+  // 100 으로 올인한 3 을 두고 깊은 둘이 리버까지 왔다. 0 이 곁 팟에 600 을 건다. 3 에게 져도 0 만 이기면 남는 장사다
+  const side = spot({
+    stacks: [2400, 2400, 2400, 100], hole: { 1: 'Qs Qd' }, board: 'Kh 8d 3c 5s 2h',
+    script: [[3, 'allin'], [0, 'call'], [1, 'call'], [2, 'fold'], [1, 'check'], [0, 'check'], [1, 'check'], [0, 'check'], [1, 'check'], [0, 'raise', 600]],
+  })
+  for (const who of WHO) {
+    assert.ok(ask(blinds, who).fold < 25, `${who} 짧은 올인 둘 앞의 에이스-킹: 접기 ${ask(blinds, who).fold}%`)
+    assert.ok(ask(side, who).fold < 25, `${who} 곁 팟의 퀸 두 장: 접기 ${ask(side, who).fold}%`)
+  }
+})
+
+test('상상은 공정하다: 상대의 패를 못 박아 두면, 셈한 승률이 모든 경우를 센 승률과 같다', () => {
+  // 패의 세기(strength) = 내 패의 서열로 정해지는 몫 + 0.45 × 승률^(1/√상대 수). 같은 장면에서 상대의 패만 바꾸면 승률만 달라진다
+  const turn = spot({ stacks: [2000, 2000], hole: { 0: 'As Qs' }, board: 'Js Th 4d 2c', script: [[0, 'call'], [1, 'check'], [1, 'check'], [0, 'check'], [1, 'check']] })
+  const flop = spot({ stacks: [2000, 2000, 2000], hole: { 0: 'Ah Kd' }, board: 'Kh 7s 2d', script: [[0, 'call'], [1, 'call'], [2, 'check'], [1, 'check'], [2, 'check']] })
+  const scenes = [
+    [turn, [['Kc Kd'], ['Ac Kd'], ['4s 4c'], ['9c 8c'], ['7h 6h'], ['Ad Qd']]],      // 킹 두 장을 상대가 쥐었으니 스트레이트는 두 장뿐, 마지막은 비기는 패
+    [flop, [['Kc Qc', '7d 7c'], ['As Ks', '5s 4s'], ['Qh Qs', 'Jh Th'], ['Ac Kc', '3d 3c']]],
+  ]
+  for (const [v, pins] of scenes) {
+    const foes = v.live.filter((s) => s !== v.seat)
+    const seen = pins.map((hands) => {
+      const held = hands.map(parseAll)
+      const hunch = (seat, _, a, b) => (held[foes.indexOf(seat)].includes(a) && held[foes.indexOf(seat)].includes(b) ? 1 : 0)
+      let sum = 0
+      for (let i = 0; i < 10; i++) sum += decide(v, 'gaksi', mulberry32(i + 1), { samples: 4000, hunch }).tell.strength
+      return [sum / 10, 0.45 * equityOf([v.hole, ...held], v.board)[0] ** (1 / Math.sqrt(foes.length))]
+    })
+    for (const [i, [felt, real]] of seen.entries()) assert.ok(Math.abs(felt - real - (seen[0][0] - seen[0][1])) < 0.006, `${pins[i]}: ${(felt - real).toFixed(4)} ↔ ${(seen[0][0] - seen[0][1]).toFixed(4)}`)
+  }
+  // 나를 이기는 패는 9♠ 10♠ 하나뿐인데 9♠ 를 내가 쥐었다. 상대가 무엇을 들었다고 상상하든 언제나 이긴다
+  const blocked = spot({ stacks: [2000, 2000], hole: { 0: '9s 2d' }, board: '5s 6s 7s 8s Kd', script: [[0, 'call'], [1, 'check'], [1, 'check'], [0, 'check'], [1, 'check'], [0, 'check'], [1, 'check']] })
+  assert.equal(new Set(Array.from({ length: 20 }, (_, i) => decide(blocked, 'beom', mulberry32(i)).tell.strength)).size, 1, '내가 쥔 카드를 상대도 쥐었다고 상상한다')
+})
+
+test('비길 것이 뻔하면 판을 키우지 않고, 이미 올인한 사람을 접게 만들 수 있다고 여기지 않는다', () => {
+  // 상대의 패를 못 박아 두고, 웃돈을 얹지 않는 범 영감에게 묻는다. (스무 번에 한 번쯤 난데없이 지르는 것은 성깔이다)
+  const checks = (v, pins) => {
+    const held = Object.fromEntries(Object.entries(pins).map(([s, t]) => [s, parseAll(t)]))
+    const hunch = (seat, _, a, b) => (held[seat].includes(a) && held[seat].includes(b) ? 1 : 0)
+    let n = 0
+    for (let i = 0; i < 100; i++) n += decide(v, 'beom', mulberry32(i + 1), { samples: 60, hunch }).action.kind === 'check'
+    return n
+  }
+  const same = spot({
+    stacks: [2000, 2000], hole: { 0: 'As Kd' }, board: 'Ah Kh 7s 7c 2d',
+    script: [[0, 'call'], [1, 'check'], [1, 'check'], [0, 'check'], [1, 'check'], [0, 'check'], [1, 'check']],
+  })
+  assert.ok(checks(same, { 1: 'Ac Ks' }) > 50, `똑같은 투페어를 상대로 체크 ${checks(same, { 1: 'Ac Ks' })}%`)
+  assert.ok(checks(same, { 1: 'Qc Qs' }) < 20, '이긴 패로는 건다')
+  // 3 은 100 으로 이미 올인. 2 를 쫓아내 봐야 3 의 7 하이에게 진다
+  const dry = spot({
+    stacks: [2400, 2400, 2400, 100], hole: { 0: '6c 5s' }, board: 'Ah Kh Qs 9d 4c',
+    script: [[3, 'allin'], [0, 'call'], [1, 'fold'], [2, 'call'], [2, 'check'], [0, 'check'], [2, 'check'], [0, 'check'], [2, 'check']],
+  })
+  assert.ok(checks(dry, { 2: 'Jc 8d', 3: '7c 5d' }) > 80, `마른 곁 팟에서 빈손으로 체크 ${checks(dry, { 2: 'Jc 8d', 3: '7c 5d' })}%`)
+})
+
+test('난수가 한 값에 멈춰 있어도 생각은 끝난다', () => {
+  const v = spot({ hole: { 0: 'As Kd' }, script: [[3, 'raise', 60]] })
+  for (const stuck of [0, 0.5, 1 - 2 ** -32]) for (const who of WHO) {
+    let n = 0
+    const rng = () => { if (++n > 1e5) throw new Error('뽑기가 끝나지 않는다'); return stuck }
+    const { action } = decide(v, who, rng, { samples: 40 })
+    assert.equal(coerceAction(action, v.legal).kind, action.kind === 'allin' ? 'raise' : action.kind)
+  }
+})
+
 test('성깔 1: 맨 앞자리의 쓰레기 패 — 각시는 접고, 범은 궁금해서 들어온다', () => {
   const trash = spot({ hole: { 3: '9s 4d' } })
   assert.ok(ask(trash, 'gaksi').fold > 97)
@@ -159,6 +263,23 @@ test('성깔 4: 큰 패를 쥔 각시는 엎드렸다가 되받아친다', () =>
   assert.ok(spring.bold > 30, `되받아치기 ${spring.bold}%`)
 })
 
+test('각시는 나그네의 버릇을 배우고, 범 영감은 남의 버릇에 관심이 없다', () => {
+  const usual = { hands: 14, entered: 7, raised: 4, shoved: 0, acts: 20, bets: 7, faced: 0, folded: 0 }
+  const known = (v, seat, seen) => ({ ...v, habits: v.habits.map((_, s) => (s === seat ? { ...usual, ...seen } : { ...usual })) })
+  // 모두 조용했던 리버, 마지막 차례에 9-8 하이. 상대가 늘 접어 온 사람이면 지르고, 한 번도 접은 적이 없으면 참는다
+  const quiet = spot({
+    stacks: [2000, 2000], hole: { 0: '9d 8d', 1: 'Ah 6c' }, board: 'Qs 6h 2s 3h Kc',
+    script: [[0, 'call'], [1, 'check'], [1, 'check'], [0, 'check'], [1, 'check'], [0, 'check'], [1, 'check']],
+  })
+  const bold = (who, folded) => ask(known(quiet, 1, { faced: 24, folded }), who).bold
+  assert.ok(bold('gaksi', 23) > 80 && bold('gaksi', 0) < 10, `각시: 늘 접는 사람 ${bold('gaksi', 23)}%, 안 접는 사람 ${bold('gaksi', 0)}%`)
+  assert.ok(Math.abs(bold('beom', 23) - bold('beom', 0)) < 8, '범 영감')
+  // 판마다 다짜고짜 올인하는 사람의 올인은 덜 무섭다
+  const jam = spot({ stacks: [2000, 2000], hole: { 1: '8s 8d' }, script: [[0, 'allin']] })
+  const fear = (who, shoved) => ask(known(jam, 0, { shoved, raised: Math.max(4, shoved) }), who).fold
+  for (const who of ['yangban', 'beom']) assert.ok(fear(who, 0) > 90 && fear(who, 12) < 85, `${who}: 처음 본 올인 앞에서 접기 ${fear(who, 0)}%, 늘 하던 올인 ${fear(who, 12)}%`)
+})
+
 test('첫닭이 울 무렵이면 허생원은 올인 앞에서 더 움찔하고, 범 영감은 끄떡없다', () => {
   const v = spot({ stacks: [2000, 2000], sb: 100, bb: 200, hole: { 0: 'Ac Kd', 1: 'Jh 7h' }, script: [[0, 'allin']] })
   const at = (who, handsLeft) => ask({ ...v, handsLeft }, who, 300).fold
@@ -167,6 +288,13 @@ test('첫닭이 울 무렵이면 허생원은 올인 앞에서 더 움찔하고,
   // 마지막 판의 조급함(nerve)은 뒤처졌을 때만 생긴다. 여기서는 둘의 밑천이 같아 겁만 남는다.
   assert.ok(late > early + 12, `허생원 ${early.toFixed(0)}% → ${late.toFixed(0)}%`)
   assert.ok(late - early > calm + 8, `범 ${calm.toFixed(0)}%p`)
+})
+
+test('마지막 판에 뒤처진 도깨비는 닭 울음도 잊고 덤비고, 앞선 도깨비는 몸을 사린다', () => {
+  const button = (stacks) => ({ ...spot({ sb: 200, bb: 400, stacks, button: 1, hole: { 1: 'Jd 8c' } }), handsLeft: 0 })
+  for (const who of WHO) assert.ok(ask(button([5200, 1600]), who).bold > 85, `${who} ${JSON.stringify(ask(button([5200, 1600]), who))}`)
+  const calm = ask(button([1600, 5200]), 'gaksi')
+  assert.ok(calm.fold > 60, `앞선 각시 ${JSON.stringify(calm)}`)
 })
 
 test('성깔 5: 하룻밤들의 통계가 서로 뚜렷이 다르고, 낌새는 열에 여덟쯤 참말이다', (t) => {
@@ -187,7 +315,7 @@ test('성깔 5: 하룻밤들의 통계가 서로 뚜렷이 다르고, 낌새는 
   for (const r of [y, g, b]) {
     assert.ok(r.precise > 72 && r.precise < 90, `낌새의 정확도 ${r.precise}`)
     assert.ok(r.recall > 72 && r.recall < 86, `낌새가 드러나는 비율 ${r.recall}`)
-    assert.ok(r.first > 12, '누구도 들러리가 아니다')
+    assert.ok(r.first > 9, `누구도 들러리가 아니다: ${r.first}`)      // 4000 밤에서는 가장 약한 각시도 15%. 300 밤이면 표준오차 2%p
   }
 
   // 밤의 길이와 승률: 정석대로 치는 봇이 대략 셋에 하나를 이긴다
@@ -198,8 +326,9 @@ test('성깔 5: 하룻밤들의 통계가 서로 뚜렷이 다르고, 낌새는 
 })
 
 test('잔꾀 하나로는 이길 수 없다: 무조건 올인, 무조건 베팅, 무조건 콜, 무조건 접기', (t) => {
-  for (const guest of ['shover', 'bully', 'station', 'nit', 'sleeper']) {
-    const { total } = runArena({ nights: 120, guest, seed: 8, samples: 100 })
+  // 이길 뻔한 둘은 더 오래 붙여 본다. (실제 승률은 스물 남짓. 300 밤이면 표준오차 2.4%p)
+  for (const [guest, nights] of [['shover', 300], ['bully', 300], ['station', 100], ['nit', 100], ['sleeper', 60]]) {
+    const { total } = runArena({ nights, guest, seed: 8, samples: 100 })
     const won = pct(total.won, total.nights)
     t.diagnostic(`${guest.padEnd(8)} ${won.toFixed(1)}%`)
     assert.ok(won < 30, `${guest} 승률 ${won}`)

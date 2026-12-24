@@ -203,6 +203,14 @@ export function mix(dst, src, sr, at = 0, g = 1) {
   return dst;
 }
 
+function bend(y, x, i, e, k, b, z) { for (; i < e; i++) y[i] = Math.tanh(x[i] * k + b) - z; }
+/** 작은 스피커에서도 낮은 북이 들리게: 낮은 소리에서 배음을 우려내 lo~hi 대역만 g 만큼 얹는다(귀가 빠진 밑음을 채워 듣는다) */
+export function* chest(x, sr, g, lo = 150, hi = 480, k = 3) {
+  const p = peak(x) || 1, y = new Float32Array(x.length), z = Math.tanh(.4); yield;
+  for (let i = 0; i < x.length;) { const e = Math.min(x.length, i + 32768); bend(y, x, i, e, k / p, .4, z); i = e; yield; }
+  yield* filt(y, sr, ['hp', lo, .7], ['hp', lo, .7], ['lp', hi, .6]); mix(x, y, sr, 0, g * p); yield; return x;
+}
+
 /** 부드러운 포화 */
 export function* drive(x, k = 1, out = 1) {
   const n = 1 / Math.tanh(k);

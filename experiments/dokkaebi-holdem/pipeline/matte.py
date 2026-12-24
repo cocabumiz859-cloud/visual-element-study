@@ -1,4 +1,4 @@
-"""원경(matte) 전체 재생성: 침식 지형 → 파노라마 조각 렌더(Cycles) → 안개·색보정 합성 → webp 6장 + 검수 그림 + matte.blend.
+"""원경(matte) 전체 재생성: 침식 지형 → 파노라마 조각 렌더(Cycles) → 안개·색보정 합성 → webp 6장(pano_moon·dawn·alpha·fx, moon, clouds) + 검수 그림 + matte.blend.
 `python matte.py` 한 번이면 처음부터 끝까지 만들어진다. 이미 만든 조각은 코드가 그대로면 건너뛴다.
 옵션: --s 과표본 배율(기본 3) --spp 표본수 --test(파노라마를 preview 에만) --steps sky,render,comp,check,blend"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -48,7 +48,9 @@ def main():
         g = lambda n: np.asarray(Image.open(d+n).convert('RGB'), np.float32)/255; al = g('pano_alpha.webp')[..., 0]
         for m in ('moon', 'dawn'): Q.all_views(g(f'pano_{m}.webp'), al, ('test_' if a.test else 'final_')+m, m)
     if 'blend' in st and not a.test:
-        import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); o = build(); print('오브젝트', [(x.name, len(x.data.polygons) if x.type == 'MESH' else x.type) for x in o]); bpy.ops.wm.save_as_mainfile(filepath=OUT+'/matte.blend', compress=True)
+        import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); o = build()
+        for x in [x for x in bpy.data.objects if x.type in ('LIGHT', 'CAMERA')]: bpy.data.objects.remove(x)   # 최종 물체만 남긴다
+        o = list(bpy.data.objects); print('오브젝트', [(x.name, len(x.data.polygons) if x.type == 'MESH' else x.type) for x in o]); bpy.ops.wm.save_as_mainfile(filepath=OUT+'/matte.blend', compress=True)
 
 
 if __name__ == '__main__': main()

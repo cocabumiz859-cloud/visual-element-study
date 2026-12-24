@@ -3,9 +3,8 @@ import math
 import numpy as np
 import kit as K, layout as L
 import pavilion_geo as G
-import pavilion_dan as D
 import pavilion_tex as T
-from pavilion_roof import nz, bump
+from pavilion_roof import nz
 
 TAU = 2*math.pi
 FW, FH = .256, 2.048     # 마루 텍스처 한 널의 폭과 길이(m)
@@ -19,11 +18,27 @@ def plank(mb, c, l, w, ax, rng, cup=.0011, bev=.0045, depth=.013, tint=1., tilt=
     s = (B/w+.5) if full else .06+(B+w/2)/FW*.94; s = 1-s if mir else s; UV = np.stack([(p+np.clip(s, .004, .996))/T.FLOOR_PLANKS, v0+A/FH], -1); base = np.ones(3)*tint*rng.uniform(.70, 1.0)*np.array([1, rng.uniform(.95, 1.0), rng.uniform(.88, 1.0)]); C = np.broadcast_to(base, A.shape+(3,))*np.where(rim, edge, 1.)[..., None]; G.add_grid(mb, P, UV, C, flip=True)
 
 
+GAP = .0012     # 널 사이 틈(m). 틈보다 모서리 둥글림이 먼저 보이게 바짝 맞춘다
+
+
+def rim_beam(mb, k, rng):
+    """바깥 여모귀틀: 윗면과 바깥 볼을 한 단면으로 이어 만든 굵은 테두리. 모서리는 연귀(45°)로 맞물린다."""
+    b, e = L.COL_XY+.12, L.FLOOR_HALF; n = 32; q = np.linspace(-1, 1, n); p, u0 = rng.integers(0, T.FLOOR_PLANKS), rng.random(); tint = np.array([1, .97, .93])*rng.uniform(.70, .82); tmp = G.MB('t', None)
+    def strip(rows, uf, side):
+        d = np.array([r[0] for r in rows]); z = np.array([r[1] for r in rows]); c = np.array([r[2] for r in rows]); X = d[:, None]*q; j = 0 if side else .0045; X[:, 0], X[:, -1] = -d, d
+        X = np.concatenate([X[:, :1], -d[:, None]+.006, X[:, 1:-1], d[:, None]-.006, X[:, -1:]], 1); Z = np.broadcast_to(z[:, None], X.shape).copy(); C = np.broadcast_to(c[:, None], X.shape).copy()
+        if j: Z[:, [0, -1]] -= j; C[:, [0, -1]] *= .45      # 연귀 맞춤 줄
+        G.add_grid(tmp, np.stack([X, np.broadcast_to(-d[:, None], X.shape), Z], -1), np.stack([np.broadcast_to(((p+uf)/T.FLOOR_PLANKS)[:, None], X.shape), u0+X/FH], -1), C[..., None]*tint)
+    top = [(b+GAP/2, -.013, .42), (b+GAP/2+.0065, 0, 1.), (b+.075, -.0008, 1.), (e-.070, -.0008, 1.02), (e-.013, 0, 1.10)]; sd = [(e-.013, 0, 1.10), (e-.0082, -.0009, 1.12), (e-.0038, -.0036, 1.14), (e-.0010, -.0082, 1.10), (e, -.0140, .98), (e, -.090, .84), (e, -.164, .70), (e-.007, -.175, .52)]
+    arc = lambda r: np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(r)[:, :2], axis=0).T))]/FW+.04
+    strip(top[::-1], arc(top)[::-1], 0); p = (p+3) % T.FLOOR_PLANKS; strip(sd[::-1], arc(sd)[::-1], 1); mb.extend(tmp, G.side_xf(k))
+
+
 def floor(mats):
-    mb = G.MB('pav_floor', mats['floor']); rng = np.random.default_rng(17); g = .0028; c0 = L.COL_XY; a, b, e = c0-.12, c0+.12, L.FLOOR_HALF
+    mb = G.MB('pav_floor', mats['floor']); rng = np.random.default_rng(17); g = GAP; c0 = L.COL_XY; a, b = c0-.12, c0+.12
     # 기둥 줄 장귀틀(네 변)과 바깥 여모귀틀
-    for s in (-1, 1):
-        plank(mb, (0, s*c0, 0), 2*b-g, .24-g, 0, rng, tint=.92, bev=.007, nl=6, full=True); plank(mb, (s*c0, 0, 0), 2*a-g, .24-g, 1, rng, tint=.92, bev=.007, nl=5); wo = e-b; plank(mb, (0, s*(b+wo/2), 0), 2*e, wo-g, 0, rng, tint=.86, bev=.010, nl=6, depth=.016); plank(mb, (s*(b+wo/2), 0, 0), 2*b-g, wo-g, 1, rng, tint=.86, bev=.010, nl=6, depth=.016)
+    for s in (-1, 1): plank(mb, (0, s*c0, 0), 2*b-g, .24-g, 0, rng, tint=.92, bev=.007, nl=6, full=True); plank(mb, (s*c0, 0, 0), 2*a-g, .24-g, 1, rng, tint=.92, bev=.007, nl=5)
+    for k in range(4): rim_beam(mb, k, rng)
     # 가운데 장귀틀 둘(동서), 그 사이 동귀틀(남북), 짧은 청판
     yb = .72; wb = .20; nb = 8; wd = .125; span = (2*a-(nb-1)*wd)/nb
     for s in (-1, 1): plank(mb, (0, s*yb, 0), 2*a-g, wb-g, 0, rng, tint=.94, bev=.007, nl=5)
@@ -32,10 +47,7 @@ def floor(mats):
         for i in range(nb):
             x = -a+i*(span+wd)+span/2; ws = rng.uniform(.80, 1.22, n); ws *= (y1-y0)/ws.sum(); y = y0
             for w in ws: plank(mb, (x, y+w/2, -.0012), span-g, w-g, 0, rng, tilt=.0024); y += w
-    # 바깥 치마(여모중방)
-    for k in range(4):
-        tmp = G.MB('t', None); z = np.array([-.175, -.170, -.012, -.0035, 0.]); y = np.array([e-.006, e-.001, e, e-.0025, e-.010]); x = np.linspace(-e, e, 7); X = np.broadcast_to(x, (5, 7)); P = np.stack([X, np.broadcast_to(-y[:, None], (5, 7)), np.broadcast_to(z[:, None], (5, 7))], -1); UV = np.stack([(k+.02+np.linspace(0, .7, 5)[:, None]*np.ones(7))/T.FLOOR_PLANKS, X/FH+.21*k], -1); G.add_grid(tmp, P, UV, np.ones(3)*.70); mb.extend(tmp, G.side_xf(k))
-    return mb.make(sharp=60)
+    return mb.make(sharp=60, weld=2e-5)
 
 
 # ───────────────────────── 기둥 ─────────────────────────
@@ -48,7 +60,7 @@ def columns(mats):
     for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
         a0 = [math.pi/4, 3*math.pi/4, -3*math.pi/4, -math.pi/4][i]; r = col_r(zs); P = np.stack([sx*L.COL_XY+r[:, None]*np.cos(t), sy*L.COL_XY+r[:, None]*np.sin(t), np.repeat(zs[:, None], n+1, 1)], -1); u = t/TAU+[.0, .25, .5, .75][i]+a0/TAU*0; m = 1-2*(i % 2); tint = np.ones(3)*[1., .95, .93, 1.][i]
         for lo, hi in ((0, 7), (6, 10)): UV = np.stack(np.broadcast_arrays((m*u)[None], vz(zs[lo:hi])[:, None]), -1); G.add_grid(mb, P[lo:hi], UV, tint)
-    return mb.make(sharp=60)
+    return mb.make(sharp=60, weld=2e-5)
 
 
 # ───────────────────────── 계자난간 ─────────────────────────
@@ -95,7 +107,7 @@ def railing(mats):
     # 기둥 밑동을 두른 나무 신(신방목)
     for sx in (-1, 1):
         for sy in (-1, 1): q = T.puv('SK'); G.lathe_add(mb, [(.158, 0), (.160, .006), (.160, .026), (.154, .034), (.140, .037), (.124, .040), (.117, .046)], 28, uvf=lambda a, s_: np.stack(np.broadcast_arrays(a*.5+.2*sx, q[1]+(q[3]-q[1])*np.clip(.02+s_/.10, 0, .98)), -1), origin=(sx*L.COL_XY, sy*L.COL_XY, 0), col=np.ones(3)*.82)
-    return mb.make(sharp=40)
+    return mb.make(sharp=50, weld=2e-5)
 
 
 # ───────────────────────── 기단·계단 ─────────────────────────
@@ -112,6 +124,12 @@ SOMAE = G.bez([('M', (.06, .02)), ('L', (-.02, .02)), ('C', (-.30, -.06), (-.60,
 STEP_W = 1.56; STEP_D = .285; N_ST = 3; BH = L.BASE_HALF; RISE = (L.BASE_Z[1]-L.BASE_Z[0])/(N_ST+1)
 
 
+def slab(q, t, z=None):
+    """섬돌 위의 점. q: 가운데 0 → 가장자리 1, t: 각도. z 를 주지 않으면 윗면 높이를 쓴다(기단 윗면 기준)."""
+    q = np.asarray(q, float)*np.ones_like(t); rr = 1+.05*np.sin(3*t+1)+.035*np.sin(5*t+2.2)+.02*np.sin(9*t); sq = (np.abs(np.cos(t))**4.2+np.abs(np.sin(t))**4.2)**(-1/4.2)*rr; h = np.interp(q, [0, .45, .80, .93], [.158, .158, .157, .152]) if z is None else np.full_like(q, z)
+    return np.stack([.56*q*sq*np.cos(t), -2.795+.195*q*sq*np.sin(t), L.BASE_Z[1]+h+.004*nz(np.cos(t)*q*.2+.3, np.sin(t)*q*.2+.4, 7, 6, 3)*(h > .1)], -1)
+
+
 def base(mats):
     mb = G.MB('pav_base', mats['granite']); rng = np.random.default_rng(31); z0, z1 = L.BASE_Z
     # 마루 틈 아래의 어둠과, 물에 비칠 때 올려다보이는 마루 밑면(넓은 판이라 성긴 'yard' 쪽에 둔다)
@@ -122,7 +140,7 @@ def base(mats):
             n = [5, 6, 5][ci]; w = rng.uniform(.8, 1.25, n); w *= 2*half/w.sum(); x = -half; tmp = G.MB('t', None)
             for i, l in enumerate(w):
                 # 모서리 돌은 한쪽 면만 끝까지 간다(엇물림)
-                xa, xb = x, x+l; x = xb; 
+                xa, xb = x, x+l; x = xb
                 if k % 2: xa = max(xa, -half+dep*.98); xb = min(xb, half-dep*.98)
                 if xb-xa < .05: continue
                 sk = ['y+']+(['z-'] if ci < 2 else [])+(['z+'] if ci == 1 else [])+(['x-'] if i > 0 else [])*0
@@ -142,10 +160,9 @@ def base(mats):
     pr = SOMAE
     for sx in (-1, 1): M = G.frame((0, 1, 0), (0, 0, 1), (1, 0, 0), (sx*(STEP_W/2+.082), -BH, z1)); o = rng.random(2)*3; G.extrude(mb, pr, [], .155, .014, M, lambda q: q+o, lambda s_, z: np.stack(np.broadcast_arrays(np.asarray(s_)+o[0], np.asarray(z)*.155+o[1]), -1), col=np.ones(3)*rng.uniform(.8, .95), bseg=2)
     # 섬돌: 마루 앞의 넓적한 자연석
-    n = 26; t = np.linspace(0, TAU, n+1); rr = 1+.05*np.sin(3*t+1)+.035*np.sin(5*t+2.2)+.02*np.sin(9*t); sq = (np.abs(np.cos(t))**4.2+np.abs(np.sin(t))**4.2)**(-1/4.2)*rr; rows = [(.97, -.0), (1.0, .045), (1.0, .105), (.975, .138), (.93, .152), (.80, .157), (.45, .158), (0, .158)]; cx, cy = 0., -2.795
-    P = np.stack([np.stack([cx+.56*q*sq*np.cos(t), cy+.195*q*sq*np.sin(t), z1+z+.004*nz(np.cos(t)*q*.2+.3, np.sin(t)*q*.2+.4, 7, 6, 3)*(z > .1)], -1) for q, z in rows]); al = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[1, :, :2], axis=0), axis=1))]; dn = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, 0], axis=0), axis=1))]
-    G.add_grid(mb, P[:5], np.stack([np.broadcast_to(al, (5, n+1)), np.broadcast_to(dn[:5, None], (5, n+1))], -1), np.ones(3)*.80); G.add_grid(mb, P[4:], P[4:, :, :2]+.37, np.ones(3)*.84)
-    return mb.make(sharp=50)
+    t = np.linspace(0, TAU, 41); P = np.stack([slab(q, t, z) for q, z in ((.97, 0.), (1.0, .045), (1.0, .105), (.975, .138), (.93, None), (.80, None), (.62, None), (.42, None), (.20, None), (0., None))]); al = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[1, :, :2], axis=0), axis=1))]; dn = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, 0], axis=0), axis=1))]
+    G.add_grid(mb, P[:5], np.stack([np.broadcast_to(al, (5, 41)), np.broadcast_to(dn[:5, None], (5, 41))], -1), np.ones(3)*.80); G.add_grid(mb, P[4:], P[4:, :, :2]+.37, np.ones(3)*.84)
+    return mb.make(sharp=50, weld=2e-5)
 
 
 # ───────────────────────── 짚신 ─────────────────────────
@@ -191,7 +208,7 @@ def shoe(mb, sn, M, mir, seed):
 # ───────────────────────── 쌓인 눈 ─────────────────────────
 def pad(mb, x, y, z, h, tint=1., flip=False, M=None, sink=.006, uvo=0.):
     """평평한 면 위의 눈. x, y: 1D 격자, h: 두께 (len(y),len(x)). 두께가 0 이하인 곳은 면 아래로 가라앉아 자연스러운 가장자리가 된다."""
-    X, Y = np.meshgrid(x, y); Z = z+np.where(h > 0, h, np.maximum(h, -sink)); c = [h[:-1, :-1], h[1:, 1:], h[1:, :-1], h[:-1, 1:]]; m = np.maximum.reduce(c) > 0; C = K.lerp(np.array([.82, .89, .98]), np.ones(3), K.smooth(.0, .035, h)[..., None])*tint; t = G.MB('t', None); G.add_grid(t, np.stack([X, Y, Z], -1), np.stack([X, Y], -1)*.8+uvo, C, mask=m, flip=flip); 
+    X, Y = np.meshgrid(x, y); Z = z+np.where(h > 0, h, np.maximum(h, -sink)); c = [h[:-1, :-1], h[1:, 1:], h[1:, :-1], h[:-1, 1:]]; m = np.maximum.reduce(c) > 0; C = K.lerp(np.array([.82, .89, .98]), np.ones(3), K.smooth(.0, .035, h)[..., None])*tint; t = G.MB('t', None); G.add_grid(t, np.stack([X, Y, Z], -1), np.stack([X, Y], -1)*.8+uvo, C, mask=m, flip=flip)
     if len(t.V): mb.extend(t, M)
 
 
@@ -224,16 +241,23 @@ def swept(X, Y, fine):
 
 def yard_snow(mats):
     """기단·계단·초석에 쌓인 눈(yard 그룹)."""
-    sn = G.MB('pav_base_snow', mats['snow']); du = G.MB('pav_base_dust', mats['dust']); z1 = L.BASE_Z[1]; r_in = 2.46
+    sn = G.MB('pav_base_snow', mats['snow']); du = G.MB('pav_base_dust', mats['dust_st']); z1 = L.BASE_Z[1]; r_in = 2.46
     for k in range(4):
         R = G.side_xf(k)[:2, :2]; n = 92 if k in (0, 3) else 54; q = np.linspace(-1, 1, n); sx = np.sign(q)*(1-(1-np.abs(q))**1.25)
         def field(x, d):   # 월드 좌표의 함수라 옆면과 귀에서 정확히 이어진다
-            W = np.stack([x, -d], -1)@R.T; X, Y = W[..., 0], W[..., 1]; big = nz(X/7.+.13, Y/7., 101, 6, 4); fine = nz(X/3.1, Y/3.1, 111, 9, 3); out = K.smooth(r_in-.05, r_in+.38, np.maximum(np.abs(X), np.abs(Y))); dep = .080+.012*np.clip(Y/BH, -1, 1)-.012*np.clip(X/BH, -1, 1); h = dep*(.08+.98*out)+.026*big*(.4+.6*out)+.009*fine-.020*(1-out); q_ = K.smooth(.66, .40, np.abs(X))*(Y < 0); h = h*(1-q_*.86)-q_*.010*(1+fine); sw = swept(X, Y, fine+.5*big); dr = np.exp(-((np.abs(X)-3.0)**2+(np.abs(Y)-3.0)**2)/.30**2); h = (h+.030*dr*(1+.8*big))*(1-.80*sw)-.022*sw*out; return h, .5+.5*np.clip(nz(X/6., Y/6., 121, 14, 3)*1.6, -1, 1), X, Y
+            W = np.stack([x, -d], -1)@R.T; X, Y = W[..., 0], W[..., 1]; big = nz(X/7.+.13, Y/7., 101, 6, 4); fine = nz(X/3.1, Y/3.1, 111, 9, 3); out = K.smooth(r_in-.05, r_in+.38, np.maximum(np.abs(X), np.abs(Y))); dep = .080+.012*np.clip(Y/BH, -1, 1)-.012*np.clip(X/BH, -1, 1); h = dep*(.08+.98*out)+.026*big*(.4+.6*out)+.009*fine-.020*(1-out); q_ = K.smooth(.66, .40, np.abs(X))*(Y < 0); h = h*(1-q_*.86)-q_*.010*(1+fine); sw = swept(X, Y, fine+.5*big); keep = 1-np.maximum(1.7*q_, 1.6*sw); dr = np.exp(-((np.abs(X)-3.0)**2+(np.abs(Y)-3.0)**2)/.30**2); h = (h+.030*dr*(1+.8*big))*(1-.80*sw)-.022*sw*out+.011*nz(X/3.1, Y/3.1, 113, 15, 3)*K.smooth(2.66, 2.92, np.maximum(np.abs(X), np.abs(Y))); return h, .5+.5*np.clip(nz(X/6., Y/6., 121, 14, 3)*1.6, -1, 1), X, Y, keep
         dc = BH-.040; rows, cols = [], []
-        for d in np.linspace(r_in, dc, 8): x = sx*d; h, _, X, Y = field(x, np.full(n, d)); rows.append((x, np.full(n, d), z1+np.where(h > 0, h, np.maximum(h, -.012)))); cols.append(h)
-        h, ov, X, Y = field(sx*dc, np.full(n, dc)); t = np.clip(h/.035, 0, 1); st = K.smooth(STEP_W/2+.20, STEP_W/2+.06, np.abs(X))*(Y < 0); A = .040+(.004+.020*ov)*t*(1-st)-.006*st; Bu, Bd = np.maximum(h, -.01)*.80, (.012+.022*ov)*t*(1-st)+.004
+        W = np.stack([sx*2.3, np.full(n, -2.3)], -1)@R.T; d0 = 2.31+.05*nz(W[:, 0]/5.+.4, W[:, 1]/5.+.2, 231, 7, 4)     # 마루 밑으로 들이친 눈의 안쪽 끝: 얇아지며 돌 위에서 끝난다
+        fs = (0, .04, .13, .25, .38, .52, .66, .77, .86, .94, 1.); _, _, Xc, Yc, kc = field(sx*dc, np.full(n, dc)); hl = np.maximum(field(sx*dc, np.full(n, dc))[0], .0115*kc)
+        lack = 1-K.smooth(.003, .017, hl); w_ = .5+.5*np.clip(1.6*nz(Xc/3.1, Yc/3.1, 117, 13, 3), -1, 1)     # 턱까지 눈이 닿지 않는 칸은 그 앞에서 들쭉날쭉 얇아지며 끝난다
+        def prof(f, d): h, ov, X, Y, keep = field(sx*d, d); h = np.maximum(h, .0115*K.smooth(0, .12, f)*keep); return h-lack*K.smooth(.34+.40*w_, 1., f)*(.016+.6*np.maximum(h, 0)), ov, X, Y
+        for f in fs: d = d0+(dc-d0)*f; h = prof(f, d)[0]; rows.append((sx*d, d, z1+np.where(h > 0, h, np.maximum(h, -.012))+.0006*(f == 0))); cols.append(h)
+        h, ov, X, Y = prof(1., np.full(n, dc)); t = np.clip(h/.035, 0, 1); st = K.smooth(STEP_W/2+.20, STEP_W/2+.06, np.abs(X))*(Y < 0); A = (.040+(.004+.020*ov)*t*(1-st)-.006*st)*K.smooth(.02, .20, t); Bu, Bd = np.maximum(h, -.01)*.80, (.012+.022*ov)*t*(1-st)+.004
         for a_ in (68, 44, 20, -8, -38, -70, -92): c, s_ = math.cos(math.radians(a_)), math.sin(math.radians(a_)); d = dc+A*c; rows.append((sx*d, d, z1+np.maximum(h, -.01)-Bu+(Bu if s_ > 0 else Bd)*s_)); cols.append(h*0+(.05 if a_ > -20 else .012))
-        P = np.array([np.stack([x, -d, z], -1) for x, d, z in rows]); ha = np.array(cols); m = np.maximum.reduce([ha[:-1, :-1], ha[1:, 1:], ha[1:, :-1], ha[:-1, 1:]]) > 0; hm = np.maximum(h[:-1], h[1:]) > .004; m[7:] &= hm; ds = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, n//2], axis=0), axis=1))]; UV = np.stack([P[..., 0]*.8+.21*k, np.broadcast_to(-ds[:, None]*.8, P.shape[:2])], -1); C = K.lerp(np.array([.82, .89, .98]), np.ones(3), K.smooth(.0, .035, ha)[..., None]); tmp = G.MB('t', None); G.add_grid(tmp, P, UV, C, flip=True, mask=m); sn.extend(tmp, G.side_xf(k))
+        P = np.array([np.stack([x, -d, z], -1) for x, d, z in rows]); ha = np.array(cols); m = np.maximum.reduce([ha[:-1, :-1], ha[1:, 1:], ha[1:, :-1], ha[:-1, 1:]]) > 0; hm = np.maximum(h[:-1], h[1:]) > 0; m[len(fs)-1:] &= hm; ds = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, n//2], axis=0), axis=1))]; UV = np.stack([P[..., 0]*.8+.21*k, np.broadcast_to(-ds[:, None]*.8, P.shape[:2])], -1); C = K.lerp(np.array([.82, .89, .98]), np.ones(3), K.smooth(.0, .035, ha)[..., None]); tmp = G.MB('t', None); G.add_grid(tmp, P, UV, C, flip=True, mask=m); sn.extend(tmp, G.side_xf(k))
+        # 눈이 쓸려 나간 바깥 턱에는 가루만 남는다: 눈이 두꺼웠던 쪽일수록 짙다
+        fd = np.array([.46, .60, .72, .83, .93, 1.03]); D_ = d0+(dc-d0)*fd[:, None]; X_ = sx*D_; h_ = np.stack([prof(min(f, 1.), d)[0] for f, d in zip(fd, D_)]); v_ = K.lerp(.34, .955, K.smooth(-.017, .0005, h_)); mk = np.minimum.reduce([h_[:-1, :-1], h_[1:, 1:], h_[1:, :-1], h_[:-1, 1:]]) < .001
+        if mk.any(): tmp = G.MB('t', None); G.add_grid(tmp, np.stack([X_, -D_, np.full_like(X_, z1+.0009)], -1), np.stack([X_/1.6+.23*k, v_], -1), np.ones(3), flip=True, mask=mk); du.extend(tmp, G.side_xf(k))
     # 계단 눈: 앞으로 둥글게 넘치고, 올라간 발자국이 하나씩 찍혀 있다
     for i in range(N_ST):
         zt = z1-RISE*(i+1); yf = -BH-STEP_D*i-STEP_D; hw = STEP_W/2+.002; fx = FOOT[N_ST-1-i][0]; x = np.unique(np.r_[np.linspace(-hw, hw, 34), fx+np.linspace(-.088, .088, 17)]); x = x[np.r_[True, np.diff(x) > .0045]]; x[-1] = hw; n = len(x); yb = yf+STEP_D+.012
@@ -245,15 +269,22 @@ def yard_snow(mats):
     top = SOMAE[:int(np.argmin(SOMAE[:, 0]))]; top = top[(top[:, 0] < .0) & (top[:, 0] > -.955)]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(top, axis=0), axis=1))]; u = np.linspace(0, 1, 30); path = np.stack([np.interp(u*l[-1], l, top[:, j]) for j in range(2)], -1); tg = np.gradient(path, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True); no = np.stack([tg[:, 1], -tg[:, 0]], -1)
     for sx in (-1, 1):
         w = np.array([-1.0, -1.06, -.92, -.62, -.22, .22, .62, .92, 1.06, 1.0]); prof = np.array([-.35, .05, .52, .86, 1., 1., .86, .52, .05, -.35]); en = np.sqrt(np.clip(np.minimum(u/.05, (1-u)/.07), 0, 1)); th = (.050+.016*nz(u*.7, .3, 141+sx, 6, 4)+.006*nz(u*.7, .6, 143+sx, 15, 3))*en; wd = (.079+.006*nz(u*.7, .8, 145+sx, 9, 3))*(.80+.20*en); pr = np.where(prof < 0, prof*.036, prof*th[:, None]); P = np.stack([sx*(STEP_W/2+.082)+wd[:, None]*w, -BH+path[:, :1]+no[:, :1]*pr, z1+path[:, 1:]+no[:, 1:]*pr], -1); G.add_grid(sn, P, np.stack([np.broadcast_to(w*.075, P.shape[:2]), np.broadcast_to(u[:, None]*.8, P.shape[:2])], -1), np.ones(3), flip=True)
-    # 섬돌: 가장자리를 따라 남은 눈띠와 안쪽으로 흩어진 가루. 가운데는 신을 벗느라 쓸렸다
-    n = 97; t = np.linspace(0, TAU, n); rr = 1+.05*np.sin(3*t+1)+.035*np.sin(5*t+2.2)+.02*np.sin(9*t); sq = (np.abs(np.cos(t))**4.2+np.abs(np.sin(t))**4.2)**(-1/4.2)*rr; pt = lambda q: np.stack([.56*q*sq*np.cos(t), -2.795+.195*q*sq*np.sin(t)], -1); loop = lambda x: np.where(np.arange(n) == n-1, x[0], x); a = loop(nz(t/TAU, .3, 151, 5, 4)); b = loop(nz(t/TAU, .6, 152, 17, 3)); wd = np.clip(K.smooth(-.75, .55, np.cos(t-math.radians(215)))+.55*a+.12*b, 0, 1.15); qi = np.clip(.955-.30*wd-.07*b*wd, .50, .953); T_ = .0005+.027*np.clip((wd-.10)/.9, 0, 1.1)*(1+.25*b)
-    rows = [(qi+(.955-qi)*u, .1575+T_*(1-(1-u)**2.4)-.004*(u == 0)) for u in (0, .10, .28, .52, .78, 1.)]; ov = (.004+.014*wd)
-    for a_ in (62, 34, 4, -30, -66, -95): c, s_ = math.cos(math.radians(a_)), math.sin(math.radians(a_)); rows.append((.955+(.036+ov/.35)*c*.9, .1575-.010*(1-np.clip(wd*2, 0, 1))+T_*.25+(T_*.75 if s_ > 0 else .020+.010*b)*s_))
-    P = np.array([np.concatenate([pt(q), (z1+z)[:, None]], 1) for q, z in rows]); G.add_grid(sn, P, np.stack([t/TAU*2.2+0*P[..., 0], np.linspace(0, .22, len(rows))[:, None]+0*P[..., 0]], -1), np.ones(3), flip=True, mask=np.broadcast_to(np.maximum(wd[:-1], wd[1:]) > .10, (len(rows)-1, n-1)))
-    P = np.array([np.concatenate([pt(q), np.full((n, 1), z1+.1592)], 1) for q in (.94, .66, .34)]); G.add_grid(du, P, np.stack([np.broadcast_to(t/TAU*2., (3, n)), np.broadcast_to(np.array([.99, .52, .03])[:, None], (3, n))], -1), np.ones(3), flip=False)
+    # 섬돌: 가장자리를 따라 남은 눈띠와 안쪽으로 흩어진 가루. 가운데는 신을 벗느라 쓸렸다. 눈띠의 안쪽 끝줄 = 눈막의 첫줄
+    n = 97; t = np.linspace(0, TAU, n); loop = lambda x: np.where(np.arange(n) == n-1, x[0], x); a = loop(nz(t/TAU, .3, 151, 5, 4)); b = loop(nz(t/TAU, .6, 152, 17, 3)); wd = np.clip(K.smooth(-.75, .55, np.cos(t-math.radians(215)))+.42*a+.06*b, 0, 1.15); qi = np.clip(.955-.30*wd-.02*b*wd, .50, .953); T_ = .0005+.027*np.clip((wd-.10)/.9, 0, 1.1)*(1+.25*b)
+    rows = []
+    for u in (0, .14, .32, .54, .78, 1.): q = qi+(.955-qi)*u; p = slab(q, t); p[:, 2] += .0022+T_*(.35*(1-(1-u)**2.4)+.65*u*u*(3-2*u)); rows.append(p)
+    ov = (.004+.014*wd); top = z1+.1575
+    for a_ in (62, 34, 4, -30, -66, -95): c, s_ = math.cos(math.radians(a_)), math.sin(math.radians(a_)); p = slab(.955+(.036+ov/.35)*c*.9, t); p[:, 2] = top-.010*(1-np.clip(wd*2, 0, 1))+T_*.25+(T_*.75 if s_ > 0 else .020+.010*b)*s_; rows.append(p)
+    P = np.array(rows); G.add_grid(sn, P, np.stack([t/TAU*2.2+0*P[..., 0], np.linspace(0, .22, len(rows))[:, None]+0*P[..., 0]], -1), np.ones(3), flip=True, mask=np.broadcast_to(np.maximum(wd[:-1], wd[1:]) > .10, (len(rows)-1, n-1)))
+    v0 = K.lerp(.40, .965, K.smooth(.08, .45, wd)); P, UV = [], []
+    for g in (0, .12, .30, .60, 1.): p = slab(qi*(1-g)+.20*g, t); p[:, 2] += .0022; P.append(p); UV.append(np.stack([t/TAU*2., v0*(1-g)+.065*g], -1))
+    G.add_grid(du, np.array(P), np.array(UV), np.ones(3))
     # 드나드는 자리의 기단 윗면: 밟혀 얇아진 눈가루
-    X, Y = np.meshgrid(np.linspace(-1.05, 1.05, 7), np.array([-BH+.012, -2.80, -2.48])); G.add_grid(du, np.stack([X, Y, np.full_like(X, z1+.0016)], -1), np.stack([X/1.3+.3, np.array([.72, .40, .10])[:, None]+0*X], -1), np.ones(3))
+    X, Y = np.meshgrid(np.linspace(-.64, .64, 9), np.array([-BH+.014, -2.90, -2.70, -2.46])); G.add_grid(du, np.stack([X, Y, np.full_like(X, z1+.0016)], -1), np.stack([X/1.3+.3, np.array([.80, .62, .42, .12])[:, None]+0*X], -1), np.ones(3))
     return sn, du
+
+
+FILM = .0029    # 눈막이 뜨는 높이(m): 널의 기울기와 휨보다 살짝 높다
 
 
 def inner_snow(mats):
@@ -261,15 +292,17 @@ def inner_snow(mats):
     sn = G.MB('pav_floor_snow', mats['snow'])
     dust = G.MB('pav_floor_dust', mats['dust'])
     for k, n, amp in ((2, 150, 1.), (3, 130, .9), (1, 60, .45)):
-        # 하방에 기대어 쌓인 얇은 눈: 폭이 일렁이는 낮은 둔덕
-        x = np.linspace(-2.36, 2.36, n); X = np.broadcast_to(x, (9, n)); a = nz(x/5.3+.31*k, .3, 161+k, 6, 4, .5); b = nz(x/5.3+.31*k, .8, 171+k, 22, 3, .5); wd = np.clip(.070+.105*a+.022*b, .0, .30)*amp
+        # 하방에 기대어 쌓인 얇은 눈: 폭이 일렁이는 낮은 둔덕. 끝줄은 눈막의 높이로 잦아든다
+        x = np.linspace(-2.36, 2.36, n); X = np.broadcast_to(x, (9, n)); a = nz(x/5.3+.31*k, .3, 161+k, 6, 4, .5); b = nz(x/5.3+.31*k, .8, 171+k, 22, 3, .5); wd = np.clip(.070+.105*a+.022*b, .0, .30)*amp; lv = FILM+.0006*(k == 2)
         for sx in (-1, 1): wd = wd+.15*amp*np.exp(-((x-sx*2.2)/.20)**2)
-        ht = np.clip(.018+.030*a+.006*b, .0, .05)*amp**.5; q = np.linspace(0, 1, 9)[:, None]; dd = 2.374-wd[None]*q; Z = np.where(wd[None] > .012, ht[None]*(1-q)**1.6+.0032*(1-q**6)-.0040*(q > .97), -.01); col = np.minimum(np.hypot(X-2.2, dd-2.2), np.hypot(X+2.2, dd-2.2)); Z = np.where(col < .152, np.maximum(Z, .012), Z)
-        P = np.stack([X, -dd, Z], -1); m = (wd[:-1] > .012) & (wd[1:] > .012); C = K.lerp(np.array([.56, .79, 1.]), np.array([.68, .87, 1.]), K.smooth(.0, .015, Z)[..., None]); tmp = G.MB('t', None); G.add_grid(tmp, P, np.stack([X, dd], -1)*.8+.17*k, C, flip=False, mask=np.broadcast_to(m, (8, n-1))); sn.extend(tmp, G.side_xf(k))
-        # 눈가루 데칼: 마루 위 1.6 mm. 널의 기울기보다 높게 띄운다
-        W = [.80, .74, .74, .74][k] if k != 1 else .42; x = np.linspace(-2.36, 2.36, 9); d = np.array([2.374, 2.374-W/2, 2.374-W]); X, Dd = np.meshgrid(x, d); tmp = G.MB('t', None); G.add_grid(tmp, np.stack([X, -Dd, np.full_like(X, .0026+.0006*(k == 2))], -1), np.stack([X/1.55+.37*k, 1-(2.374-Dd)/W*.985-.008], -1), np.ones(3)*1., flip=False); dust.extend(tmp, G.side_xf(k))
+        wd = np.clip(wd-.012, 0, None); ht = np.clip(.018+.030*a+.006*b, .004, .05)*amp**.5*K.smooth(0, .06, wd); q = np.linspace(0, 1, 9)[:, None]; dd = 2.374-wd[None]*q; Z = lv+ht[None]*(1-q)**1.7; col = np.minimum(np.hypot(X-2.2, dd-2.2), np.hypot(X+2.2, dd-2.2)); Z = np.where((col < .152) & (q < .95), np.maximum(Z, .012), Z)
+        P = np.stack([X, -dd, Z], -1); m = (wd[:-1] > .002) & (wd[1:] > .002); C = K.lerp(np.array([.58, .81, 1.]), np.array([.68, .87, 1.]), K.smooth(.0, .015, Z-lv)[..., None]); tmp = G.MB('t', None); G.add_grid(tmp, P, np.stack([X, dd], -1)*.8+.17*k, C, flip=False, mask=np.broadcast_to(m, (8, n-1))); sn.extend(tmp, G.side_xf(k))
+        # 눈막: 둔덕이 끝나는 줄에서 시작해 안쪽으로 흩어진다. 트인 남쪽 끝에서는 기둥 쪽으로 좁아진다.
+        # 첫 줄은 둔덕 밑으로 8 mm 들어가 두 메시의 칸 수가 달라 생기는 실금을 가린다
+        xf = np.linspace(-2.15, 2.15, 56); e = 2.374-np.interp(xf, x, wd); W = (.76 if k != 1 else .46)*(.88+.40*nz(xf/5.3+.2*k, .55, 221+k, 5, 3, .5)); s_ = {1: -1, 3: 1}.get(k, 0); W = W*(.22+.78*K.smooth(0, .8, 2.15-s_*xf)) if s_ else W; f = np.array([0, .10, .27, .50, .76, 1.])[:, None]; Dd = e-W*f+.008*(f == 0); Xf = np.broadcast_to(xf, Dd.shape)
+        tmp = G.MB('t', None); G.add_grid(tmp, np.stack([Xf, -Dd, np.full_like(Dd, lv)], -1), np.stack([Xf/1.55+.37*k, .965-.90*np.broadcast_to(f, Dd.shape)], -1), np.ones(3)); dust.extend(tmp, G.side_xf(k))
         # 난간 밖 좁은 턱
-        x = np.linspace(-2.54, 2.54, 60); d = np.array([2.455, 2.485, 2.515, 2.535, 2.548, 2.556]); X, Dd = np.meshgrid(x, d); h = amp*(.026+.012*nz(X/4.+.3*k, Dd, 181+k, 14, 4))*roundoff(2.558-Dd, .04); 
+        x = np.linspace(-2.54, 2.54, 60); d = np.array([2.455, 2.485, 2.515, 2.535, 2.548, 2.556]); X, Dd = np.meshgrid(x, d); h = amp*(.026+.012*nz(X/4.+.3*k, Dd, 181+k, 14, 4))*roundoff(2.558-Dd, .04)
         if k in (1, 3): h = np.where((X*(1 if k == 3 else -1)) > 2.36, -.01, h)
         y = -d[::-1]; pad(sn, x, y, .0, h[::-1], M=G.side_xf(k))
         # 돌난대 위 눈 줄
@@ -282,4 +315,4 @@ def build(mats):
     st = G.MB('pav_shoes', mats['straw']); ys, yd = yard_snow(mats)
     for (x, y, a, mir, sd) in ((-.075, -2.80, .10, False, 1), (.062, -2.775, -.20, True, 2)): shoe(st, ys, G.trans(x, y, SHOE_Z+.001)@G.rotz(a), mir, sd)
     fs, du = inner_snow(mats)
-    return [K.tag(floor(mats), 'inner'), K.tag(columns(mats), 'inner'), K.tag(railing(mats), 'inner'), K.tag(fs.make(sharp=80, weighted=False), 'inner'), K.tag(du.make(sharp=80, weighted=False), 'inner'), K.tag(base(mats), 'yard'), K.tag(ys.make(sharp=80, weighted=False), 'yard'), K.tag(yd.make(sharp=80, weighted=False), 'yard'), K.tag(st.make(sharp=60, weighted=False), 'yard')]
+    return [K.tag(floor(mats), 'inner'), K.tag(columns(mats), 'inner'), K.tag(railing(mats), 'inner'), K.tag(fs.make(sharp=80, weighted=False, weld=2e-5), 'inner'), K.tag(du.make(sharp=80, weighted=False), 'inner'), K.tag(base(mats), 'yard'), K.tag(ys.make(sharp=80, weighted=False, weld=2e-5), 'yard'), K.tag(yd.make(sharp=80, weighted=False), 'yard'), K.tag(st.make(sharp=60, weighted=False), 'yard')]

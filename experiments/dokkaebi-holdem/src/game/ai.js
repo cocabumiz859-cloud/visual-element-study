@@ -264,10 +264,11 @@ function imagine(v, me, samples, rng, hunch) {
       const u = clamp(rng(), 0.02, 0.98)
       foeSlack[t * K + k] = 0.06 * Math.log((1 - u) / u)
     }
-    let lo = bl, hi = bh, need = toCome
-    while (need > 0) {
-      const c = pack[(rng() * n) | 0]
-      if (((LO[c] & (ul | lo)) | (HI[c] & (uh | hi)))) continue
+    let lo = bl, hi = bh
+    for (let need = toCome, left = n; need > 0;) {       // 뽑은 카드는 뒤로 빼 두니, 어떤 난수가 와도 몇 번 안에 끝난다
+      const j = (rng() * left--) | 0, c = pack[j]
+      pack[j] = pack[left]; pack[left] = c
+      if ((LO[c] & ul) | (HI[c] & uh)) continue          // 상대가 쥔 카드
       lo |= LO[c]; hi |= HI[c]; need--
     }
     mineAt[t] = scoreMask(lo | ml, hi | mh)
@@ -295,7 +296,37 @@ function imagine(v, me, samples, rng, hunch) {
   }
 
   /**
-   * to 까지 올렸을 때 남는 돈(지금 접는 것을 0 으로 본다).
+   * 끝까지 갔을 때 남는 돈의 표(지금 접는 것을 0 으로 본다). add = 지금 새로 내는 돈, pay[k] = 상대마다 더 내는 돈.
+   * 나를 이긴 사람이 낸 금액까지는 그 사람의 팟이고, 그 위에 쌓인 돈(곁 팟과 아무도 받지 못해 돌아오는 돈)은 내 것이다.
+   *   table[who * (K + 1) + j]  who = 남은 상대(비트 묶음), j = 나를 이긴 사람 중 가장 많이 낸 상대의 번호 + 1 (없으면 0)
+   */
+  const settle = (add, pay) => {
+    const top = v.put[v.seat] + add, table = new Float64Array((1 << K) * (K + 1))
+    for (let who = 1; who < 1 << K; who++) {
+      const paid = v.put.slice()
+      paid[v.seat] = top
+      for (let k = 0; k < K; k++) if ((who >> k) & 1) paid[foes[k]] += pay[k]
+      const upTo = (x) => paid.reduce((sum, p) => sum + Math.min(p, x), 0)
+      for (let j = 0; j <= K; j++) table[who * (K + 1) + j] = weigh(upTo(top) - (j ? upTo(Math.min(top, paid[foes[j - 1]])) : 0) - add)
+    }
+    return table
+  }
+  /** 표본 t 에서 who 와 겨룬 결과. 비기면 그만큼의 확률로 이겼다고 친다. */
+  const outcome = (t, who, table, paid) => {
+    let beat = 0, even = 0, ties = 0
+    for (let k = 0; k < K; k++) {
+      if (!((who >> k) & 1)) continue
+      const s = foeAt[t * K + k]
+      if (s > mineAt[t]) { if (!beat || paid[k] > paid[beat - 1]) beat = k + 1 }
+      else if (s === mineAt[t]) { ties++; if (!even || paid[k] > paid[even - 1]) even = k + 1 }
+    }
+    const at = who * (K + 1), won = table[at + beat]
+    if (!ties || (beat && paid[even - 1] <= paid[beat - 1])) return won
+    return (won + ties * table[at + even]) / (ties + 1)
+  }
+
+  /**
+   * to 까지 올렸을 때 남는 돈.
    * 상대마다 자기가 받는 값(팟 오즈)에 맞는 패만 따라온다고 보고, 다 접으면 팟을, 아니면 끝까지 간 결과를 센다.
    */
   const loose = foes.map((s) => {
@@ -310,27 +341,35 @@ function imagine(v, me, samples, rng, hunch) {
     for (const s of foes) reach = Math.max(reach, v.bets[s] + v.stacks[s])
     const add = Math.min(to, reach) - v.bets[v.seat]
     const pay = foes.map((s) => clamp(to - v.bets[s], 0, v.stacks[s]))
-    const cut = foes.map((s, k) => (v.stacks[s] === 0 ? 9 : loose[k] * calling(v, pay[k] / (P + add + pay[k]), pay[k], pay[k] >= v.stacks[s])))
+    // 더 낼 것이 없는 상대(올인했거나 이미 그만큼 낸 사람)는 접을 일도 없다
+    const cut = foes.map((s, k) => (pay[k] === 0 ? 9 : loose[k] * calling(v, pay[k] / (P + add + pay[k]), pay[k], pay[k] >= v.stacks[s])))
+    const table = settle(add, pay), paid = foes.map((s, k) => v.put[s] + pay[k]), taken = weigh(P)
     let ev = 0, folds = 0, called = 0
-    const taken = weigh(P), lost = weigh(-add)
     for (let t = 0; t < N; t++) {
-      let ties = 1, any = false, total = P + add
+      let who = 0, ties = 1
       for (let k = 0; k < K; k++) {
         if (foeQ[t * K + k] > cut[k] + foeSlack[t * K + k] * (cut[k] < 9 ? 1 : 0)) continue
-        any = true
-        total += pay[k]
+        who |= 1 << k
         const s = foeAt[t * K + k]
         if (s > mineAt[t]) ties = 0
         else if (s === mineAt[t] && ties) ties++
       }
-      if (!any) { ev += taken; folds++ } else if (!ties) ev += lost
-      else { called += 1 / ties; ev += weigh(total / ties - add) }
+      if (!who) { ev += taken; folds++; continue }
+      if (ties) called += 1 / ties
+      ev += outcome(t, who, table, paid)
     }
     return { ev: ev / N, folds: folds / N, called: folds < N ? called / (N - folds) : 1 }
   }
 
-  /** 이길 확률 p 로 call 냥을 받았을 때 남는 돈 */
-  const stay = (p, call) => p * weigh(v.winnable) + (1 - p) * weigh(-call)
+  /** call 냥을 받고 use 인 상대들과 끝까지 갔을 때 남는 돈. keep = 끝까지 가지 못하는 만큼 승률을 깎는 비율 */
+  const stay = (keep, call, use = () => true) => {
+    const who = foes.reduce((bits, s, k) => bits | (use(s) ? 1 << k : 0), 0)
+    if (!who) return weigh(v.winnable)
+    const table = settle(call, foes.map(() => 0)), paid = foes.map((s) => v.put[s])
+    let sum = 0
+    for (let t = 0; t < N; t++) sum += outcome(t, who, table, paid)
+    return Math.min(weigh(v.winnable), keep * (sum / N) + (1 - keep) * weigh(-call))
+  }
 
   return { foes, share, raise, stay, heat }
 }
@@ -410,8 +449,9 @@ const wobble = (rng) => rng() + rng() + rng() - 1.5
 /**
  * 도깨비는 첫닭 울음을 무서워한다. 동이 틀 무렵이면 기세가 꺾여, 올인 앞에서 셈보다 조금씩 더 망설인다.
  * 큰소리치던 허생원이 가장 먼저 움찔하고, 범 영감은 거의 끄떡없다. 밤새 버틴 나그네가 판을 훔칠 때가 이때다.
+ * 다만 막판에 뒤처져 있으면 겁보다 조급함(hurry)이 앞선다. 어차피 이대로는 지는 밤이니 무서울 것이 없다.
  */
-const flinch = (v, me) => me.rooster * clamp((7 - v.handsLeft) / 6, 0, 1)
+const flinch = (v, me, hurry) => me.rooster * clamp((7 - v.handsLeft) / 6, 0, 1) * (1 - clamp(hurry, 0, 1))
 
 /** 새벽이 가까운데 뒤처져 있으면 초조해져 판을 키우고(+), 앞서 있으면 몸을 사린다(-) */
 function urgency(v, me) {
@@ -451,7 +491,10 @@ function preflop(v, me, mind, rng) {
   const deep = Math.min(mineTotal, reach) / bb              // 실제로 걸린 깊이(BB)
   const seatKind = Math.min(3, v.yetToAct.length)           // 뒤에 남은 사람 수
   const allin = { kind: 'allin', to: L.maxRaiseTo }
-  const cower = flinch(v, me)
+  const cower = flinch(v, me, hurry)
+  // 다 미는 맛과 겁. 겁은 새로 걸리는 돈만큼만 난다: 상대가 거의 빈손이면 말만 올인이지 무서울 것이 없다.
+  const risk = clamp((Math.min(mineTotal, reach) - L.myBet) / (3 * bb), 0, 1)
+  const daring = Math.max(0, -me.shove) + hurry * 0.5 - (Math.max(0, me.shove) + 1.6 * cower) * risk
 
   // 난데없는 올인
   if (L.canRaise && rng() < me.wild * clamp(26 / deep, 0.25, 1.5) * (raises > 1 ? 0.5 : 1)) return { act: allin, close: 0, wild: true }
@@ -476,41 +519,44 @@ function preflop(v, me, mind, rng) {
     else {
       options.push({ act: FOLD, ev: 0 })
       const limp = (share * 0.72 * (P + call) - call) / bb
-      if (deep > 4) options.push({ act: CALL, ev: limp, bias: me.sticky * 3 - 0.35 })
+      // 올릴 수 없는 자리(내 밑천이 콜에도 모자라거나 남은 상대가 모두 올인)에서는 받는 것이 곧 마지막 승부다.
+      if (!L.canRaise) options.push({ act: CALL, ev: mind.raise(L.myBet + call).ev / bb, bias: me.sticky * (call / bb) })
+      else if (deep > 4) options.push({ act: CALL, ev: limp, bias: me.sticky * 3 - 0.35 })
     }
     if (L.canRaise) {
-      options.push({ act: allin, ev: mind.raise(L.maxRaiseTo).ev / bb, bias: -me.shove - 1.6 * cower + hurry * 0.5 })
+      options.push({ act: allin, ev: mind.raise(L.maxRaiseTo).ev / bb, bias: daring })
       if (deep > 6 && p < cut) options.push({ act: raiseTo(v, bb * 2.2), ev: mind.raise(bb * 2.2).ev / bb, bias: -0.1 })
     }
-    return choose(options, 0.25, rng)
+    return choose(options, L.canRaise ? 0.25 : 0.25 * clamp(call / bb, 0.1, 1), rng)
   }
 
-  // 누군가 이미 올렸다
-  const inPot = new Set(v.history.filter((a) => a.kind !== 'fold' && a.kind !== 'check').map((a) => a.seat))
-  const share = mind.share((s) => inPot.has(s))
-  const final = call >= L.stack || mind.foes.every((s) => !inPot.has(s) || v.stacks[s] === 0)   // 받고 나면 더 걸 일이 없다
+  // 누군가 이미 올렸다. 겨룰 상대는 제 발로 들어온 사람과, 블라인드를 내다 밑천이 바닥나 어쩔 수 없이 끝까지 가는 사람
+  const came = new Set(v.history.filter((a) => a.kind !== 'fold' && a.kind !== 'check').map((a) => a.seat))
+  const inPot = (s) => came.has(s) || v.stacks[s] === 0
+  const final = call >= L.stack || mind.foes.every((s) => !inPot(s) || v.stacks[s] === 0)       // 받고 나면 더 걸 일이 없다
   const suitedOrPair = CA[i] >> 2 === CB[i] >> 2 || (CA[i] & 3) === (CB[i] & 3)
   const room = clamp((deep - 12) / 40, 0, 1)
   // 끝까지 가지 못하는 만큼 승률을 깎는다. 짝이나 같은 무늬는 깊을수록 덤이 있다.
   const keep = final ? 1 : clamp(0.86 + (v.behind === 0 ? 0.07 : -0.03) + (suitedOrPair ? 0.1 * room : -0.05 * room) - 0.03 * (v.nOpponents - 1), 0.6, 1.08)
-  const callEv = mind.stay(Math.min(1, share * keep), call) / bb
-  const scale = Math.max(1, call / bb)
+  const callEv = mind.stay(keep, call, inPot) / bb
+  const price = call / bb, scale = Math.max(1, price)
   const options = [{ act: FOLD, ev: 0 }]
-  // 낼 돈이 클수록 고집도 비싸진다. (너무 커지면 고집이 꺾인다)
-  options.push({ act: CALL, ev: callEv, bias: (-me.coldCall - 0.16 * cower + hurry * 0.08) * Math.min(scale * 3, 9) })
+  // 낼 돈이 클수록 고집도 비싸진다. (너무 커지면 고집이 꺾인다) 겁은 반대로 푼돈 앞에서는 나지 않는다.
+  const will = -me.coldCall - 0.16 * cower + hurry * 0.08
+  options.push({ act: CALL, ev: callEv, bias: will * Math.min((will < 0 ? price : scale) * 3, 9) })
   if (L.canRaise) {
     const again = raises === 1 ? me.reraise : me.reraise * 0.45
     if (deep <= 24) {
-      options.push({ act: allin, ev: mind.raise(L.maxRaiseTo).ev / bb, bias: (-me.shove - 1.6 * cower + hurry * 0.5) * 2 - 0.4 })
+      options.push({ act: allin, ev: mind.raise(L.maxRaiseTo).ev / bb, bias: daring * 2 - 0.4 * risk })
     }
     if (p < again || (raises === 1 && p > 0.14 && p < 0.55 && rng() < me.reraiseBluff)) {
       if (!(p < 0.02 && rng() < me.trap * 0.5)) {
-        const to = L.currentBet * between(rng, v.behind === 0 ? [2.7, 3.3] : [3.2, 4]) + (inPot.size - 1) * bb
+        const to = L.currentBet * between(rng, v.behind === 0 ? [2.7, 3.3] : [3.2, 4]) + (came.size - 1) * bb
         return { act: raiseTo(v, to), close: 0.4 }
       }
     }
   }
-  return choose(options, 0.3 + 0.05 * scale, rng)
+  return choose(options, (0.3 + 0.05 * scale) * clamp(price, 0.1, 1), rng)      // 푼돈에는 손도 떨리지 않는다
 }
 
 // ── 3. 셈: 플랍부터 ──────────────────────────────────────────────────────
@@ -568,7 +614,7 @@ function postflop(v, me, mind, rng) {
   const implied = drawing && !final ? Math.min(depth - call, P * 1.2) * (left === 2 ? 0.1 : 0.07) : 0
 
   const options = []
-  const stay = (mind.stay(Math.min(1, share * keep), call) + implied) / P
+  const stay = (mind.stay(keep, call) + implied) / P
   if (call === 0) options.push({ act: CHECK, ev: stay })
   else {
     options.push({ act: FOLD, ev: 0 })
@@ -576,7 +622,7 @@ function postflop(v, me, mind, rng) {
     let bias = me.sticky * (left ? 1 : 0.8) * cool + hurry * 0.08
     if (faced <= 0.42 && share > 0.07 && rng() < me.smallBet) bias += 0.16      // 그까짓 푼돈에 접으랴
     if (share < 0.05) bias = Math.min(bias, 0)
-    options.push({ act: CALL, ev: stay, bias })
+    options.push({ act: CALL, ev: stay, bias: Math.max(bias, -0.4 * call / P) })  // 망설임도 낼 돈에 견주어서
   }
 
   if (L.canRaise) {
@@ -599,7 +645,7 @@ function postflop(v, me, mind, rng) {
       options.push({ act, ev: ev / P, bias, bluff, folds, called })
     }
   }
-  return choose(options, me.mood, rng)
+  return choose(options, me.mood * (call ? clamp((6 * call) / P, 0.1, 1) : 1), rng)
 }
 
 // ── 5. 낌새 ──────────────────────────────────────────────────────────────

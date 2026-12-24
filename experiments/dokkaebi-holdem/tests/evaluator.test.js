@@ -84,24 +84,24 @@ test('까다로운 경우들', () => {
   // 바닥 여섯 장 스트레이트: 가장 높은 것
   assert.equal(E('4s 5d 6h 7c 8s 9d Ah').detail, '9 하이 스트레이트')
   // 세 쌍: 위의 두 쌍 + 남은 것 중 가장 높은 키커
-  assert.equal(E('As Ad Kc Kd Qh Qs 2c').detail, '에이스·킹 투 페어, 퀸 키커')
-  assert.equal(E('9s 9d 5c 5d 3h 3s Ac').detail, '9·5 투 페어, 에이스 키커')
+  assert.equal(E('As Ad Kc Kd Qh Qs 2c').detail, '에이스·킹 투페어, 퀸 키커')
+  assert.equal(E('9s 9d 5c 5d 3h 3s Ac').detail, '9·5 투페어, 에이스 키커')
   ties('9s 9d 5c 5d 3h 3s Ac', '9h 9c 5h 5s 2h 2s Ad', '셋째 쌍은 무의미')
   // 트리플 둘: 높은 트리플 + 낮은 트리플에서 두 장
-  assert.equal(E('8s 8d 8c 5d 5h 5s 2c').detail, '8 풀 하우스, 5 페어')
+  assert.equal(E('8s 8d 8c 5d 5h 5s 2c').detail, '8 풀하우스, 5 페어')
   beats('8s 8d 8c 5d 5h 5s 2c', '7s 7d 7c Ad Ah 5s 2c', '트리플 숫자가 먼저')
   // 트리플 + 두 쌍: 높은 쌍을 쓴다
-  assert.equal(E('4s 4d 4c Jd Jh 9s 9c').detail, '4 풀 하우스, 잭 페어')
+  assert.equal(E('4s 4d 4c Jd Jh 9s 9c').detail, '4 풀하우스, 잭 페어')
   // 포카드 키커는 일곱 장 중 가장 높은 한 장
   assert.equal(E('4s 4d 4c 4h Jh 9s 9c').detail, '4 포카드, 잭 키커')
   // 일곱 장 플러시: 위의 다섯 장만 센다
   ties('Ah Kh 9h 7h 6h 3h 2h', 'Ah Kh 9h 7h 6h 4s 2d', '여섯째·일곱째 장은 무의미')
   beats('Ah Kh 9h 7h 6h 3h 2h', 'Ah Kh 9h 7h 5h 3h 2h', '다섯째 장 차이')
   // 키커 하나하나
-  beats('As Ad Kc Qd 9h 3s 2c', 'Ah Ac Ks Qh 8h 3d 2d', '원 페어 셋째 키커')
-  ties('As Ad Kc Qd 9h 3s 2c', 'Ah Ac Ks Qh 9d 4d 2d', '원 페어 여섯째 장은 무의미')
-  beats('Qs Qd 7c 7d Kh 3s 2c', 'Qh Qc 7h 7s Jh 3d 2d', '투 페어 키커')
-  beats('Ah Kc 9d 7h 5s 3h 2d', 'As Kd 9c 7d 4h 3s 2c', '하이 카드 다섯째 장: 5 > 4')
+  beats('As Ad Kc Qd 9h 3s 2c', 'Ah Ac Ks Qh 8h 3d 2d', '원페어 셋째 키커')
+  ties('As Ad Kc Qd 9h 3s 2c', 'Ah Ac Ks Qh 9d 4d 2d', '원페어 여섯째 장은 무의미')
+  beats('Qs Qd 7c 7d Kh 3s 2c', 'Qh Qc 7h 7s Jh 3d 2d', '투페어 키커')
+  beats('Ah Kc 9d 7h 5s 3h 2d', 'As Kd 9c 7d 4h 3s 2c', '하이카드 다섯째 장: 5 > 4')
 })
 
 test('바닥이 더 세면 모두 비긴다', () => {
@@ -121,13 +121,13 @@ test('보여 줄 다섯 장은 완성된 족보가 먼저, 키커가 나중이�
 
 test('이름과 설명', () => {
   const list = [
-    ['Ah Kd 9c 7d 4h 3s 2c', '하이 카드', '에이스 하이, 킹 키커'],
-    ['Kh Kd Ac 7d 4h 3s 2c', '원 페어', '킹 원 페어, 에이스 키커'],
-    ['Kh Kd 7c 7d Ah 3s 2c', '투 페어', '킹·7 투 페어, 에이스 키커'],
+    ['Ah Kd 9c 7d 4h 3s 2c', '하이카드', '에이스 하이, 킹 키커'],
+    ['Kh Kd Ac 7d 4h 3s 2c', '원페어', '킹 원페어, 에이스 키커'],
+    ['Kh Kd 7c 7d Ah 3s 2c', '투페어', '킹·7 투페어, 에이스 키커'],
     ['Th Td Tc 7d Ah 3s 2c', '트리플', '10 트리플, 에이스 키커'],
     ['Ah Kd Qc Jd Th 3s 2c', '스트레이트', '에이스 하이 스트레이트'],
     ['Ah Jh 9h 7h 4h 3s 2c', '플러시', '에이스 하이 플러시'],
-    ['Kh Kd Kc 7d 7h 3s 2c', '풀 하우스', '킹 풀 하우스, 7 페어'],
+    ['Kh Kd Kc 7d 7h 3s 2c', '풀하우스', '킹 풀하우스, 7 페어'],
     ['Qh Qd Qc Qs 7h 3s 2c', '포카드', '퀸 포카드, 7 키커'],
     ['9h 8h 7h 6h 5h 3s 2c', '스트레이트 플러시', '9 하이 스트레이트 플러시'],
     ['Ad Kd Qd Jd Td 3s 2c', '로열 플러시', '다이아몬드 로열 플러시'],
@@ -142,14 +142,14 @@ test('이름과 설명', () => {
 
 test('쇼다운 설명: 똑같아 보이는 두 패는 승부를 가른 키커까지 적는다', () => {
   const show = (board, ...holes) => tellApart(holes.map((h) => E(`${h} ${board}`))).map((e) => e.detail)
-  assert.deepEqual(show('Tc Td 6h Ah Jh', '8d Ks', '5d 9d'), ['10 원 페어, 에이스·킹 키커', '10 원 페어, 에이스·잭 키커'])
-  assert.deepEqual(show('Tc Td 6h Ah 4s', 'Kd Qs', 'Ks Jd', '7c 2d'), ['10 원 페어, 에이스·킹·퀸 키커', '10 원 페어, 에이스·킹·잭 키커', '10 원 페어, 에이스·7 키커'])
+  assert.deepEqual(show('Tc Td 6h Ah Jh', '8d Ks', '5d 9d'), ['10 원페어, 에이스·킹 키커', '10 원페어, 에이스·잭 키커'])
+  assert.deepEqual(show('Tc Td 6h Ah 4s', 'Kd Qs', 'Ks Jd', '7c 2d'), ['10 원페어, 에이스·킹·퀸 키커', '10 원페어, 에이스·킹·잭 키커', '10 원페어, 에이스·7 키커'])
   assert.deepEqual(show('Ah 9c 7d 4s 2h', 'Kd Qs', 'Ks Jd'), ['에이스 하이, 킹·퀸 키커', '에이스 하이, 킹·잭 키커'])
   assert.deepEqual(show('Ah 9h 7h 4s 2c', 'Kh 3h', 'Qh Th'), ['에이스·킹 하이 플러시', '에이스·퀸 하이 플러시'])
   assert.deepEqual(show('8h 8d Ac 5s 3h', '8c Kd', '8s Qd'), ['8 트리플, 에이스·킹 키커', '8 트리플, 에이스·퀸 키커'])
   // 비긴 패, 족보가 다른 패, 첫 키커에서 이미 갈린 패는 그대로 둔다
-  assert.deepEqual(show('Tc Td 9h Ah Kh', '8d 2s', '5d 2c'), ['10 원 페어, 에이스 키커', '10 원 페어, 에이스 키커'])
-  assert.deepEqual(show('Tc Td 6h 4h 2s', 'Ad 5c', 'Kd Qc', '6c 3d'), ['10 원 페어, 에이스 키커', '10 원 페어, 킹 키커', '10·6 투 페어, 4 키커'])
+  assert.deepEqual(show('Tc Td 9h Ah Kh', '8d 2s', '5d 2c'), ['10 원페어, 에이스 키커', '10 원페어, 에이스 키커'])
+  assert.deepEqual(show('Tc Td 6h 4h 2s', 'Ad 5c', 'Kd Qc', '6c 3d'), ['10 원페어, 에이스 키커', '10 원페어, 킹 키커', '10·6 투페어, 4 키커'])
   // 무작위로: 점수가 다르면 설명도 다르고, 같으면 설명도 같다
   const rng = mulberry32(31)
   for (let i = 0; i < 6000; i++) {
@@ -163,15 +163,15 @@ test('describe: 두 장부터 일곱 장까지, 한 장 남은 큰 패를 귀띔
   const D = (h, b = '') => describe(parseAll(h), parseAll(b))
   assert.equal(D('As Ah').name, '포켓 에이스')
   assert.equal(D('7s 7h').name, '포켓 7')
-  assert.equal(D('Kd Qd').name, 'K-Q 수딧')
-  assert.equal(D('Qd Kd').name, 'K-Q 수딧')
-  assert.equal(D('9s Th').name, '10-9 오프수트')
+  assert.equal(D('Kd Qd').name, 'K · Q')
+  assert.equal(D('Qd Kd').name, 'K · Q')
+  assert.equal(D('9s Th').name, '10 · 9')
   assert.equal(D('As Ah').cat, -1)
-  assert.deepEqual([D('Kh 2d', 'Kd 7s 7c').name, D('Kh 2d', 'Kd 7s 7c').detail], ['투 페어', '킹·7 투 페어, 2 키커'])
+  assert.deepEqual([D('Kh 2d', 'Kd 7s 7c').name, D('Kh 2d', 'Kd 7s 7c').detail], ['투페어', '킹·7 투페어, 2 키커'])
   assert.equal(D('Ks Qs', 'Js 4s 2d').draw, '한 장이면 플러시')
   assert.equal(D('8d 9c', 'Tc Jh 2s').draw, '한 장이면 스트레이트')
   assert.equal(D('Ks Qs', 'Js Ts 2d').draw, '한 장이면 플러시나 스트레이트')
-  assert.equal(D('7d 7c', '7h Kh 2s').draw, '한 장이면 풀 하우스')
+  assert.equal(D('7d 7c', '7h Kh 2s').draw, '한 장이면 풀하우스')
   assert.equal(D('Ad Kc', 'Kh 7s 2d 9c').draw, '')
   assert.equal(D('2d 3c', 'Qh Js Th 9c').draw, '', '바닥만으로 되는 드로는 내 것이 아니다')
   assert.equal(D('Ks Qs', 'Js 4s 2d 7h 8c').draw, '', '리버 뒤에는 드로가 없다')
@@ -206,6 +206,28 @@ test('승률: 남은 카드가 적으면 모든 경우를 정확히 센다', () 
   // 리버 1:1 은 990 가지 전부: 최고의 패는 비기거나 이기기만 한다
   assert.equal(equity(parseAll('As Ks'), parseAll('Qs Js Ts 2d 2c'), 1), 1)
   assert.equal(equity(parseAll('2c 3d'), parseAll('Qs Js Ts As Ks'), 1), 0.5)
+})
+
+test('승률: 플랍과 턴의 올인은 남은 모든 경우를 느린 구현으로 하나하나 센 값과 똑같다', () => {
+  const scenes = [
+    [['Ah Kh', '9s 9d'], '9h 5h 2c'], [['As Kd', 'Ac Ks', '7h 6h'], 'Ad Kh 5h'], [['Qs Js', '2c 2d', 'Ah Td'], 'Ts 9s 2h'], [['8c 7c', '8d 7d'], '6c 5d Qh Qc'],
+  ]
+  for (const [hands, text] of scenes) {
+    const held = hands.map(parseAll), board = parseAll(text), known = new Set([...held.flat(), ...board])
+    const deck = freshDeck().filter((c) => !known.has(c)), share = held.map(() => 0)
+    let boards = 0
+    const count = (full) => {
+      const ranks = held.map((h) => rankBest([...h, ...full]))
+      const best = ranks.reduce((a, b) => (compare(a, b) >= 0 ? a : b)), top = ranks.filter((r) => compare(r, best) === 0).length
+      ranks.forEach((r, i) => { if (compare(r, best) === 0) share[i] += 1 / top })
+      boards++
+    }
+    for (let i = 0; i < deck.length; i++) {
+      if (board.length === 4) count([...board, deck[i]])
+      else for (let j = 0; j < i; j++) count([...board, deck[i], deck[j]])
+    }
+    equityOf(held, board).forEach((x, i) => assert.ok(Math.abs(x - share[i] / boards) < 1e-9, `${hands[i]} (${text}): ${x} ↔ ${share[i] / boards}`))
+  }
 })
 
 test('속도: 일곱 장 판정이 초당 30만 번을 넉넉히 넘는다', () => {

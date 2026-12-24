@@ -5,8 +5,10 @@ export const TEX = { scale: 1, aniso: 8, maxSize: 8192, bytes: 0, onBytes: null,
 /** 한꺼번에 풀면 휴대폰 메모리가 넘친다. 몇 장씩만 풀어서 바로 그래픽 메모리로 옮기고 원본은 버린다 */
 async function slot(f) { if (TEX.busy >= TEX.limit) await new Promise(r => TEX.wait.push(r)); TEX.busy++; try { return await f(); } finally { TEX.busy--; TEX.wait.shift()?.(); } }
 
+/** 한 번 놓친 파일은 숨을 고르고 두 번 더 받아 본다 */
+export async function grab(url) { for (let k = 0; ; k++) try { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url.split('/').pop()}`); return r; } catch (e) { if (k > 1) throw e; await new Promise(r => setTimeout(r, [400, 1300][k])); } }
 export async function fetchBlob(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
+  const r = await grab(url);
   if (!r.body || !TEX.onBytes) return r.blob();
   const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); TEX.onBytes(value.length); }
   return new Blob(parts, { type: r.headers.get('content-type') || '' });

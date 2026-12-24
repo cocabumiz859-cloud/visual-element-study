@@ -18,12 +18,15 @@ uniform float uTime, uDawn, uAllIn; uniform vec3 uLantPos, uLantCol; uniform vec
 uniform vec3 uLm; /* 라이트맵 배율: 등불, 달/하늘/해, 도깨비불 */ uniform float uWarm; /* 등불 세기 0..1+ (깜박임 포함) */
 uniform vec3 uFogCol, uFogGlow; uniform float uFogDen;
 uniform sampler2D tEnv; /* 위 절반 따뜻한 빛, 아래 절반 찬 빛. 각 6단 거칠기 */ uniform float uEnvScale; uniform vec3 uShW[9], uShC[9]; uniform float uEnvCool;
-uniform highp sampler2D tShadow; uniform mat4 uShadowM; uniform float uShadowOn, uShadowTexel;
+uniform highp sampler2D tShadow; uniform mat4 uShadowM; uniform float uShadowOn, uShadowTexel; uniform int uShadowTaps;
 `;
 
 export const LIGHTING = /* glsl */`
 #ifndef FIRE_W
 #define FIRE_W(i) 1.
+#endif
+#ifndef STAR_LIGHT
+#define STAR_LIGHT 1.15
 #endif
 #ifndef FIRE_WRAP
 #define FIRE_WRAP .1
@@ -58,7 +61,7 @@ float lantShadow(vec3 P,vec3 N,float bias){
   float near_=.14,far_=3.6;float zl=(near_*far_)/(far_-zR*(far_-near_));float blk=0.,cnt=0.;
   float sr=.085/zl;for(int i=0;i<8;i++){float z=textureLod(tShadow,c.xy+R*PD[i*2]*sr*.5,0.).r;if(z<zR){blk+=(near_*far_)/(far_-z*(far_-near_));cnt+=1.;}}
   if(cnt<.5)return 1.;blk/=cnt;float pen=clamp((zl-blk)/blk*.16,.0012,.12)/zl*.62;pen=max(pen,uShadowTexel*1.2);float s=0.;
-  for(int i=0;i<SHADOW_TAPS;i++){float z=textureLod(tShadow,c.xy+R*PD[i]*pen,0.).r;s+=step(zR,z);}return s/float(SHADOW_TAPS);
+  for(int i=0;i<uShadowTaps;i++){float z=textureLod(tShadow,c.xy+R*PD[i]*pen,0.).r;s+=step(zR,z);}return s/float(uShadowTaps);
 #endif
 }
 /* 달빛은 처마 밑으로 비스듬히 들어온다: 처마선보다 위로 지나가는 광선은 지붕에 막힌다 */
@@ -75,7 +78,9 @@ void shadeDynamic(Surf s,float sh,inout vec3 dif,inout vec3 spe){
   float mv=moonVis(s.P);if(mv>0.)addLight(s,uMoonDir,uMoonCol*mv,.02,wrap,dif,spe);
   if(uDawn>0.){float sv=smoothstep(2.62,2.2,s.P.y+uSunDir.y/max(abs(uSunDir.x),.05)*(3.55-s.P.x*sign(uSunDir.x)));addLight(s,uSunDir,uSunCol*uDawn*sv,.02,wrap,dif,spe);}
   for(int i=0;i<4;i++){vec3 F=uFirePos[i]-s.P;float f2=dot(F,F)+.012;float f=sqrt(f2);addLight(s,F/f,uFireCol[i]/f2*smoothstep(3.2,.6,f)*FIRE_W(i),.09/f*.5,FIRE_WRAP,dif,spe);}
-  dif+=ambient(s.N)*s.ao;
+  if(uAllIn>.01){ /* 올인: 빛나는 별자리 상이 아래에서 얼굴을 비춘다. 상 위의 가장 가까운 자리를 광원으로 삼는다 */
+    vec2 h=s.P.xz*min(1.,.40/max(length(s.P.xz),1e-3)); vec3 G=vec3(h.x,.362,h.y)-s.P; float g2=dot(G,G)+.03; G/=sqrt(g2); addLight(s,G,vec3(.34,.55,1.)*uAllIn*STAR_LIGHT*sat(.12-G.y)/g2,.25,wrap,dif,spe); }
+  dif+=ambient(s.N)*s.ao+uLantCol*uWarm/d2*(1.-s.ao)*.075*s.albedo; /* 골진 자리: 곁의 옷감이 되비춘 등불 빛 */
 }
 vec3 envSpec(Surf s){float nv=abs(dot(s.N,s.V));vec3 R=reflect(-s.V,s.N);vec2 b=envBRDF(s.rough,nv);float so=sat(pow(nv+s.ao,exp2(-16.*s.rough-1.))-1.+s.ao)*s.specOcc;vec3 r=envMap(R,s.rough)*(s.F0*b.x+b.y)*so;
 #ifdef SHEEN

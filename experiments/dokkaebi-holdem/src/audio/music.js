@@ -1,6 +1,6 @@
 // 음악 지휘자: 악보의 가락을 장면·긴장·밤의 깊이에 맞춰 엮는다.
 // 메기고 받는 짜임, 두세 판에 한 번 찾아오는 침묵, 같은 가락의 조금씩 다른 손놀림으로 오래 들어도 물리지 않게 한다.
-import { makeRng, clamp, lerp, smooth, mix } from './dsp.js';
+import { makeRng, clamp, lerp, smooth } from './dsp.js';
 import * as S from './score.js';
 import { gestures, pluckJob, breaths, stringOf } from './hand.js';
 import { PLUCK_PRE } from './strings.js';
@@ -25,7 +25,7 @@ export class Music {
       if (this.au.offline) this.au._later(t + f * 7, kill); else setTimeout(kill, f * 7000);
     }
     const g = {}; for (const k of ['gaya', 'geo', 'dae', 'perc']) { g[k] = c.createGain(); g[k].gain.value = 1; g[k].connect(this.au.bus[k]); }
-    this.lv = { title: 1.15, allin: 1.15, lose: 1.2, dawn: .95, win: .95 }[scene] || 1;
+    this.lv = { title: 1.15, allin: 1.36, lose: 1.45, dawn: .95, win: .74 }[scene] || 1;
     this.take = { scene, alive: true, g, q: [], src: new Set(), str: new Map(), head: t + delay, gen: this[scene] ? this[scene]() : this.table() };
     this.setTension(this.tension);
   }
@@ -33,7 +33,8 @@ export class Music {
   setTension(x) {
     this.tension = x; const k = this.take; if (!k) return;
     // 북소리는 다음 장단을 기다리지 않고 바로 긴장을 따라간다
-    k.g.perc.gain.setTargetAtTime(k.scene === 'table' ? lerp(.62, 1, smooth(.1, .8, x)) : 1, this.au.ctx.currentTime, .8);
+    const v = k.scene === 'table' ? lerp(.62, 1, smooth(.1, .8, x)) : 1; if (Math.abs(v - (k.pv ?? 9)) < .012) return; k.pv = v; // 프레임마다 불러도 괜찮게
+    const p = k.g.perc.gain, t = this.au.ctx.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, .8);
   }
 
   tick(now) {
@@ -53,17 +54,17 @@ export class Music {
   // ───────────── 굽고 예약하기 ─────────────
 
   _stage(k, e, now) {
-    const au = this.au, pri = e.t - now < 1.2 ? 0 : 1;
+    const au = this.au, wait = e.t - now, pri = wait < 1.2 ? 0 : 1;
     if (e.type === 'fn') { e.fn(e.t); return; }
-    if (e.type === 'cue') { au._cue(e.name, e.t, e); return; }
+    if (e.type === 'cue') { if (e.name === 'heartbeat' && e.t < au.surge) e.gain *= 1.3; au._cue(e.name, e.t, e); return; }
     if (e.type === 'perc') { au._perc(e.name, e.v, (b) => this._voice(k, b, e.t, { bus: 'perc', gain: e.gain, pan: e.pan, rate: e.rate || 1 })); return; }
     if (e.type === 'str') {
       const j = pluckJob(e.inst, e.g, this.r.int(2));
-      au._note(j.key, pri, j.gen, (b) => this._voice(k, b, e.t - PLUCK_PRE, { bus: e.inst === 'geo' ? 'geo' : 'gaya', gain: e.gain, pan: e.pan, string: stringOf(e.g.n, e.inst) }));
+      au._note(j.key, pri, j.gen, (b) => this._voice(k, b, e.t - PLUCK_PRE, { bus: e.inst === 'geo' ? 'geo' : 'gaya', gain: e.gain, pan: e.pan, string: stringOf(e.g.n, e.inst) }), wait);
       return;
     }
-    if (e.type === 'dae') au._note(null, pri, (sr) => daegeum(sr, e.opt), (b) => this._voice(k, b, e.t, { bus: 'dae', gain: e.gain, pan: e.pan }));
-    if (e.type === 'aj') au._note(e.key, pri, (sr) => ajaeng(sr, e.opt), (b) => this._voice(k, b, e.t, { bus: 'geo', gain: e.gain, pan: e.pan }));
+    if (e.type === 'dae') au._note(null, pri, (sr) => daegeum(sr, e.opt), (b) => this._voice(k, b, e.t, { bus: 'dae', gain: e.gain, pan: e.pan }), wait);
+    if (e.type === 'aj') au._note(e.key, pri, (sr) => ajaeng(sr, e.opt), (b) => this._voice(k, b, e.t, { bus: 'geo', gain: e.gain, pan: e.pan }), wait);
   }
 
   _voice(k, buf, t, o) {
@@ -171,7 +172,7 @@ export class Music {
 
   *table() {
     let c = this._class(0), n = 0; yield .5;
-    for (;;) { c = this._class(c); this.lv = [1.3, 1.1, 1][c]; const M = this.mode(); if (c === 0) yield* this.calm(M, n); else if (c === 1) yield* this.mid(M, n); else yield* this.high(n); n++; }
+    for (;;) { c = this._class(c); this.lv = [1.28, 1.08, .93][c]; const M = this.mode(); if (c === 0) yield* this.calm(M, n); else if (c === 1) yield* this.mid(M, n); else yield* this.high(n); n++; }
   }
   _moved(c) { return this._class(c) !== c; }
 
@@ -229,17 +230,25 @@ export class Music {
 
   // ───────────── 모두 걸기 ─────────────
 
+  /** 심장이 점점 빨라진다. 네 박마다 켜가 하나씩 쌓이고, 스무 초쯤에 모두 숨을 멎었다가 북이 다시 깨운다 */
   *allin() {
-    const r = this.r; let bpm = 56, n = 0;
+    const r = this.r, A = S.ALLIN; let k = 0, n = 0;
+    const rate = (i) => 58 + 27 * (1 - Math.exp(-i / 24)) + 8 * clamp((this.tension - .5) * 2);
+    const ARC = ['heart', 'geo', 'trem', 'geo', 'pulse', 'climb', 'hold'], ROUND = ['strike', 'trem', 'geo', 'pulse', 'climb', 'hold'];
     this.low(S.parse("C2pV!/8"), this.T + .35, 1, { vel: .74 }); yield .3;
     for (;;) {
-      const s = 60 / bpm, T = this.T;
-      for (let b = 0; b < 8; b++) this.put(T + b * s, { type: 'cue', name: 'heartbeat', gain: lerp(.62, 1.05, clamp((n * 8 + b) / 40)) * (.96 + .08 * r()), music: true, quiet: true });
-      // 바탕: 아쟁 두 줄이 엇갈려 차올랐다 스러진다
-      this.bow('G2', T + (n ? 0 : 1.2) * s, 8.6 * s, { gain: .26, pan: -.10 }); this.bow(n % 4 === 3 ? 'Db3' : 'C3', T + 4 * s, 7.4 * s, { gain: n % 4 === 3 ? .15 : .19, pan: .16, vib: 24, slide: n % 4 === 1 });
-      if (n) { const g = this.pick('ag', S.ALLIN.geo); this.low(g, T, s, { vel: .60, hum: .012 }); if (n > 1 && r() < .55) this.lead(this.pick('aa', S.ALLIN.gay), T, s, { vel: .42, hum: .02 }); }
-      if (n % 3 === 2) for (let i = 0; i < 10; i++) this.put(T + 8 * s - 1.5 + i * .15, { type: 'perc', name: 'bukM', v: 1, gain: .05 + .030 * i, pan: 0, rate: .94 + .01 * r() }); // 멀리서 다가오는 북
-      n++; bpm = Math.min(72, bpm + 3.2); yield 8 * s;
+      const st = n < ARC.length ? ARC[n] : ROUND[(n - ARC.length) % ROUND.length], T = this.T, x = clamp(n / 6), quiet = st === 'hold';
+      let t = 0; for (let b = 0; b < 4; b++) { this.put(T + t, { type: 'cue', name: 'heartbeat', gain: (quiet ? 1.12 : lerp(.60, .92, x)) * (.96 + .08 * r()), rate: .98 + .06 * x, music: true, quiet: true }); t += 60 / rate(k + b); }
+      const s = t / 4; k += 4;
+      // 바탕: 아쟁 두 줄이 엇갈려 차올랐다 스러진다. 숨 멎는 마디에는 활도 멎는다
+      if (!quiet && st !== 'climb') { if (n % 2 === 0) this.bow('G2', T + (n ? 0 : .8) * s, 6 * s, { gain: lerp(.22, .32, x), pan: -.10, vib: 24, slide: n % 4 === 2 }); else this.bow(st === 'pulse' ? 'Db3' : 'C3', T + .3 * s, 5.4 * s, { gain: lerp(.16, .24, x), pan: .16, vib: 32 }); }
+      if (st === 'geo') this.low(this.pick('ag', A.geo), T, s, { vel: lerp(.58, .72, x), hum: .012 });
+      if (st === 'trem') { this.low(S.parse('C2V,/4'), T, s, { vel: .56 }); this.lead(this.pick('at', A.trem), T, s, { vel: .46, hum: .015 }); }
+      if (st === 'pulse' || st === 'climb') this.low(this.pick('ap', A.pulse), T, s, { vel: st === 'climb' ? .72 : .60, hum: .006 });
+      if (st === 'climb') { this.lead(this.pick('ac', A.climb), T, s, { vel: .54, gain: .84, hum: .006 }); for (let i = 0; i < 12; i++) this.put(T + t - s * 2.2 * (1 - i / 12), { type: 'perc', name: 'bukM', v: 1, gain: .06 + .036 * i, pan: 0, rate: .94 + .01 * r() }); } // 달려드는 북
+      if (quiet) this.sing(this.pick('ah', A.hold), T, s, { vel: .40, gain: .62 }); // 대금 한 줄기만 남는다
+      if (st === 'strike') { this.put(T + .004, { type: 'cue', name: 'buk', gain: .62, music: true, quiet: true }); this.low(S.parse("C2pV!/4"), T, s, { vel: .82 }); }
+      n++; yield t;
     }
   }
 
@@ -249,7 +258,7 @@ export class Music {
     const D = S.DAWN, r = this.r, s = .80; let n = 0; const u = 12 * s, q = quiet ? .8 : 1;
     const gay = (v = .54) => this.lead(this.vary(this.pick('dg', D.gay), .25), this.T, s, { vel: v * q, hum: .012 }), bass = (v = .52) => this.low(this.pick('db', D.bass), this.T, s, { vel: v * q });
     const J = (g) => { const P = S.JANGDAN.semachi; this.beat(P[r.int(2)] + P[2 + r.int(2)], this.T, s, { gain: g }); };
-    yield quiet ? 1.5 : .8;
+    yield quiet ? 1.5 : .8; if (!quiet && this.au._recent('rooster', 3)) yield 3.4; // 닭 울음이 홀로 새벽을 가르게 비켜 준다
     for (;;) {
       const F = n === 0 && !quiet ? ['g', 'D', 'Dj', 'sj', 'Dj', '-'] : quiet ? this.pick('dq', [['g', '-', 'd', '-'], ['s', '-', 'g', '-'], ['d', '-', 's', '-']]) : this.pick('df', [['sj', 'Dj', 'Dj', 'g', '-'], ['D', 's', 'Dj', 'Dj', '-'], ['g', 'Dj', 'sj', 'D', '-']]);
       for (const st of F) {
@@ -266,6 +275,11 @@ export class Music {
 
   *win() {
     const W = S.WIN, r = this.r, s = .212, u = 12 * s; yield .25;
+    if (this.au._recent('rooster', 3)) { // 이긴 새벽: 닭이 홀로 울고, 도깨비불이 하나씩 스러지는 동안 새벽 가락 한 장단, 그리고 해가 다 오르면 춤
+      const D = S.DAWN, v = .78, lv = this.lv; yield 3.2; this.lv = .95;
+      this.sing(this.pick('dd', D.dae), this.T, v, { vel: .52 }); this.lead(this.vary(this.pick('dg', D.gay), .25), this.T, v, { vel: .46, hum: .012 }); this.low(this.pick('db', D.bass), this.T, v, { vel: .50 });
+      yield 11.5 * v; this.lv = lv;
+    }
     if (this.au._recent('winBig', 2.5)) yield 4.7; // 큰 승리 소리가 먼저 말하게 비켜 준다
     else { this.lead(S.parse('G3/.4 C4/.4 D4/.4 G4/.4 C5v!/3'), this.T, s * .9, { vel: .7 }); this.beat('..O', this.T - .1, s, { gain: .7 }); yield 6 * s; }
     for (let i = 0; i < 4; i++) {

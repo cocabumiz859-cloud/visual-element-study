@@ -34,7 +34,7 @@ def coin():
     reset(); bpy.ops.import_scene.gltf(filepath=WORK+'/cards/coin.glb'); o = [o for o in bpy.data.objects if o.type == 'MESH'][0]; d = pack.merge(pack.corner_arrays(o), 'coin'); d['mat'] = 'coin'; pack.write_pak(OUT+'coin.bin', [pack.quantize(d)])
 
 def matte():
-    M = WORK+'/matte/'; J = [((M+n+'.webp', n), dict(q=q)) for n, q in (('pano_moon', 90), ('pano_dawn', 88), ('pano_alpha', 90), ('moon', 92), ('clouds', 86))]; pool(J)
+    M = WORK+'/matte/'; J = [((M+n+'.webp', n), dict(q=q)) for n, q in (('pano_moon', 90), ('pano_dawn', 88), ('pano_alpha', 90), ('pano_fx', 86), ('moon', 92), ('clouds', 86))]; pool(J)
 
 def scene():
     import scene_export; scene_export.main(part, pool, OUT)

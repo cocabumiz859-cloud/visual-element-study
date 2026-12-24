@@ -108,16 +108,15 @@ COL_V = 560/2048   # 기둥 텍스처 위쪽 이만큼이 주의초(높이 0.45 
 
 def paint_juui(c, w, h):
     """주의초: 기둥머리에 두른 비단 옷. 위에서 아래로 띠 → 연화·석류 줄 → 휘 → 늘어진 영락."""
-    k = 1.0; D.src(c, D.HAYEOP); c.rectangle(0, 0, w, h); c.fill(); y = 0
-    def band(q, a): 
+    D.src(c, D.HAYEOP); c.rectangle(0, 0, w, h); c.fill(); y = 0
+    def band(q, a):
         nonlocal y
         for t, col in q: c.rectangle(-2, y, w+4, t*a+.7); D.fill(c, col); y += t*a
     band([(10, D.MUK), (5, D.BUN)]+[(8, x) for x in D.RD[::-1]]+[(4, D.BUN), (3, D.MUK)]+[(7, x) for x in D.YL]+[(3, D.MUK), (4, D.BUN)]+[(8, x) for x in D.GR]+[(4, D.BUN), (3, D.MUK)], 1.0); y0 = y; n = 4; q = w/n
     # 아래로 늘어진 휘장: 휘를 90도 돌려 쓴다
-    zone = 214
     c.save(); c.translate(0, y0); c.rotate(math.pi/2); c.translate(0, -w)   # x: 아래쪽, y: 가로
     A = 78; bw = 40; x1 = h-y0-52
-    x = x1; seq = [D.GR, D.YL, D.RD, D.BL]
+    seq = [D.GR, D.YL, D.RD, D.BL]
     for i in range(n):
         c.save(); c.rectangle(-5, i*q-.5, h+10, q+1); c.clip(); c.translate(0, i*q); xe = D.hwi(c, x1, q, A, seq, bw, D.wave, 0, q, 3.6, 2.4); xe = D.sil(c, xe-1, q, A, D.wave, 0, q, .8); D.left_of(c, xe, q, A, D.wave, 0, q); D.fill(c, D.BL[2]); c.restore()
     for i in range(n):
@@ -145,8 +144,7 @@ def pav_column(w=1024, h=2048):
     key = np.abs(a-np.array(hx('#6e2a1d'))).sum(-1) < .05; pm = m[:, None]*(~key); pm = np.where((y > top-1)[:, None], 0, pm)
     fib = K.fbm(h, w, 8, 200, 3, .6, seed=67); big = K.fbm(h, w, 5, 5, 5, seed=68); fl = K.fbm(h, w, 22, 80, 5, .62, seed=69)+.4*big; flake = K.smooth(.52, .62, fl)
     al = al*(1+.13*big+.09*fib)[..., None]; lum = (al@np.array([.2126, .7152, .0722]))[..., None]; al = K.lerp(al, lum, .10); al = mix(al, L3('#8f7f66'), .75*flake); ck = np.clip((c.mean(-1) < .012)*1., 0, 1)
-    c = mix(c, al*(1-.0*ck)[..., None], pm); 
-    cr = 1-np.abs(K.fbm(h, w, 2, 22, 4, .5, seed=66+6)); 
+    c = mix(c, al*(1-.0*ck)[..., None], pm)
     hg = hg+pm*(.8*K.blur(srgb(lum[..., 0]), .8)-1.2*flake); r = np.where(pm > .5, np.clip(.56+.06*big+.14*flake, .3, .9), r)
     return dict(col=srgb(c), nrm=K.normal_map(hg, .5), orm=K.orm(ao, r, 0))
 
@@ -284,7 +282,9 @@ def pav_maksae(n=1024):
             c.stroke()
             for k in range(4): X0 = 52+k*104+52; s_ = 1 if k % 2 else -1; c.move_to(cx+sx*(X0-34), cy+s_*30); c.curve_to(cx+sx*(X0-20), cy-s_*58, cx+sx*(X0+44), cy-s_*50, cx+sx*(X0+26), cy-s_*8); c.curve_to(cx+sx*(X0+14), cy+s_*10, cx+sx*(X0-6), cy-s_*6, cx+sx*(X0+8), cy-s_*20); c.stroke()
     h0 = read_canvas(s, n, n, 2); hb = .55*K.blur(h0, 1.4)+.45*K.blur(h0, 3.6); base = pav_giwa(n); mid = K.fbm(n, n, 30, 30, 5, .6, seed=9); pit = K.smooth(.45, .75, K.fbm(n, n, 60, 60, 3, seed=8))
-    occ = np.clip((K.blur(hb, 9)-hb)*5.5, 0, 1); up = np.clip((hb-K.blur(hb, 6))*7, 0, 1); al = lin(base['col'])*1.12; al = al*(1-.72*occ)[..., None]; al = mix(al, L3('#8d9296'), .50*up); x, y, w, h = MREG['PL']; hb[y-8:] = .3
+    occ = np.clip((K.blur(hb, 9)-hb)*5.5, 0, 1); up = np.clip((hb-K.blur(hb, 6))*7, 0, 1); al = lin(base['col'])*1.75; al = al*(1-.74*occ)[..., None]; al = mix(al, L3('#a3a9ad'), .55*up); x, y, w, h = MREG['PL']
+    # 서리와 싸라기눈: 위를 보는 비탈과 오목한 턱에 하얗게 낀다(빛이 없는 처마 그늘에서도 무늬가 읽히게)
+    gy = np.gradient(K.blur(h0, 1.8), axis=0); fr = np.clip(K.smooth(.004, .030, gy)*(.55+.9*np.clip(.5+mid, 0, 1))+.35*K.smooth(.30, .62, K.fbm(n, n, 9, 9, 5, .6, seed=12)), 0, 1); fr[y-8:] *= .4; al = mix(al, np.array([.52, .62, .72]), .72*fr); hb[y-8:] = .3
     return dict(col=srgb(al), nrm=K.normal_map(hb*26+.5*mid-.8*pit, .62, wrap=False), orm=K.orm(1-.65*occ, np.clip(.60+.08*mid-.12*up+.10*occ, .3, .95), 0))
 
 
@@ -297,23 +297,33 @@ def pav_snow(n=1024):
     return dict(col=srgb(c), nrm=K.normal_map(H, .55), orm=K.orm(1-.10*K.smooth(0, .6, -mid), r, 0))
 
 
-def pav_snowdust(w=1024, h=512):
-    """마루에 흩날린 눈가루: 가로로 이어지는 알파 데칼. v=1(위)이 난간 쪽으로 짙고 v=0 으로 갈수록 흩어진다. 모래처럼 보이지 않게 얇은 막 + 바람결 + 드문 눈송이."""
-    v = 1-(np.arange(h)+.5)/h; V = v[:, None]*np.ones(w); warp = K.fbm(h, w, 3, 4, 4, .5, seed=8); X = (np.arange(w)+.5)/w*np.ones((h, 1)); big = K.fbm(h, w, 2, 5, 5, .55, seed=1); fine = K.fbm(h, w, 60, 120, 4, .62, seed=3)
+def snow_film(w, h, back, rough, seed=0, streak=1., snow=(.462, .668, .872)):
+    """바닥에 얇게 날린 눈막. 가로로 이어지고 v=1(위)은 빈틈없는 눈, v=0 으로 갈수록 알갱이로 흩어진다.
+    실시간에서는 알파를 0.42 에서 잘라 쓰므로: 알갱이는 1, 틈은 0.37, 막이 끝난 곳은 0.03 을 준다. 가까이서는 틈으로 진짜 바닥이 보이고,
+    멀어져 밉맵으로 뭉개지면 바닥색(back)이 미리 섞인 불투명한 막이 되어 종이처럼 찢긴 윤곽이 생기지 않는다. 반투명으로 섞어도 같은 모습이다."""
+    v = 1-(np.arange(h)+.5)/h; V = v[:, None]*np.ones(w); X = (np.arange(w)+.5)/w*np.ones((h, 1)); N = lambda fy, fx, o, g, s: K.fbm(h, w, fy, fx, o, g, seed=seed+s); warp = N(3, 4, 4, .5, 8); big = N(2, 4, 5, .5, 1); med = N(7, 15, 5, .58, 2); fine = N(60, 120, 4, .62, 3)
     # 난간 틈에서 비스듬히 뻗는 바람결
     st = np.zeros((h, w))
-    for f, am, sd in ((9, 1., 5), (17, .6, 6), (31, .35, 7)):
-        n1 = periodic1d(w, f, sd, 3, .6); u = ((X+.10*(1-V)+.030*warp) % 1)*w; i0 = u.astype(int) % w; fr = u-np.floor(u); st += am*(n1[i0]*(1-fr)+n1[(i0+1) % w]*fr)
-    d = V**1.25*1.55-.62+.42*big+.42*st*(.35+.65*(1-V)); cov = K.smooth(-.16, .92, d+.10*fine)
-    # 알갱이로 끊는다: 반투명으로 섞어도, 알파 테스트(문턱 0.4 안팎)로 잘라도 같은 눈가루로 보인다
-    rng = np.random.default_rng(4); g = K.blur(rng.random((h, w)), .75)+.45*K.blur(rng.random((h, w)), 2.2)*3; g = (np.argsort(np.argsort(g, axis=None))/(w*h)).reshape(h, w)
-    gr = K.smooth(g*.94-.10, g*.94+.16, cov); al = np.maximum(gr*(.62+.38*cov), .55*cov**1.6)
-    # 드문 눈송이: 크기가 제각각인 부드러운 점
-    fl = np.zeros((h, w))
-    for cells, r0, dens in ((58, .20, .22), (105, .22, .30)):
-        f1, _, i = K.worley(h, w, cells, cells*2, seed=cells); q = (i < dens*K.smooth(-.75, .55, d))*K.smooth(r0, r0*.35, f1); fl = np.maximum(fl, q)
-    al = np.clip(np.maximum(al, .85*fl), 0, 1)*K.smooth(0, .12, V)
-    c = np.ones((h, w, 3))*np.array([.57, .77, .98]); c *= (.88+.14*K.blur(g, .6))[..., None]; return dict(col=np.dstack([srgb(np.clip(c, 0, 1)), al]), nrm=K.normal_map(.5*fine+2.2*al+1.6*fl, .6), orm=K.orm(1, .78, 0))
+    for f, am, sd in ((7, 1., 5), (15, .55, 6), (29, .30, 7)):
+        n1 = periodic1d(w, f, seed+sd, 3, .6); u = ((X+.16*(1-V)+.035*warp) % 1)*w; i0 = u.astype(int) % w; fr = u-np.floor(u); st += am*(n1[i0]*(1-fr)+n1[(i0+1) % w]*fr)
+    t = 1.62*V**1.15-.50+.40*big+.17*med+.30*streak*st*(.30+.70*(1-V)); cov = K.smooth(-.04, 1.02, t)*K.smooth(.0, .10, V); cov = K.lerp(cov, 1., K.smooth(.72, .92, V+.10*med))
+    # 알갱이: 덮인 비율이 cov 와 같도록 순위로 끊는다
+    rng = np.random.default_rng(seed+4); g = K.blur(rng.random((h, w)), .8)+.55*K.blur(rng.random((h, w)), 1.9)*2.4+.05*fine; g = (np.argsort(np.argsort(g, axis=None))/(w*h)).reshape(h, w); gr = K.smooth(g*1.10-.12, g*1.10+.10, cov)
+    fl = np.zeros((h, w))      # 드문 눈송이
+    for cells, r0, dens in ((58, .22, .16), (105, .24, .22)): f1, _, i = K.worley(h, w, cells, cells*2, seed=seed+cells); fl = np.maximum(fl, (i < dens*K.smooth(.02, .45, cov))*K.smooth(r0, r0*.35, f1))
+    gr = np.maximum(gr, fl*.95); al = np.maximum(np.maximum(gr, .37*K.smooth(.004, .05, cov)), .03)
+    sn = np.array(snow)*(1+.05*fine+.05*K.blur(g-.5, 1.))[..., None]; bk = np.asarray(back)*(1-.22*K.smooth(.1, .9, cov))[..., None]*(1+.10*med)[..., None]; c = K.lerp(bk, sn, gr[..., None])
+    return dict(col=np.dstack([srgb(np.clip(c, 0, 1)), al]), nrm=K.normal_map(.7*K.blur(gr, .8)+.35*fine+1.6*K.blur(cov, 6), .7), orm=K.orm(np.ones((h, w)), K.lerp(rough, .80, gr), 0))
+
+
+def pav_snowdust(w=1024, h=512):
+    """마루 위 눈막. 바탕은 마루 널의 평균색."""
+    return snow_film(w, h, (.168, .066, .016), .42)
+
+
+def pav_snowdust_st(w=1024, h=512):
+    """섬돌·기단 위 눈막. 바탕은 화강석의 평균색."""
+    return snow_film(w, h, (.225, .212, .190), .78, seed=40, streak=.6, snow=(.74, .79, .85))
 
 
 # ───────────────────────── 쇠붙이·칠·술·얼음·짚 ─────────────────────────
@@ -341,7 +351,7 @@ def pav_ice(w=256, h=512):
 
 def pav_straw(n=1024):
     """짚신: 새끼를 옆으로 엮은 바닥(위 절반)과 꼰 새끼줄(아래 절반)."""
-    X, Y = K.uvgrid(n); H = np.zeros((n, n)); sh = np.zeros((n, n)); hh = n//2
+    X, Y = K.uvgrid(n); H = np.zeros((n, n))
     # 위: 가로로 촘촘히 엮은 결 (한 줄마다 반 칸 어긋난 매듭)
     rows, cols = 26, 9; v = (Y*2 % 1)*rows; r = np.floor(v); fv = v-r; u = X*cols+.5*(r % 2)+.05*np.sin(v*3); fu = u % 1; wv = np.sin(fv*math.pi)**.7*(.62+.38*np.sin(fu*math.pi)**.6); tw = .5+.5*np.sin((X*150+fv*1.3*np.where(r % 2, 1, -1))*TAU); fibr = K.fbm(n, n, 120, 14, 3, .6, seed=1); top = wv*(.84+.10*tw+.10*fibr); idr = np.random.default_rng(1).random(400)[((r*17+np.floor(u)*7) % 400).astype(int)]
     # 아래: 굵은 두 가닥 꼬임
@@ -388,7 +398,7 @@ def pav_silk(w=1024, h=1024):
     """청사초롱 비단: 위 홍·아래 청, 가로 한 바퀴. 안의 촛불이 비친다."""
     U, V = np.meshgrid((np.arange(w)+.5)/w, 1-(np.arange(h)+.5)/h); X = U*w; Y = (1-V)*h; wp = np.sin(X*TAU/4.0); wf = np.sin(Y*TAU/4.0); weave = .5+.5*wp*wf; slub = K.fbm(h, w, 260, 6, 3, .6, seed=1); slub2 = K.fbm(h, w, 6, 220, 3, .6, seed=2); cloud = K.fbm(h, w, 5, 8, 5, .55, seed=3); fold = K.fbm(h, w, 2, 16, 3, .5, seed=4)
     # 불꽃 심: 여덟 살 사이마다 가운데가 밝다
-    d = np.where(V > .30, (V-.30)/.52, (V-.30)/.32); core = np.exp(-(d*1.5)**2); halo = np.exp(-(d*.80)**2); n = 8; ribs = K.smooth(.0, .16, 1-2*np.abs(((U*n) % 1)-.5)); seam = np.abs(V-SILK_SPLIT); band = K.smooth(.020, .012, seam); ev = np.minimum(V, 1-V); hem = K.smooth(.045, .035, ev)
+    d = np.where(V > .30, (V-.30)/.52, (V-.30)/.32); core = np.exp(-(d*1.5)**2); halo = np.exp(-(d*.80)**2); n = 8; seam = np.abs(V-SILK_SPLIT); band = K.smooth(.020, .012, seam); ev = np.minimum(V, 1-V); hem = K.smooth(.045, .035, ev)
     # 문양(금박): 홍 위에는 둥근 수(壽)자와 스란단, 청 위에는 물결(청해파)
     s, c = gray_canvas(w, h, 2); c.set_source_rgb(1, 1, 1); c.set_line_cap(cairo.LINE_CAP_BUTT)
     def seg(x0, y0, x1, y1): c.move_to(x0, y0); c.line_to(x1, y1); c.stroke()
@@ -443,7 +453,7 @@ def draw_glyph(c, val, bb, x, y, w, h):
 
 def pav_plaque(w=2048, h=1024, rtl=None):
     """현판: 먹칠한 판에 새기고 금을 올린 글씨. 텍스처 전체가 판(틀 안쪽)과 틀 한 줄(아래 띠)을 담는다."""
-    rtl = PLAQUE_RTL if rtl is None else rtl; bh = 820; iw, ih = PLQ_W-2*PLQ_FR, PLQ_H-2*PLQ_FR; s, c = gray_canvas(w, h, 2); c.set_source_rgb(1, 1, 1); font = font_file('yujiboku/YujiBoku-Regular.ttf'); chars = '亭下月' if rtl else '月下亭'; ppm = bh/ih; W = iw*ppm; x0 = (w-W)/2 if W < w else 0
+    rtl = PLAQUE_RTL if rtl is None else rtl; bh = 820; iw, ih = PLQ_W-2*PLQ_FR, PLQ_H-2*PLQ_FR; s, c = gray_canvas(w, h, 2); c.set_source_rgb(1, 1, 1); font = font_file('yujiboku/YujiBoku-Regular.ttf'); chars = '亭下月' if rtl else '月下亭'; ppm = bh/ih
     # 판의 실제 비율에 맞춰 글자를 찌그러지지 않게 놓는다: 가로 배율 보정
     fx = w/(iw*ppm); c.save(); c.scale(fx, 1); tw = w/fx; cell = tw/3.18
     for i, ch in enumerate(chars): v, b = text_outline(font, ch, 1000); draw_glyph(c, v, b, tw/2+(i-1)*cell*1.02-cell*.44, bh*.13, cell*.88, bh*.74)
@@ -472,8 +482,8 @@ def pav_dancheong():
 
 
 # ───────────────────────── 캐시 ─────────────────────────
-DEPS = {'pav_dancheong': ('D', G.IKG1, G.IKG2, G.HWABAN, G.NAKYANG, G.NAKYANG_H), 'pav_snowdust': (periodic1d,), 'pav_silk': (ASP, SILK_SPLIT), 'pav_floor': (splits,), 'pav_column': ('D', painted, splits, paint_juui), 'pav_rail': ('D', painted, splits, G.ANSANG, G.GYEJA, G.HAYEOP, PREG), 'pav_maksae': (pav_giwa, MREG), 'pav_hanji': (flame_field, LATTICE), 'pav_plaque': ('D', draw_glyph, PLAQUE_RTL)}
-ALL = ['pav_dancheong', 'pav_column', 'pav_rail', 'pav_floor', 'pav_granite', 'pav_giwa', 'pav_maksae', 'pav_snow', 'pav_snowdust', 'pav_brass', 'pav_lacquer', 'pav_tassel', 'pav_ice', 'pav_straw', 'pav_hanji', 'pav_silk', 'pav_plaque']
+DEPS = {'pav_dancheong': ('D', G.IKG1, G.IKG2, G.HWABAN, G.NAKYANG, G.NAKYANG_H), 'pav_snowdust': (periodic1d, snow_film), 'pav_snowdust_st': (periodic1d, snow_film), 'pav_silk': (ASP, SILK_SPLIT), 'pav_floor': (splits,), 'pav_column': ('D', painted, splits, paint_juui), 'pav_rail': ('D', painted, splits, G.ANSANG, G.GYEJA, G.HAYEOP, PREG), 'pav_maksae': (pav_giwa, MREG), 'pav_hanji': (flame_field, LATTICE), 'pav_plaque': ('D', draw_glyph, PLAQUE_RTL)}
+ALL = ['pav_dancheong', 'pav_column', 'pav_rail', 'pav_floor', 'pav_granite', 'pav_giwa', 'pav_maksae', 'pav_snow', 'pav_snowdust', 'pav_snowdust_st', 'pav_brass', 'pav_lacquer', 'pav_tassel', 'pav_ice', 'pav_straw', 'pav_hanji', 'pav_silk', 'pav_plaque']
 
 
 def font_file(rel):

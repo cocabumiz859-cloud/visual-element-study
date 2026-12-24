@@ -1,6 +1,6 @@
 // 손에 잡히는 소리와 도깨비 소리: 패, 엽전, 옻칠 상, 도깨비불, 한숨, 닭, 나무 삐걱임, 눈.
 // 모두 제너레이터이며 Float32Array(모노) 또는 [왼쪽, 오른쪽] 을 돌려준다.
-import { TAU, makeRng, clamp, lerp, smooth, envelope, white, filt, sweep, shape, modes, mix, edges, drive, biquadCoef } from './dsp.js';
+import { TAU, makeRng, clamp, lerp, smooth, envelope, white, filt, sweep, shape, modes, mix, edges, drive, chest, biquadCoef } from './dsp.js';
 import { hit, glideMode, moktakHit } from './drums.js';
 
 const buf = (sr, s) => new Float32Array(Math.round(s * sr));
@@ -112,9 +112,9 @@ export function* cardBurn(sr, seed) {
   // 종이가 오그라들며 튀는 불티: 드물게 크고, 대개는 아주 작다
   let q = 0;
   for (let t = .045; t < 1.5;) {
-    const a = .95 * Math.pow(r(), 4.2) * (1 - .55 * t / 1.5) + .035, p = r(), f = 900 + 4200 * r() * r(), d = .0006 + .0034 * Math.pow(r(), 2);
+    const a = .62 * Math.pow(r(), 3.6) * (1 - .5 * t / 1.5) + .035, p = r(), f = 900 + 4200 * r() * r(), d = .0006 + .0034 * Math.pow(r(), 2);
     for (let c = 0; c < 2; c++) { const g = a * Math.sqrt(c ? p : 1 - p) * 1.4; pop(ch[c], sr, t, f, .9, d, g * 2.0, r); if (a > .3) pop(ch[c], sr, t + .0004, 420, .8, .006, g * 1.1, r); }
-    t += -Math.log(1 - r() * .999) / (22 + 105 * Math.exp(-Math.pow((t - .40) / .30, 2))); if ((++q & 7) === 0) yield;
+    t += -Math.log(1 - r() * .999) / (30 + 135 * Math.exp(-Math.pow((t - .40) / .32, 2))); if ((++q & 7) === 0) yield;
   }
   // 바스락 말려드는 소리
   for (let c = 0; c < 2; c++) mix(ch[c], yield* rub(sr, 1.2, seed + 9 + c * 10, (u) => 3000 - 900 * u - 250 * c, .8, [[0, 0], [.12, .28], [.5, .20], [1.2, 0]], { rate: 150, depth: .80, soft: .0014 }), sr, .06 + .02 * c, .62);
@@ -297,6 +297,19 @@ export function* snowStep(sr, seed) {
   return edges(x, sr, .002, .1);
 }
 
+/** 정자 마루에 올라서는 발: 두꺼운 널이 속으로 울고, 이음매가 가늘게 삐걱인다 */
+export function* woodStep(sr, seed) {
+  const r = makeRng(seed), x = buf(sr, .95), k = 1 + (r() - .5) * .10;
+  for (const [at, g, f] of [[.004, 1, 1], [.115 + .03 * r(), .46, 1.22]]) { // 뒤꿈치, 앞꿈치
+    yield* modes(x, sr, [[74, .62, .15], [118, .50, .13], [187, .34, .10], [262, .22, .085], [371, .13, .07], [540, .075, .05], [820, .035, .035]].map(([q, a, T]) => [q * k * f * (1 + (r() - .5) * .05), a * g, T, r() * 1.2, .0016]), at);
+    mix(x, yield* hit(sr, .10, seed + Math.round(at * 1000), 70, 620, .016, .0022), sr, at, .62 * g);
+    mix(x, yield* rub(sr, .10, seed + 3 + Math.round(at * 1000), 1500 * f, .6, [[0, 0], [.006, .16], [.03, .05], [.10, 0]], { rate: 420, depth: .6, soft: .001 }), sr, at, g); // 신에 묻은 눈가루
+  }
+  const f0 = 40 + 14 * r(), t0 = .16 + .05 * r(); // 이음매
+  mix(x, yield* creak(sr, .34, seed + 21, (t) => f0 * (1 + .5 * Math.sin(3 * t)), envelope([[0, 0], [.07, .8, 's'], [.18, .45], [.34, 0]]), [[430, 9, .7], [760, 10, 1], [1240, 10, .5], [2050, 8, .2]], .06, 2600), sr, t0, .16 + .14 * r());
+  yield* chest(x, sr, .35, 170, 560, 4); return edges(x, sr, .001, .2);
+}
+
 /** 도깨비불이 확 피어오른다 */
 export function* flameWhoosh(sr, seed) {
   const r = makeRng(seed), D = 1.55, ch = [buf(sr, D), buf(sr, D)], pk = .20 + .05 * r();
@@ -419,7 +432,7 @@ export function* rumble(sr, seed) {
     const m = yield* white(Math.round(D * sr), seed + 3 + c); yield* filt(m, sr, ['bp', 118, .8], ['lp', 260, .7]); yield* shape(m, sr, (t) => ev(t) * un(t + .2) * .9); mix(ch[c], m, sr, 0, 2.2);
     // 창살과 상다리가 덜덜 떤다
     const y = yield* creak(sr, D, seed + 11 + c, () => 27 + 4 * (c ? 1 : -1), (t) => Math.pow(ev(t), 2) * un(t) * .5, [[290, 8, .8], [470, 9, .7], [810, 9, .4], [1350, 8, .22]], .12, 1800); mix(ch[c], y, sr, 0, .5);
-    yield* drive(ch[c], 1.2, .95); edges(ch[c], sr, .02, .6);
+    yield* drive(ch[c], 1.2, .95); yield* chest(ch[c], sr, .7, 160, 560, 4.5); edges(ch[c], sr, .02, .6);
   }
   return ch;
 }

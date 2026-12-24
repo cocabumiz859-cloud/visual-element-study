@@ -156,6 +156,7 @@ def _split_long(A, keep, lim):
     return A, t
 
 def build_ground():
+    """가까운 눈밭(물건 둘레와 굴곡이 큰 곳만 촘촘한 삼각망)과 그 둘레의 먼 눈밭"""
     ter = terrain(); r = np.random.default_rng(7); nx, ny = int(DW/RES), int(DH/RES); x = DX0+(np.arange(nx)+.5)*RES; y = DY0+(np.arange(ny)+.5)*RES; X, Y = np.meshgrid(x[::2], y[::2]); g = RES*2; s = _density(ter, X, Y, g); sf = lambda P: map_coordinates(s, [(P[:, 1]-DY0)/g-.5, (P[:, 0]-DX0)/g-.5], order=1, mode='nearest')
     fixed = [border(.28), ring_square(3.0, .2)]
     for h in (3.06, 3.14, 3.26, 3.42, 3.65): fixed.append(ring_square(h, .19+.12*(h-3.06)))

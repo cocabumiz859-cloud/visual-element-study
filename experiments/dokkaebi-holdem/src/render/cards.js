@@ -38,7 +38,7 @@ export class Cards {
     let c = this.pool.pop(); if (!c) { const mat = this._material(); const m = new T.Mesh(this.geo, mat); m.frustumCulled = false; m.layers.enable(LAYER.CAST); m.layers.enable(LAYER.REFLECT); c = { mesh: m, u: mat.uniforms, mat }; m.userData.card = c; this.eng.scene.add(m); this.eng.casters.push(m); }
     c.u.uBend.value.set(0, 0, 0, 0); c.u.uBurnV.value = 0; c.u.uGlow.value = 0; c.u.uDim.value = 1; c.u.uFloat.value = 0; c.u.uSeedC.value = Math.random() * 40; c.mesh.visible = true; c.mesh.scale.setScalar(1); c.mesh.quaternion.identity(); c.id = null; c.owner = -1; c.role = ''; this.setFace(c, card); this.live.add(c); return c;
   }
-  setFace(c, card) { c.id = card; c.u.uFaceUp.value = card == null ? 0 : 1; c.u.uFill.value = card == null ? 0 : .30;   /* 읽기 좋게 앞면에만 얹는 여린 빛 */ if (card == null) return; const s = 'shdc'[card & 3], r = card >> 2; c.u.tFace.value = this.tex.sheets[s]; c.u.tFoil.value = this.tex.foils[s]; c.u.uCell.value.set((r % 7) / 7, Math.floor(r / 7) / 2, 1 / 7, 1 / 2); }
+  setFace(c, card) { c.id = card; c.u.uFaceUp.value = card == null ? 0 : 1; c.u.uFill.value = card == null ? 0 : c.owner === 0 ? .46 : .32;   /* 읽기 좋게 앞면에만 얹는 여린 빛 */ if (card == null) return; const s = 'shdc'[card & 3], r = card >> 2; c.u.tFace.value = this.tex.sheets[s]; c.u.tFoil.value = this.tex.foils[s]; c.u.uCell.value.set((r % 7) / 7, Math.floor(r / 7) / 2, 1 / 7, 1 / 2); }
   free(c) { if (!c || !this.live.has(c)) return; c.mesh.visible = false; this.live.delete(c); this.pool.push(c); }
 }
 export { U };

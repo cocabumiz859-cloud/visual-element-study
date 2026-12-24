@@ -94,7 +94,7 @@ def view(name, pano, alpha, mode='moon', w=None, h=None, stand=True, cloud=None,
     """파노라마를 실제 카메라로 본 그림(sRGB, 실시간 톤매핑 포함). pano: sRGB (H,W,3), alpha (H,W)."""
     az, el, d = rays(name, w, h); H, W = alpha.shape; u = (az+100)/200*W-.5; v = (20-el)/25*H-.5; P = np.dstack([to_lin(pano), alpha]).astype(np.float32); k = W/200*np.degrees(np.ptp(np.radians(az[az.shape[0]//2])))/az.shape[1]
     if k > 1.2 or blur: s = max(.42*k, blur); P = np.stack([gaussian(P[..., i], s) for i in range(4)], -1)
-    q = tex(P, u, v); inside = (np.abs(az) < 100) & (el < 20) & (el > -5); a = np.where(inside, q[..., 3], el < 0)[..., None]; c = q[..., :3]*a+sky(az, el, d, mode, cloud, moon, at=at or MOON_AT[name])*(1-a); c = film(F32(c))
+    q = tex(P, u, v); inside = (np.abs(az) < 100) & (el < 20) & (el > -5); a = np.where(inside, q[..., 3], el < 0)[..., None]; c = q[..., :3]*a+sky(az, el, d, mode, cloud, moon, at=at or MOON_AT[name])*(1-a); c = lerp(c, V3(.030, .052, .105) if mode == 'moon' else V3(.52, .36, .36), smooth(0, -.09, np.radians(el))[..., None]); c = film(F32(c))   # 지평선 아래는 실시간 셰이더처럼 땅빛으로 덮는다
     if stand and name in LY.CAMS: s = np.asarray(Image.open(standins(name)).resize((az.shape[1], az.shape[0]), Image.LANCZOS), np.float32)/255; g = s[..., 3:]; c = c*(1-g)+s[..., :3]*g
     return np.clip(c, 0, 1)
 

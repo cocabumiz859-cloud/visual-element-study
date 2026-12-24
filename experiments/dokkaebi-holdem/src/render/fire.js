@@ -17,7 +17,7 @@ export function noiseVolume(n = 64) {
 }
 let NOISE = null; export const noiseTex = () => NOISE || (NOISE = noiseVolume());
 
-const PRE = /* glsl */`precision highp float; precision highp sampler2D; precision highp sampler3D; layout(location=0) out vec4 o; ${COMMON}
+export const PRE = /* glsl */`precision highp float; precision highp sampler2D; precision highp sampler3D; layout(location=0) out vec4 o; ${COMMON}
 uniform sampler2D tDepth; uniform vec2 uRes, uNF; uniform float uTime; uniform vec3 cameraPosition; uniform mat4 viewMatrix;
 float sceneZ(){float z=texelFetch(tDepth,ivec2(gl_FragCoord.xy),0).r;return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
 float viewZ(vec3 p){return -(viewMatrix*vec4(p,1.)).z;}
@@ -27,41 +27,54 @@ float viewZ(vec3 p){return -(viewMatrix*vec4(p,1.)).z;}
 // kind 0: 목깃에서 솟아 탈 뒤로 타오르는 혼불 / 1: 카드·바닥에서 타는 짧은 불
 const VOL_V = `precision highp float; in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vW; void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const VOL_F = PRE + /* glsl */`
-in vec3 vW; uniform sampler3D tNoise; uniform mat4 uInv; uniform vec3 uHalf, uCol, uLean; uniform float uInt, uFlare, uCalm, uSeed, uKind, uDens, uPuff; uniform vec4 uVeil; uniform vec2 uFace;
+#ifdef VEIL
+#define FACE_TOP .36
+#else
+#define FACE_TOP .76
+#endif
+in vec3 vW; uniform sampler3D tNoise; uniform mat4 uInv; uniform vec3 uHalf, uCol, uLean; uniform float uInt, uFlare, uCalm, uSeed, uKind, uDens, uPhase; uniform mat4 uHat; uniform vec2 uFace;
 float dens(vec3 p,out float core){
   float h=(p.y+uHalf.y)/(2.*uHalf.y); vec3 q=p;
-  float sway=h*h; q.xz-=uLean.xz*sway*1.0; q.x-=(.030*sin(uTime*1.9+h*5.+uSeed)+.016*sin(uTime*3.7+h*9.+uSeed*2.))*sway*(1.-uCalm*.7)*2.;
-  float t=uTime*(1.15+.9*uFlare)*(1.-.45*uCalm); vec3 np=vec3(q.x*2.7,q.y*1.55-t*.62,q.z*2.7)+vec3(uSeed*1.7,uSeed*.31,uSeed*.77);
+  float sway=h*h; q.xz-=uLean.xz*sway*1.0; q.x-=(.030*sin(uPhase*1.65+h*5.+uSeed)+.016*sin(uPhase*3.2+h*9.+uSeed*2.))*sway*(1.-uCalm*.7)*2.;
+  float t=uPhase; vec3 np=vec3(q.x*2.7,q.y*1.55-t*.62,q.z*2.7)+vec3(uSeed*1.7,uSeed*.31,uSeed*.77);
   vec4 n=texture(tNoise,np); vec4 n2=texture(tNoise,np*2.13+vec3(n.r*.22,-t*.25,n.g*.2)); 
   float w; if(uKind<.5){ w=mix(.050,.150,smoothstep(0.,.27,h)); w*=1.-smoothstep(.40,1.02,h)*.98; w*=1.+.16*uFlare; } else { w=.115*(1.-pow(h,.75))+.004; }
   float r=length(q.xz*vec2(1.,uKind<.5?1.18:1.)); float amp=mix(.030,.165,smoothstep(.12,.85,h))*(1.+.5*uFlare)*(1.-.35*uCalm); if(uKind>.5)amp*=.62;
   float e=w-r+(n.r-.5)*amp*1.5+(n2.g-.5)*amp*.75-(.5-abs(n2.b-.5))*amp*.10*h; 
-  core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); if(uKind<.5)d*=1.-smoothstep(.015,.075,dot(p.xz,uFace)+(n.g-.5)*.05)*smoothstep(.10,.20,h)*(1.-smoothstep(.72,.95,h)); /* 불은 탈과 관모의 뒤에서만 탄다 */ return d; }
+  core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); if(uKind<.5)d*=1.-smoothstep(.015,.075,dot(p.xz,uFace)+(n.g-.5)*.05)*smoothstep(.10,.20,h)*(1.-smoothstep(FACE_TOP,FACE_TOP+.14,h)); /* 불은 탈과 관모의 뒤에서만 탄다 */ return d; }
 void main(){
   vec3 rd=normalize(vW-cameraPosition); vec3 lo=(uInv*vec4(cameraPosition,1.)).xyz, ld=(uInv*vec4(rd,0.)).xyz; vec3 iv=1./ld, a=(-uHalf-lo)*iv, b=(uHalf-lo)*iv, mn=min(a,b), mx=max(a,b); float t0=max(max(max(mn.x,mn.y),mn.z),.02), t1=min(min(mx.x,mx.y),mx.z);
-  float cosv=-(viewMatrix*vec4(rd,0.)).z; float zS=sceneZ()/cosv; t1=min(t1,zS); if(t1<=t0)discard;
-  float n=float(STEPS), dt=(t1-t0)/n, t=t0+dt*(.15+.7*fract(ign(gl_FragCoord.xy)+fract(uTime*7.31))); vec3 L=vec3(0.); float T=1.;
-  vec3 hot=mix(uCol,vec3(1.),.50), mid=mix(uCol,sqrt(uCol),.18), edge=uCol*uCol*vec3(1.1,.80,1.25)+uCol*.08;
+  float cosv=-(viewMatrix*vec4(rd,0.)).z; float zS=sceneZ()/cosv;
 #ifdef VEIL
-  /* 갓: 말총으로 짠 모자와 양태가 불빛을 가린다. 광선이 모자 앞벽·뒷벽·양태를 지난 뒤의 불은 그만큼 어둡다 */
-  vec3 vt=vec3(1e5); { float A=dot(ld.xz,ld.xz),B=dot(lo.xz,ld.xz),C=dot(lo.xz,lo.xz)-uVeil.z*uVeil.z,D=B*B-A*C; if(D>0.){ D=sqrt(D); vec2 q=vec2(-B-D,-B+D)/A; vec2 y=lo.y+ld.y*q; if(y.x>uVeil.x&&y.x<uVeil.y)vt.x=q.x; if(y.y>uVeil.x&&y.y<uVeil.y)vt.y=q.y; } float q=(uVeil.x-lo.y)/ld.y; if(q>0.){ float r=length(lo.xz+ld.xz*q); if(r>uVeil.z&&r<uVeil.w)vt.z=q; } }
+  /* 갓: 불은 말총 모자통 안에서 타다가 꼭대기로 솟는다. 모자통 벽 너머의 불은 어둡게 비치고, 속의 탕건과 양태는 불을 막는다 */
+  vec3 hO=(uHat*vec4(cameraPosition,1.)).xyz, hD=(uHat*vec4(rd,0.)).xyz; float tV=1e5;
+  { vec3 q=hO+hD*zS; if(length(q.xz)<.126&&q.y>.010&&q.y<.186){ tV=zS; zS=1e4;
+      float A=dot(hD.xz,hD.xz),B=dot(hO.xz,hD.xz),D=B*B-A*(dot(hO.xz,hO.xz)-.0078); if(D>0.){ float k=(-B-sqrt(D))/A; if(hO.y+hD.y*k<.086)zS=k; } float k=(.088-hO.y)/hD.y; if(k>0.&&length(hO.xz+hD.xz*k)<.088)zS=min(zS,k); } }
 #endif
-  for(int i=0;i<STEPS;i++){ vec3 p=lo+ld*t; float c; float d=dens(p,c); if(d>.002){ float h=(p.y+uHalf.y)/(2.*uHalf.y); vec3 e=mix(edge,mid,smoothstep(.02,.32,c)); e=mix(e,hot,smoothstep(.40,1.,c)*.75*(1.-h*.7)); float s=1.-exp(-d*dt*uDens); 
+  t1=min(t1,zS); if(t1<=t0)discard;
+  float n=float(STEPS), dt=(t1-t0)/n, t=t0+dt*(.15+.7*fract(ign(gl_FragCoord.xy)+fract(uTime*7.31))); vec3 L=vec3(0.); float T=1.;
+  vec3 hot=mix(uCol,vec3(1.),.38), mid=mix(uCol,sqrt(uCol),.18), edge=uCol*uCol*vec3(1.1,.80,1.25)+uCol*.08;
+  for(int i=0;i<STEPS;i++){ vec3 p=lo+ld*t; float c; float d=dens(p,c);
 #ifdef VEIL
-    e*=(t>vt.x?.10:1.)*(t>vt.y?.55:1.)*(t>vt.z?.42:1.);
+    { vec3 q=hO+hD*t; float rm=.102+max(q.y-.158,0.)*1.7; d*=1.-smoothstep(rm-.020,rm,length(q.xz))*smoothstep(-.03,.0,q.y); }
+#endif
+    if(d>.002){ float h=(p.y+uHalf.y)/(2.*uHalf.y); vec3 e=mix(edge,mid,smoothstep(.02,.32,c)); e=mix(e,hot,smoothstep(.40,1.,c)*.75*(1.-h*.7)); float s=1.-exp(-d*dt*uDens); 
+#ifdef VEIL
+    if(t>tV)e*=.15;
 #endif
     L+=T*e*s*(1.+1.7*smoothstep(.35,1.,c)); T*=1.-s*.55; } t+=dt; }
   L*=uInt; float soft=smoothstep(0.,.06,zS-t0); o=vec4(L*soft,(1.-T)*.55*min(uInt,1.)*soft); if(o.a+L.r+L.g+L.b<.002)discard; }`;
 
 export class SpiritFire {
-  constructor(eng, { color, half = [.27, .46, .27], kind = 0, seed = 1, dens = 11, intensity = 3.2, veil = null }) {
-    this.h = new T.Vector3(...half); this.uniforms = { ...eng.fxU, uTime: U.uTime, tNoise: { value: noiseTex() }, uInv: { value: new T.Matrix4() }, uHalf: { value: this.h }, uCol: { value: new T.Vector3(...color) }, uLean: { value: new T.Vector3() }, uInt: { value: 1 }, uFlare: { value: 0 }, uCalm: { value: 0 }, uSeed: { value: seed }, uKind: { value: kind }, uDens: { value: dens }, uPuff: { value: 0 }, uVeil: { value: new T.Vector4(...(veil || [0, 0, 0, 0])) }, uFace: { value: new T.Vector2(0, 1) } };
+  constructor(eng, { color, half = [.27, .46, .27], kind = 0, seed = 1, dens = 11, intensity = 3.2, veil = false }) {
+    this.h = new T.Vector3(...half); this.uniforms = { ...eng.fxU, uTime: U.uTime, tNoise: { value: noiseTex() }, uInv: { value: new T.Matrix4() }, uHalf: { value: this.h }, uCol: { value: new T.Vector3(...color) }, uLean: { value: new T.Vector3() }, uInt: { value: 1 }, uFlare: { value: 0 }, uCalm: { value: 0 }, uSeed: { value: seed }, uKind: { value: kind }, uDens: { value: dens }, uPhase: { value: seed * 5 }, uHat: { value: new T.Matrix4() }, uFace: { value: new T.Vector2(0, 1) } };
     this.mat = new T.RawShaderMaterial({ glslVersion: T.GLSL3, name: 'spiritFire', vertexShader: VOL_V, fragmentShader: VOL_F, uniforms: this.uniforms, defines: { STEPS: eng.q.fireSteps, ...(veil ? { VEIL: 1 } : {}) }, transparent: true, depthTest: false, depthWrite: false, side: T.BackSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation });
     this.mesh = new T.Mesh(new T.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), this.mat); this.mesh.renderOrder = 5; this.base = intensity; this.power = 1; this.on = 1; this.flicker = 1; this.seed = seed; eng.fx.add(this.mesh); this.eng = eng;
   }
   setSteps(n) { if (this.mat.defines.STEPS !== n) { this.mat.defines.STEPS = n; this.mat.needsUpdate = true; } }
-  update(t) {
-    const s = this.seed; this.flicker = 1 + .10 * Math.sin(t * 7.3 + s) * Math.sin(t * 3.1 + s * 2) + .06 * Math.sin(t * 17.7 + s * 3) + .05 * Math.sin(t * 29.1 + s); this.mesh.updateMatrixWorld(); this.uniforms.uInv.value.copy(this.mesh.matrixWorld).invert(); this.uniforms.uInt.value = this.base * this.power * this.on * (.75 + .25 * this.flicker); this.mesh.visible = this.on * this.power > .01;
+  /** 불의 시간은 따로 쌓는다: 빨라지거나 멎어도 무늬가 튀지 않는다. still 1 이면 불꽃이 얼어붙은 듯 멎는다 */
+  update(dt, still = 0) {
+    const u = this.uniforms, s = this.seed, live = (1 - still) ** 1.6; u.uPhase.value += dt * (1.15 + .9 * u.uFlare.value) * (1 - .4 * u.uCalm.value) * live; const t = this.ft = (this.ft || 0) + dt * live; this.flicker = 1 + .10 * Math.sin(t * 7.3 + s) * Math.sin(t * 3.1 + s * 2) + .06 * Math.sin(t * 17.7 + s * 3) + .05 * Math.sin(t * 29.1 + s); this.mesh.updateMatrixWorld(); this.uniforms.uInv.value.copy(this.mesh.matrixWorld).invert(); this.uniforms.uInt.value = this.base * this.power * this.on * (.75 + .25 * this.flicker); this.mesh.visible = this.on * this.power > .01;
   }
 }
 

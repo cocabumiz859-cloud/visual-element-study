@@ -12,11 +12,8 @@ export const U = {
   uFirePos: { value: [v3(0, -9, 0), v3(0, -9, 0), v3(0, -9, 0), v3(0, -9, 0)] }, uFireCol: { value: [v3(), v3(), v3(), v3()] },
   uLm: { value: v3(1, 1, 1) }, uFogCol: { value: v3(.016, .030, .066) }, uFogGlow: { value: v3(.05, .085, .16) }, uFogDen: { value: .020 },
   tEnv: { value: null }, uEnvScale: { value: 1 }, uShW: { value: Array.from({ length: 9 }, () => v3()) }, uShC: { value: Array.from({ length: 9 }, () => v3()) }, uEnvCool: { value: 1 },
-  tShadow: { value: null }, uShadowM: { value: new Matrix4() }, uShadowOn: { value: 1 }, uShadowTexel: { value: 1 / 2048 },
+  tShadow: { value: null }, uShadowM: { value: new Matrix4() }, uShadowOn: { value: 1 }, uShadowTexel: { value: 1 / 2048 }, uShadowTaps: { value: 16 },
 };
-export const SETTINGS = { shadowTaps: 16 };
-const REG = new Set();
-export const eachLit = f => REG.forEach(f);
 
 const VERT = o => /* glsl */`
 precision highp float; precision highp sampler2D;
@@ -101,7 +98,7 @@ void main(){
   ${o.surf || ''}
   s.rough=clamp(s.rough,.045,1.); s.F0=mix(vec3(.04),s.albedo,s.metal); vec3 dif=vec3(0.),spe=vec3(0.);
 #ifdef BAKED
-  { vec3 a=vLA*uLm.x,b=vLB*uLm.y,c=vLC*uLm.z;
+  { vec3 a=vLA*uLm.x,b=vLB*uLm.y,c=vLC*uLm.z; ${o.bakedLight || ''}
     vec3 Lw=uLantPos-vP; float d2=dot(Lw,Lw); Lw/=sqrt(d2); float g0=max(dot(gN,Lw),0.);
     #define RL(L) clamp((max(dot(s.N,L),0.)+.22)/(max(dot(gN,L),0.)+.22),.35,1.7)
     float rw=mix(1.,RL(Lw),.75), rm=mix(1.,RL(uMoonDir),.75);
@@ -126,9 +123,9 @@ void main(){
 #endif
   if(!(dot(col,vec3(1.))<1e6))col=vec3(0.); outColor=vec4(clamp(col,0.,400.),s.alpha); }`;
 
-/** opts: name, maps{col,nrm,orm,emit}, color, rough, metal, nrm, coat, coatRough, sheen, sheenCol, emis, alpha, trans, vc:'tint'|'ao', baked, instanced, defines, uniforms, vertPars/vertMain/vertWorld, fragPars/uvHook/surf/post, discard(깊이 패스용 GLSL) */
+/** opts: name, maps{col,nrm,orm,emit}, color, rough, metal, nrm, coat, coatRough, sheen, sheenCol, emis, alpha, trans, vc:'tint'|'ao', baked, instanced, defines, uniforms, vertPars/vertMain/vertWorld, fragPars/uvHook/bakedLight/surf/post, discard(깊이 패스용 GLSL) */
 export function lit(o) {
-  const m = o.maps || {}, D = { SHADOW_TAPS: SETTINGS.shadowTaps, ...(o.defines || {}) };
+  const m = o.maps || {}, D = { ...(o.defines || {}) };
   if (m.col) D.MAP_COL = 1; if (m.nr) D.MAP_NR = 1; else if (m.nrm) D.MAP_NRM = 1; if (m.orm) D.MAP_ORM = 1; if (m.emit) D.MAP_EMIT = 1;
   if (o.vc) { D.VCOL = 1; D[o.vc === 'tint' ? 'VC_TINT' : 'VC_AO'] = 1; } if (o.vcol) D.VCOL = 1;
   if (o.baked) D.BAKED = 1; if (o.dynShadow) D.DYN_SHADOW = 1; if (o.instanced) D.INSTANCED = 1; if (o.sheen) D.SHEEN = 1; if (o.side === DoubleSide) D.TWO_SIDED = 1; if (o.ormNoMetal) D.ORM_NO_METAL = 1;
@@ -142,5 +139,5 @@ export function lit(o) {
   if (o.polygonOffset) { mat.polygonOffset = true; mat.polygonOffsetFactor = o.polygonOffset; mat.polygonOffsetUnits = o.polygonOffset; }
   if (o.cast !== false) mat.userData.depth = new RawShaderMaterial({ name: (o.name || 'lit') + ':depth', glslVersion: GLSL3, defines: { ...D, DEPTH_PASS: 1 }, uniforms, side: o.shadowSide ?? DoubleSide, vertexShader: VERT(o),
     fragmentShader: `precision highp float; precision highp sampler2D; precision highp sampler3D; in vec3 vP; in vec3 vN; in vec2 vUv;\n#ifdef VCOL\nin vec4 vC;\n#endif\nuniform sampler2D tCol; uniform float uAlpha; uniform float uTime; ${COMMON} ${o.discardPars || ''} out vec4 o_; void main(){ vec2 uv=vUv; ${o.discard || ''} o_=vec4(1.); }` });
-  REG.add(mat); mat.addEventListener('dispose', () => REG.delete(mat)); return mat;
+  return mat;
 }

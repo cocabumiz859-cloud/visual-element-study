@@ -62,13 +62,17 @@ const bell = (hits, f, len) => function* (sr, v) {
   return ch;
 };
 
+// 별자리: 별이 하나씩 켜질 때마다 한 음씩 올라 다섯째 별이 풍경과 같은 음(C7)에 닿는다. 내가 이겼으면 평조, 도깨비가 이겼으면 계면조
+const STAR_NOTES = ['D6', 'Eb6', 'E6', 'F6', 'G6', 'A6', 'Bb6', 'C7'];
+export const STAR_STEPS = { warm: [0, 2, 4, 5, 7], cool: [1, 3, 4, 6, 7] };
+
 /**
- * 이름: { n 변주 수, l 목표 LUFS(순간 최댓값), p 정자 잔향, v 골짜기 잔향, pr 음높이 흔들림(±센트), gr 세기 흔들림(±dB), cap 동시 발음, pri 굽는 순서, duck 음악 낮춤(dB), gen }
+ * 이름: { n 변주 수, who 도깨비 셋의 목소리가 차례로 들어 있음, l 목표 LUFS(순간 최댓값), top 허용 봉우리(없으면 1.5), p 정자 잔향, v 골짜기 잔향, pr 음높이 흔들림(±센트), gr 세기 흔들림(±dB), cap 동시 발음, pri 굽는 순서, duck 음악 낮춤(dB), gen }
  */
 export const SFX = {
   uiHover: { n: 3, l: -36, p: .10, v: 0, pr: 20, gr: 1.5, cap: 2, pri: 0, gen: (sr, v) => F.uiHover(sr, 300 + v) },
   uiPress: { n: 3, l: -28, p: .16, v: 0, pr: 30, gr: 1, cap: 3, pri: 0, gen: (sr, v) => F.uiPress(sr, 330 + v * 3) },
-  uiConfirm: { n: 3, l: -21, p: .30, v: .05, pr: 6, gr: .8, cap: 2, pri: 0, *gen(sr, v) {
+  uiConfirm: { n: 3, l: -22, p: .30, v: .05, pr: 6, gr: .8, cap: 2, pri: 0, *gen(sr, v) {
     const A = [['G4', 'D5'], ['A4', 'D5'], ['D4', 'G4']][v], dry = new Float32Array(Math.round(.6 * sr));
     mix(dry, yield* D.moktakHit(sr, .30, 40 + v), sr, .02, .28); mix(dry, yield* D.kung(sr, .42, 50 + v), sr, .10, .40); // 낙관을 꾹 눌러 찍듯
     return { dry: edges(dry, sr, .001, .1), gaya: yield* strum(sr, 2.1, 'gaya', [[0, A[0], .50, '', 1], [.088, A[1], .72, 'v', 1.3]], 60 + v * 5) };
@@ -80,34 +84,36 @@ export const SFX = {
   coinStack: { n: 3, l: -23, p: .16, v: 0, pr: 35, gr: 1.5, cap: 4, pri: 0, gen: (sr, v) => F.coinStack(sr, 221 + v * 7) },
   knock: { n: 4, l: -21.5, p: .11, v: .01, pr: 35, gr: 1.2, cap: 3, pri: 0, gen: (sr, v) => F.knock(sr, 251 + v * 7) },
   coinPour: { n: 3, l: -19.5, p: .18, v: 0, pr: 25, gr: 1, cap: 2, pri: 1, duck: 2, gen: (sr, v) => F.coinPour(sr, 281 + v * 7) },
-  foldSigh: { n: 3, l: -24.5, p: .26, v: .04, pr: 25, gr: 1, cap: 3, pri: 1, gen: (sr, v) => F.foldSigh(sr, 311 + v * 7, v % 3) },
+  foldSigh: { n: 6, who: true, l: -24.5, p: .26, v: .04, pr: 25, gr: 1, cap: 3, pri: 1, gen: (sr, v) => F.foldSigh(sr, 311 + v * 7, v % 3) },
   heartbeat: { n: 3, l: -22, p: .05, v: 0, pr: 15, gr: .8, cap: 2, pri: 1, gen: (sr, v) => D.heartHit(sr, 1, 341 + v, .26 + v * .012) },
   buk: { n: 3, l: -17.5, p: .30, v: .10, pr: 14, gr: 1, cap: 4, pri: 1, duck: 1.5, gen: (sr, v) => D.bukHit(sr, .95, 371 + v * 3, 1.3) },
   cardBurn: { n: 3, l: -22, p: .22, v: .05, pr: 30, gr: 1, cap: 3, pri: 1, gen: (sr, v) => F.cardBurn(sr, 401 + v * 7) },
   flameWhoosh: { n: 3, l: -19, p: .24, v: .10, pr: 40, gr: 1.2, cap: 4, pri: 1, duck: 1.5, gen: (sr, v) => F.flameWhoosh(sr, 431 + v) },
   moktak: { n: 3, l: -22, p: .28, v: .05, pr: 12, gr: 1, cap: 3, pri: 1, gen: (sr, v) => D.moktakHit(sr, .9, 461 + v * 3) },
-  jing: { n: 2, l: -14, p: .16, v: .34, pr: 8, gr: .8, cap: 2, pri: 1, duck: 4, late: .8, gen: (sr, v) => D.jingHit(sr, v ? .84 : 1, 491 + v, 122, 11) },
-  winSmall: { n: 3, l: -16, p: .30, v: .06, pr: 0, gr: .5, cap: 2, pri: 2, duck: 4, *gen(sr, v) {
+  jing: { n: 2, l: -14, p: .16, v: .34, pr: 8, gr: .8, cap: 2, pri: 1, duck: 4, late: 1.6, gen: (sr, v) => D.jingHit(sr, v ? .84 : 1, 491 + v, 122, 11) },
+  winSmall: { n: 3, l: -15.5, p: .30, v: .06, pr: 0, gr: .5, cap: 2, pri: 2, duck: 4, *gen(sr, v) {
     const w = WIN_SMALL[v], dry = yield* janggu(sr, w.d, w.j, 70 + v), g = yield* strum(sr, w.d, 'gaya', w.g, 80 + v * 20);
     for (let c = 0; c < 2; c++) yield* D.bellTap(dry[c], sr, w.b, .10, 1975.5, makeRng(5 + v + c), .5);
     return { dry: dry.map((x) => edges(x, sr, .0005, .5)), gaya: g };
   } },
+  star: { n: 8, l: -29.5, p: .34, v: .14, pr: 3, gr: 1, cap: 6, pri: 2, gen: (sr, v) => D.yanggeum(sr, hz(STAR_NOTES[v]), .55, 741 + v * 5) },
   levelUp: { macro: true, n: 5, l: -16, duck: 5 },
   flameOut: { n: 3, l: -15.5, p: .26, v: .22, pr: 25, gr: .8, cap: 2, pri: 2, duck: 4, late: .8, gen: (sr, v) => F.flameOut(sr, 521 + v) },
-  winBig: { n: 2, l: -11.5, p: .26, v: .14, pr: 0, gr: .3, cap: 1, pri: 2, duck: 12, late: .8, *gen(sr, v) {
+  winBig: { n: 2, l: -8.2, top: 3.4, p: .26, v: .14, pr: 0, gr: .3, cap: 1, pri: 2, duck: 12, late: .8, *gen(sr, v) {
     const w = WIN_BIG[v], d = 6.4, dry = yield* janggu(sr, d, G1, 90 + v), j = yield* D.jingHit(sr, .8, 560 + v, 122, 4);
     for (let c = 0; c < 2; c++) { mix(dry[c], j[c], sr, 2.42, .34); mix(dry[c], yield* D.bukHit(sr, .95, 95 + v, 1.3), sr, 2.42, .52); mix(dry[c], yield* D.bukHit(sr, .6, 97 + v, 1.3), sr, .02, .40); }
     { const m = yield* breath(sr, d, .6, w.w, .30, 700 + v); pair(dry[0], m, 1); yield; pair(dry[1], m, .82); yield; }
     return { dry: dry.map((x) => edges(x, sr, .0005, 1)), gaya: yield* strum(sr, d, 'gaya', w.g, 800 + v * 40), geo: yield* strum(sr, d, 'geo', [[0, 'C2', .85, '', 1.1], [1.2, 'G2', .7, '', 1], [2.4, 'C2', 1, '', 2.6]], 900 + v * 40) };
   } },
-  lose: { n: 2, l: -16, p: .30, v: .12, pr: 0, gr: .3, cap: 1, pri: 2, duck: 10, late: .8, *gen(sr, v) {
+  lose: { n: 2, l: -12.2, top: 2.4, p: .30, v: .12, pr: 0, gr: .3, cap: 1, pri: 2, duck: 10, late: .8, *gen(sr, v) {
     const w = LOSE[v], d = 5.2, m = yield* breath(sr, d, w.w[0][0], w.w[0][1], .30, 720 + v);
     yield; const m2 = dup(m, .8); yield;
     return { dry: [m, m2], gaya: yield* strum(sr, d, 'gaya', w.g, 840 + v * 40), geo: yield* strum(sr, d, 'geo', w.k, 940 + v * 40) };
   } },
   windbell: { n: 3, l: -25, p: .20, v: .22, pr: 8, gr: 1.5, cap: 3, pri: 2, gen: bell([[[.01, .70], [.62, .34], [1.02, .20]], [[.01, .50], [.31, .62], [1.24, .26], [1.55, .14]], [[.01, .62], [.93, .22]]], 1975.5, 5.6) },
   maskCreak: { n: 3, l: -27.5, p: .22, v: .02, pr: 60, gr: 1.5, cap: 3, pri: 2, gen: (sr, v) => F.maskCreak(sr, 591 + v * 7) },
-  snowStep: { n: 4, l: -27, p: .06, v: .05, pr: 60, gr: 1.5, cap: 4, pri: 2, gen: (sr, v) => F.snowStep(sr, 621 + v * 7) },
+  snowStep: { n: 4, l: -27, p: .06, v: .05, pr: 60, gr: 1.5, cap: 7, pri: 0, gen: (sr, v) => F.snowStep(sr, 621 + v * 7) },
+  woodStep: { n: 3, l: -25, p: .24, v: .02, pr: 40, gr: 1.2, cap: 4, pri: 0, gen: (sr, v) => F.woodStep(sr, 641 + v * 7) },
   lanternCreak: { n: 3, l: -34, p: .22, v: .04, pr: 60, gr: 1.5, cap: 2, pri: 2, gen: (sr, v) => F.lanternCreak(sr, 651 + v * 7) },
   rumble: { n: 2, l: -20.5, p: .10, v: .10, pr: 30, gr: 1, cap: 2, pri: 2, duck: 2, gen: (sr, v) => F.rumble(sr, 681 + v) },
   rooster: { n: 2, l: -21, p: .03, v: .75, pr: 12, gr: .6, cap: 1, pri: 3, duck: 5, late: 1.5, *gen(sr, v) {
@@ -120,7 +126,7 @@ export const SFX = {
 /** 여러 소리를 엮는 신호. 경(更)마다 북을 경 수만큼 치고 징으로 닫는다: 옛 밤시각 알림 */
 export function macro(name, o, r) {
   if (name !== 'levelUp') return null;
-  const n = Math.max(1, Math.min(5, Math.round(o.level || 2))), L = []; let t = 0, g = n > 3 ? .40 : .50;
+  const n = Math.max(1, Math.min(5, Math.round(o.level || 1))), L = []; let t = 0, g = n > 3 ? .40 : .50;
   for (let i = 0; i < n; i++) { L.push({ name: 'buk', at: t, gain: .78 + .22 * (i + 1) / n, rate: 1 }); t += g * (1 + (r() - .5) * .03); g *= .955; }
   L.push({ name: 'jing', at: t + .16, gain: .92, rate: 1 });
   return L;

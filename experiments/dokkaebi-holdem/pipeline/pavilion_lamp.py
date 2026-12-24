@@ -3,7 +3,6 @@ import math
 import numpy as np
 import kit as K, layout as L
 import pavilion_geo as G
-import pavilion_dan as D
 import pavilion_tex as T
 
 TAU = 2*math.pi
@@ -32,7 +31,6 @@ BR = (1., 1., 1.); IRON = (.20, .19, .20); DKB = (.62, .55, .48)
 def main_lantern(mats):
     """육각 한지등. 원점 = 고리. 불꽃 중심은 원점에서 MAIN_DROP 아래."""
     wd, br, pn, ts = G.MB('w', mats['lacquer']), G.MB('b', mats['brass']), G.MB('p', mats['hanji']), G.MB('t', mats['tassel']); zc = -MAIN_DROP; R0, R1 = .212, .188; H = .400; zt, zb = zc+.225, zc+.225-H; s60 = [math.radians(60*i+30) for i in range(7)]; rng = np.random.default_rng(3)
-    U = lambda s, z: None
     def wbox(A, B, w, h, seg=1, bev=.0022, tint=1., up=(0, 0, 1)): u = rng.random(2); ln = np.linalg.norm(np.asarray(B, float)-A); G.sweep_sides(wd, [A, B], G.rrect(w, h, bev, seg), [(u[0], u[0]+w*2), (u[0]+.2, u[0]+.2+h*2), (u[0]+.4, u[0]+.4+w*2), (u[0]+.6, u[0]+.6+h*2)], [(u[1], u[1]+ln*2)], col=np.ones(3)*tint, up=up)
     # v 가 결 방향인 옻칠 텍스처에 맞춰 (u,v) 를 바꿔 준다
     corner = lambda a, r, z: np.array([r*math.cos(a), r*math.sin(a), z])
@@ -45,7 +43,6 @@ def main_lantern(mats):
         # 모서리 기둥과 위아래 테
         wbox(corner(a, R1-.001, zb-.012), corner(a, R0-.001, zt+.012), .017, .027, 2, .004, 1., up=(math.cos(a), math.sin(a), 0))
         # 위쪽 투각 띠(안상)와 처마처럼 들린 뿔
-        m = (corner(a, R0+.004, zt+.023)+corner(b, R0+.004, zt+.023))/2
         d = np.array([math.cos(a), math.sin(a), 0]); h = K.catmull([d*(R0+.020)+[0, 0, zt+.044], d*(R0+.050)+[0, 0, zt+.046], d*(R0+.078)+[0, 0, zt+.062], d*(R0+.090)+[0, 0, zt+.092]], 7); G.sweep_sides(br, h, G.round_sides(1., [0, 360], [7]), [(0, .1)], [(.1*j, .1*j+.1) for j in range(6)], col=BR, scale=np.stack([np.linspace(.0085, .0030, 7)]*2, -1)); lath(br, [(0, -.007), (.006, -.004), (.0075, 0), (.005, .005), (0, .0085)], 9, BR, h[-1]+[0, 0, .006])
         # 뿔 끝에 매달린 붉은 술
         e = d*(R0+.078)+np.array([0, 0, zt+.052]); rope(ts, [e, e-[0, 0, .050]], .0016, 5, (1., .8, .6), vr=(.90, .99)); lath(br, [(0, 0), (.005, -.003), (.0075, -.009), (.005, -.015), (0, -.018)][::-1], 9, BR, e-[0, 0, .048]); tassel(ts, e-[0, 0, .064], .115, .0115, 12, 1., i)
@@ -139,7 +136,7 @@ def plaque(mats):
     mb = G.MB('pav_plaque', mats['plaque']); W, H, f = T.PLQ_W, T.PLQ_H, T.PLQ_FR; iw, ih = W-2*f, H-2*f; vb = 1-820/1024; tmp = G.MB('t', None)
     P = np.array([[[-iw/2-.004, -ih/2-.004, 0], [iw/2+.004, -ih/2-.004, 0]], [[-iw/2-.004, ih/2+.004, 0], [iw/2+.004, ih/2+.004, 0]]]); G.add_grid(tmp, P, np.array([[[0, vb], [1, vb]], [[0, 1], [1, 1]]]))
     # 틀: 안쪽이 낮고 바깥이 도톰한 몰딩을 네 변에 두르고 귀는 45°. 귀마다 구름 귀(뿔)를 단다
-    v0, v1 = .006, 1-838/1024; pr = [(0, -.004), (.003, .010), (.010, .016), (.018, .014), (.030, .020), (.046, .026), (.058, .025), (.065, .018), (.066, .006), (.066, -.030)]; pv = [0, .05, .10, .16, .36, .66, .84, .94, .97, 1.]; per = 0
+    v0, v1 = .006, 1-838/1024; pr = [(0, -.004), (.003, .010), (.010, .016), (.018, .014), (.030, .020), (.046, .026), (.058, .025), (.065, .018), (.066, .006), (.066, -.030)]; pv = [0, .05, .10, .16, .36, .66, .84, .94, .97, 1.]
     for i in range(4):
         c, s = math.cos(i*math.pi/2), math.sin(i*math.pi/2); hw, hh = (iw/2, ih/2) if i % 2 == 0 else (ih/2, iw/2); rows = []; us = []; nseg = 5 if i % 2 == 0 else 3
         for (d, z) in pr: x = np.linspace(-(hw+d), hw+d, nseg); y = np.full(nseg, -(hh+d)); rows.append(np.stack([c*x-s*y, s*x+c*y, np.full(nseg, z)], -1)); us.append(x)
@@ -159,8 +156,8 @@ def bell_hooks():
 def windbell(mats):
     """풍경: 네모진 어깨의 청동 종 + 추 + 물고기 판. 원점 = 고리."""
     br = G.MB('pav_windbell', mats['brass']); a = np.linspace(-.5*math.pi, 1.5*math.pi, 11); ring = lambda c, r, w, ax: G.sweep_sides(br, np.stack([(r*np.cos(a)) if ax == 0 else 0*a, (r*np.cos(a)) if ax else 0*a, c+r*np.sin(a)], -1), G.round_sides(w, [0, 360], [5]), [(0, .05)], [(j*.05, j*.05+.05) for j in range(10)], col=DKB, up=(0, 1, 0) if ax == 0 else (1, 0, 0))
-    ring(-.010, .010, .0020, 0); ring(-.027, .009, .0020, 1); ring(-.043, .009, .0024, 0); z = -.050; n = 24; t = np.linspace(0, TAU, n+1); lob = lambda q: 1+q*(.5+.5*np.cos(4*t))
-    prof = [(.004, 0, 0), (.016, -.002, 0), (.026, -.008, 0), (.031, -.018, 0), (.0325, -.034, 0), (.034, -.052, 0), (.038, -.068, .04), (.046, -.080, .10), (.0475, -.084, .12), (.044, -.0835, .12), (.036, -.070, .04), (.031, -.050, 0), (.028, -.020, 0)]; w = np.array([0 if q < .001 else 1 for _, _, q in prof]); P = np.stack([np.stack([r*np.cos(t)*(1+q*np.cos(4*t)), r*np.sin(t)*(1+q*np.cos(4*t)), np.full(n+1, z+h-(.010*np.cos(4*t)*(q/.12) if q else 0))], -1) for r, h, q in prof]); G.add_grid(br, P, np.stack(np.broadcast_arrays((t/TAU)[None], np.linspace(0, .4, len(prof))[:, None]), -1), np.array([.34, .37, .30]), flip=True)
+    ring(-.010, .010, .0020, 0); ring(-.027, .009, .0020, 1); ring(-.043, .009, .0024, 0); z = -.050; n = 24; t = np.linspace(0, TAU, n+1)
+    prof = [(.004, 0, 0), (.016, -.002, 0), (.026, -.008, 0), (.031, -.018, 0), (.0325, -.034, 0), (.034, -.052, 0), (.038, -.068, .04), (.046, -.080, .10), (.0475, -.084, .12), (.044, -.0835, .12), (.036, -.070, .04), (.031, -.050, 0), (.028, -.020, 0)]; P = np.stack([np.stack([r*np.cos(t)*(1+q*np.cos(4*t)), r*np.sin(t)*(1+q*np.cos(4*t)), np.full(n+1, z+h-(.010*np.cos(4*t)*(q/.12) if q else 0))], -1) for r, h, q in prof]); G.add_grid(br, P, np.stack(np.broadcast_arrays((t/TAU)[None], np.linspace(0, .4, len(prof))[:, None]), -1), np.array([.34, .37, .30]), flip=True)
     for h in (-.026, -.046): lath(br, [(.0325+.001*(h < -.04), z+h-.0022), (.0352+.001*(h < -.04), z+h), (.0325+.001*(h < -.04), z+h+.0022)], 24, (.46, .47, .38))
     rope(br, [(0, 0, z-.012), (0, 0, z-.150)], .0011, 4, IRON); lath(br, [(0, -.006), (.0055, -.003), (.0065, 0), (.004, .005), (0, .007)], 9, DKB, (0, 0, z-.072))
     fish = G.bez([('M', (-.052, .002)), ('C', (-.040, .016), (-.012, .024), (.012, .012)), ('C', (.022, .007), (.028, .004), (.034, .006)), ('C', (.044, .012), (.052, .020), (.060, .022)), ('C', (.054, .010), (.052, .002), (.058, -.014)), ('C', (.046, -.012), (.038, -.006), (.030, -.004)), ('C', (.018, -.012), (.010, -.014), (.004, -.015)), ('C', (0, -.022), (-.006, -.026), (-.012, -.026)), ('C', (-.010, -.022), (-.012, -.018), (-.016, -.016)), ('C', (-.034, -.014), (-.046, -.006), (-.052, .002))], 4); eye = np.stack([-.036+.0032*np.cos(np.arange(7)/7*TAU), .005+.0032*np.sin(np.arange(7)/7*TAU)], -1)
