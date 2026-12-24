@@ -63,7 +63,7 @@ ${COMMON}${SCENE_UNIFORMS}${LIGHTING}
 ${o.fragPars || ''}
 void main(){
   Surf s; s.P=vP; s.V=normalize(cameraPosition-vP); vec3 gN=normalize(vN);
-#ifdef TWO_SIDED
+#if defined(TWO_SIDED)&&!defined(NO_FLIP)
   if(!gl_FrontFacing)gN=-gN;
 #endif
   s.N=gN; s.Ng=gN; s.albedo=uColor; s.rough=uRough; s.metal=uMetal; s.ao=1.; s.coat=uCoat; s.coatRough=uCoatRough; s.sheen=uSheen; s.sheenCol=uSheenCol; s.emis=uEmis; s.alpha=uAlpha; s.shadowBias=0.; s.specOcc=uSpecOcc; s.trans=uTrans; vec2 uv=vUv;

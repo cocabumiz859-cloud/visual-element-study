@@ -36,12 +36,13 @@ in vec3 vW; uniform sampler3D tNoise; uniform mat4 uInv; uniform vec3 uHalf, uCo
 // fil: 불기둥 둘레를 따라 위로 흐르는 실결, she: 바깥에 얇게 어리는 불의 막
 float dens(vec3 p,out float core,out float fil,out float she){
   float h=(p.y+uHalf.y)/(2.*uHalf.y); vec3 q=p;
-  float sway=h*h; q.xz-=uLean.xz*sway*1.0; q.x-=(.030*sin(uPhase*1.65+h*5.+uSeed)+.016*sin(uPhase*3.2+h*9.+uSeed*2.))*sway*(1.-uCalm*.7)*2.;
+  float sway=h*h; q.xz-=uLean.xz*sway*1.0; q.x-=(.030*sin(uPhase*1.65+h*5.+uSeed)+.016*sin(uPhase*3.2+h*9.+uSeed*2.))*sway*(1.-uCalm*.7)*(2.+1.6*uFlare);
   float t=uPhase; vec3 np=vec3(q.x*2.7,q.y*1.55-t*.62,q.z*2.7)+vec3(uSeed*1.7,uSeed*.31,uSeed*.77);
   vec4 n=texture(tNoise,np); vec4 n2=texture(tNoise,np*2.13+vec3(n.r*.22,-t*.25,n.g*.2)); 
   float w; if(uKind<.5){ w=mix(.050,.150,smoothstep(0.,.27,h)); w*=1.-smoothstep(.40,1.02,h)*.98; w*=1.+.16*uFlare; } else { w=.115*(1.-pow(h,.75))+.004; }
   float r=length(q.xz*vec2(1.,uKind<.5?1.18:1.)); float amp=mix(.030,.165,smoothstep(.12,.85,h))*(1.+.5*uFlare)*(1.-.35*uCalm); if(uKind>.5)amp*=.62;
-  float e=w-r-1.7*max(r-.150,0.)+(n.r-.5)*amp*1.5+(texture(tNoise,vec3(q.x*3.1+uSeed,q.y*4.6-t*1.9,q.z*3.1)).g-.5)*.17*smoothstep(.05,.17,r)*smoothstep(.10,.30,h)+(n2.g-.5)*amp*.75-(.5-abs(n2.b-.5))*amp*.10*h; 
+  float fl=uKind<.5?sat(uFlare):0., tp=smoothstep(.36,.96,h)*fl; /* 치솟을수록 위가 여러 갈래 혀로 가늘어진다 */
+  float e=w-r-(1.7+1.5*tp)*max(r-mix(.150,.040,tp),0.)-tp*.13*smoothstep(.44,.60,n.g)+(n.r-.5)*amp*1.5+(texture(tNoise,vec3(q.x*3.1+uSeed,q.y*4.6-t*1.9,q.z*3.1)).g-.5)*.17*smoothstep(.05,.17,r)*smoothstep(.10,.30,h)+(n2.g-.5)*amp*.75-(.5-abs(n2.b-.5))*amp*.10*h; 
   vec2 dq=q.xz/(r+.03); float s3=texture(tNoise,vec3(dq.x*.55+n.r*.35,q.y*.75-t-r*1.2,dq.y*.55+n.g*.35)+uSeed*.37).r; fil=sat(1.-abs(s3-.5)*4.); fil*=fil; she=exp(-sq((e-.012)*83.));
   core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h))*(1.-smoothstep(.84,.99,length(p.xz)/uHalf.x)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); if(uKind<.5)d*=1.-smoothstep(.015,.075,dot(p.xz,uFace)+(n.g-.5)*.05)*smoothstep(.10,.20,h)*(1.-smoothstep(FACE_TOP,FACE_TOP+.14,h)); /* 불은 탈과 관모의 뒤에서만 탄다 */ return d; }
 void main(){

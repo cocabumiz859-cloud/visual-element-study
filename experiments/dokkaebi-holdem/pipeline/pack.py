@@ -47,6 +47,13 @@ def cached(tri, nv):
     import meshoptimizer as mo
     I = np.ascontiguousarray(tri.astype(np.uint32).ravel()); out = np.empty_like(I); mo.optimize_vertex_cache(out, I, len(I), nv); return out.reshape(-1, 3).astype(np.int64)
 
+def strand_lod(tri, q):
+    """털의 가벼운 색인: 올마다 뿌리 두 점과 끝점을 잇는 삼각형 하나. 올이 아닌 조각(속털 바탕, 귀)은 그대로 둔다. uv 의 v 에 올의 자리가 담겨 있다(뿌리 65535, 끝 0)."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    n = len(q['pos']); e = tri[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2); _, c = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), directed=False); big = np.bincount(c[tri[:, 0]], minlength=c.max()+1) > 8; v = q['uv'][:, 1]; I = np.arange(n); s = ~big[c]; I = I[s]
+    ro, ti = I[v[I] == 65535], I[v[I] == 0]; m = c.max()+1; ok = (np.bincount(c[ro], minlength=m) == 2) & (np.bincount(c[ti], minlength=m) == 1); ro, ti = ro[ok[c[ro]]], ti[ok[c[ti]]]; ro = ro[np.argsort(c[ro], kind='stable')].reshape(-1, 2); ti = ti[np.argsort(c[ti], kind='stable')]
+    return np.concatenate([tri[big[c[tri[:, 0]]]], np.concatenate([ro, ti[:, None]], 1)])
+
 def quantize(d, lm_scale=None, err=0, lod=0):
     """lm_scale: (la, lb, lc) 최댓값. 라이트는 sqrt(L/scale) 로 담는다. err: 이만큼(m)은 달라도 되는 경량화, lod: 거울·저사양용 색인의 허용 오차(m)."""
     p = d['pos']; lo, hi = p.min(0), p.max(0); ex = np.maximum(hi-lo, 1e-6); q = {'pos': np.rint((p-lo)/ex*65535).astype(np.uint16)}; n = d['nrm']; uv = d['uv']; ul, uh = uv.min(0), uv.max(0); ue = np.maximum(uh-ul, 1e-6)
@@ -56,10 +63,11 @@ def quantize(d, lm_scale=None, err=0, lod=0):
         if k in d: q[k] = np.clip(np.rint(np.sqrt(np.clip(d[k][:, :3]/lm_scale[i], 0, 1))*255), 0, 255).astype(np.uint8)
     rows = np.concatenate([v.reshape(len(p), -1).astype(np.int32) for v in q.values()], 1); rows = np.ascontiguousarray(rows); _, first, inv = np.unique(rows.view([('', rows.dtype)]*rows.shape[1]).ravel(), return_index=True, return_inverse=True); tri = inv.ravel()[d['idx']].reshape(-1, 3)
     tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]; n0 = len(tri); lo_tri = None; uq = {k: v[first] for k, v in q.items()}
+    if d.get('strand'): lo_tri = strand_lod(tri, uq)
     if err and len(tri) > 60: tri = simplify(tri, uq, ex, ue, err, .012, .07)
-    if lod and len(tri) > 200: lo_tri = simplify(tri, uq, ex, ue, lod, .05, .35)
+    if lod and len(tri) > 200 and lo_tri is None: lo_tri = simplify(tri, uq, ex, ue, lod, .05, .35)
     if err: tri = cached(tri, len(first)); lo_tri = cached(lo_tri, len(first)) if lo_tri is not None and len(lo_tri) else None
-    order = np.full(len(first), -1, np.int64); flat = tri.ravel(); u, fi = np.unique(flat, return_index=True); seq = u[np.argsort(fi)]; order[seq] = np.arange(len(seq)); r = dict(name=d['name'], mat=d['mat'], lo=lo, ex=ex, ul=ul, ue=ue, q={k: v[seq] for k, v in uq.items()}, idx=order[tri].astype(np.uint32), nv=len(seq), n0=n0)
+    order = np.full(len(first), -1, np.int64); flat = tri.ravel() if lo_tri is None else np.concatenate([tri.ravel(), lo_tri.ravel()]); u, fi = np.unique(flat, return_index=True); seq = u[np.argsort(fi)]; order[seq] = np.arange(len(seq)); r = dict(name=d['name'], mat=d['mat'], lo=lo, ex=ex, ul=ul, ue=ue, q={k: v[seq] for k, v in uq.items()}, idx=order[tri].astype(np.uint32), nv=len(seq), n0=n0)
     if lo_tri is not None and len(lo_tri) < len(tri)*.8: r['lod'] = order[lo_tri].astype(np.uint32)
     return r
 
