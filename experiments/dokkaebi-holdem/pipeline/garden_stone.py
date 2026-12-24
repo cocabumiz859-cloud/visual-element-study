@@ -58,10 +58,10 @@ def lotus(th, t, amp, npet=8, th0=0.):
 
 def _bud(b, c, d, h=.085, w=.034, seg=8):
     """귀꽃: 추녀 끝에 바깥으로 살짝 굽은 도톰한 봉오리"""
-    pr = [(0, .0), (.62, .02), (1., .26), (.92, .50), (.55, .74), (.20, .92), (.0, 1.)]; a = np.linspace(0, 2*np.pi, seg+1); t = np.array([-d[1], d[0], 0]); d = np.array([d[0], d[1], 0]); P = np.array([[c+t*(r*w*math.cos(q))+d*(r*w*.62*math.sin(q)+.030*z*z)+np.array([0, 0, z*h]) for q in a] for r, z in pr]); uv = np.stack(np.meshgrid(a*.05, np.array([z for _, z in pr])*.1), -1); b.add(P.reshape(-1, 3), quads(len(pr), seg+1), uv.reshape(-1, 2))
+    pr = [(0, .0), (.62, .02), (1., .26), (.92, .50), (.55, .74), (.20, .92), (.0, 1.)]; a = np.linspace(0, 2*np.pi, seg+1); t = np.array([-d[1], d[0], 0]); d = np.array([d[0], d[1], 0]); P = np.array([[c+t*(r*w*math.cos(q))+d*(r*w*.62*math.sin(q)+.030*z*z)+np.array([0, 0, z*h]) for q in a] for r, z in pr]); uv = np.stack(np.meshgrid(a*.05, np.array([z for _, z in pr])*.1), -1); b.add(P.reshape(-1, 3), quads(len(pr), seg+1, flip=True), uv.reshape(-1, 2))
 
 def build_lantern():
-    gz = float(ground_z(SLANT[0], SLANT[1])[0]); b = Buf(); z = GZ-.06; th = oct_th(); thd = np.linspace(0, 2*np.pi, 8*9+1); thu = np.linspace(0, 2*np.pi, 8*14+1)
+    gz = float(ground_z(SLANT[0], SLANT[1])[0]); b = Buf(); z = GZ-.06; th = oct_th(); thd = np.linspace(0, 2*np.pi, 8*9+1); thu = np.linspace(0, 2*np.pi, 8*12+1)
     def add(rows, thx=th, p=30, **k): P, uv = ringstack(rows, thx, p, **k); b.add(P.reshape(-1, 3), quads(*P.shape[:2]), uv.reshape(-1, 2)); return P
     # 지대석(네모 받침)
     R4 = lambda a, p=26: 1/sum(np.maximum(0, np.cos(a-k*np.pi/2))**p for k in range(4))**(1/p); t4 = np.r_[np.concatenate([(k+np.array([-.5, -.47, -.40, -.2, .2, .40, .47]))*np.pi/2 for k in range(4)]), 3.5*np.pi/2]; rows = soft([(.50, z), (.50, z+.17), (.47, z+.20), (.30, z+.21)], .010); P = np.stack([np.stack([r*R4(t4)*np.cos(t4), r*R4(t4)*np.sin(t4), np.full(len(t4), h)], -1) for r, h, _ in rows]); b.add(P.reshape(-1, 3), quads(*P.shape[:2]), np.stack(np.broadcast_arrays(t4[None]*.62, np.cumsum(np.r_[0, np.hypot(*np.diff(np.array(rows)[:, :2], axis=0).T)])[:, None]*1.25), -1).reshape(-1, 2)); z += .205
@@ -69,11 +69,11 @@ def build_lantern():
     def petals(prof, z0, H_, n, thx, flip):       # flip=True 면 끝이 아래(복련)
         tt = np.linspace(0, 1, n); rr = np.interp(tt, *np.array(prof).T); hz = z0+H_*tt**(.85 if flip else 1.05); P, uv = ringstack([(r, h, 1.) for r, h in zip(rr, hz)], thx); dr, dz = np.gradient(rr), np.gradient(hz); l = np.hypot(dr, dz); h, ed = lotus(thx[None], (1-tt if flip else tt)[:, None], .040, th0=np.pi/8); nr, nz = dz/l, -dr/l; P[..., 0] += h*nr[:, None]*np.cos(thx); P[..., 1] += h*nr[:, None]*np.sin(thx); P[..., 2] += h*nz[:, None]*.8; c = 1-.62*ed; b.add(P.reshape(-1, 3), quads(*P.shape[:2]), uv.reshape(-1, 2), np.repeat(c.reshape(-1, 1), 3, 1))
     H_ = .215; petals([(0, .345), (.18, .352), (.40, .338), (.62, .300), (.80, .250), (.92, .205), (1., .172)], z, H_, 10, thd, True); z += H_
-    add(soft([(.172, z-.005), (.180, z+.012), (.180, z+.036), (.158, z+.052), (.150, z+.07)], .005)); z += .062
+    add(soft([(.172, z-.005), (.180, z+.012), (.180, z+.036), (.158, z+.052), (.150, z+.07)], .005)+[(.120, z+.071)]); z += .062
     hs = .66; add(soft([(.142, z-.01), (.137, z+.10), (.133, z+hs*.44), (.150, z+hs*.455), (.152, z+hs*.50), (.150, z+hs*.545), (.133, z+hs*.56), (.137, z+hs-.10), (.142, z+hs)], .005)); z += hs          # 간주석(가운데 마디)
-    add(soft([(.150, z-.01), (.170, z+.012), (.170, z+.036), (.155, z+.050)], .005)); z += .045
+    add([(.120, z-.011)]+soft([(.150, z-.01), (.170, z+.012), (.170, z+.036), (.155, z+.050)], .005)+[(.130, z+.051)]); z += .045
     H_ = .175; petals([(0, .158), (.2, .196), (.45, .250), (.7, .297), (.88, .322), (1., .330)], z, H_, 12, thu, False); z += H_
-    add(soft([(.330, z-.012), (.372, z), (.378, z+.030), (.366, z+.055), (.27, z+.064), (.10, z+.066)], .007)); z += .062; zc = z
+    add([(.24, z-.030)]+soft([(.330, z-.012), (.372, z), (.378, z+.030), (.366, z+.055), (.27, z+.064), (.10, z+.066)], .007)); z += .062; zc = z
     o = b.build('_sl', M('gar_granite'))
     # 화사석(불방): 네 면에 화창, 나머지 네 면에는 얕은 액자
     Hc, Rc = .400, .238; bm = bmesh.new(); vb = [bm.verts.new((Rc/math.cos(np.pi/8)*math.cos(k*np.pi/4), Rc/math.cos(np.pi/8)*math.sin(k*np.pi/4), zc)) for k in range(8)]; vt = [bm.verts.new((v.co.x, v.co.y, zc+Hc)) for v in vb]; win = []; blank = []
@@ -110,14 +110,14 @@ def build_lantern():
         a = np.linspace(0, 2*np.pi, seg+1); P = []; k = np.linspace(0, 1, len(rows))
         for (r, h), kk in zip(rows, k): R = r*(oc*oct_r(a, 14)+(1-oc)); nz = gn3(np.stack([np.cos(a)*R/.13, np.sin(a)*R/.13, np.full_like(a, h/.13+seed)], -1), seed); R = R*(1+lump*.45*nz); H = h+lump*.10*gn3(np.stack([np.cos(a)*r/.17+3, np.sin(a)*r/.17, np.full_like(a, seed*1.)], -1), seed+1)*(r > .01)+tilt*np.cos(a+1.1)*r+corner*cornerness(a)**2.2*(1-kk)**1.5; P.append(np.stack([R*np.cos(a), R*np.sin(a), H], -1))
         P = np.array(P); P[:, -1] = P[:, 0]; uv = np.stack([P[..., 0], P[..., 1]+P[..., 2]], -1)*1.1+seed*.3; s.add(P.reshape(-1, 3), quads(*P.shape[:2]), uv.reshape(-1, 2))
-    cap([(.440, zz+.078), (.482, zz+.090), (.500, zz+.118), (.492, zz+.150), (.455, zz+.182), (.395, zz+.212), (.32, zz+.248), (.24, zz+.290), (.175, zz+.330), (.13, zz+.348), (.09, zz+.352)], 3, .02, 48, .85, .10, .05)
+    cap([(.440, zz+.078), (.482, zz+.090), (.500, zz+.118), (.492, zz+.150), (.455, zz+.182), (.395, zz+.212), (.32, zz+.248), (.24, zz+.290), (.175, zz+.330), (.13, zz+.348), (.09, zz+.352), (.050, zz+.345)], 3, .02, 48, .85, .10, .05)
     cap([(.070, top-.075), (.090, top-.066), (.098, top-.040), (.090, top-.008), (.066, top+.020), (.034, top+.036), (.001, top+.040)], 5, .10, 20)
     ob = drop_ray([o])
     for k in range(8):               # 앙련 판석 위, 불방 둘레에 남은 눈
         if k in (1, 6): continue
         a0, a1 = k*np.pi/4+.05, (k+1)*np.pi/4-.02; a = np.linspace(a0, a1, 9); c = np.vstack([np.c_[.365*np.cos(a), .365*np.sin(a)], np.c_[.262*np.cos(a[::-1]), .262*np.sin(a[::-1])]]); puff(s, c, lambda P: np.full(len(P), zc-.004), .030+.012*(k % 3), .035, .035, 20+k, .006)
     z0 = GZ-.06+.205
-    q = np.linspace(0, 2*np.pi, 57); P = np.array([np.stack([r*(R4(q, 10)*w+(1-w))*np.cos(q), r*(R4(q, 10)*w+(1-w))*np.sin(q), h+.012*gn2(q*2+r*9, q*0+r*7, 5)], -1) for r, h, w in [(.505, z0-.035, 1), (.512, z0-.008, 1), (.495, z0+.022, .95), (.45, z0+.044, .8), (.40, z0+.052, .4), (.365, z0+.040, 0), (.350, z0+.0, 0)]]); P[:, -1] = P[:, 0]; s.add(P.reshape(-1, 3), quads(*P.shape[:2]), (P[..., :2]*1.1).reshape(-1, 2)); so = s.build('gar_stonelantern_snow', M('gar_snowcap')); gl = panes.build('gar_stonelantern_glow', M('gar_glow'), 'none', split_nrm=True); lat = join(bars, 'gar_stonelantern_lattice'); lat.data.color_attributes.new('Color', 'BYTE_COLOR', 'POINT').data.foreach_set('color', np.ones(len(lat.data.vertices)*4, np.float32)) if 'Color' not in lat.data.color_attributes else None
+    q = np.linspace(0, 2*np.pi, 57); P = np.array([np.stack([r*(R4(q, 10)*w+(1-w))*np.cos(q), r*(R4(q, 10)*w+(1-w))*np.sin(q), h+.012*gn2(q*2+r*9, q*0+r*7, 5)], -1) for r, h, w in [(.470, z0-.040, 1), (.505, z0-.035, 1), (.512, z0-.008, 1), (.495, z0+.022, .95), (.45, z0+.044, .8), (.40, z0+.052, .4), (.365, z0+.040, 0), (.350, z0+.0, 0)]]); P[:, -1] = P[:, 0]; s.add(P.reshape(-1, 3), quads(*P.shape[:2]), (P[..., :2]*1.1).reshape(-1, 2)); so = s.build('gar_stonelantern_snow', M('gar_snowcap')); gl = panes.build('gar_stonelantern_glow', M('gar_glow'), 'none', split_nrm=True); lat = join(bars, 'gar_stonelantern_lattice'); lat.data.color_attributes.new('Color', 'BYTE_COLOR', 'POINT').data.foreach_set('color', np.ones(len(lat.data.vertices)*4, np.float32)) if 'Color' not in lat.data.color_attributes else None
     ctr = Vector((0, 0, zc+Hc*.45)); gl.data.transform(Matrix.Translation(-ctr)); Rz = Matrix.Translation((SLANT[0], SLANT[1], 0))@Matrix.Rotation(SLANT_ROT, 4, 'Z')@Matrix.Rotation(-np.pi/8+np.pi/2+np.pi/4, 4, 'Z')      # 화창 한 면이 정자(남쪽)를 본다
     for x in (o, so, lat): x.data.transform(Rz); x.data.update(); tag(x, 'yard')
     gl.data.transform(Rz.to_3x3().to_4x4()); gl.location = Rz@ctr; tag(gl, 'none'); print('lantern', {x.name: tris([x]) for x in (o, so, lat, gl)}, 'top', round(top, 2), 'chamber', tuple(round(v, 3) for v in gl.location)); return [o, so, lat, gl]
@@ -143,6 +143,7 @@ def build_jang():
             while x < Ln-.05:
                 w = rg.uniform(.20, .42); w = min(w, Ln-x) if Ln-x-w > .14 else Ln-x; c = np.array(p0)+d*(x+w/2); q = W_(c[0], c[1]); boulder(st, (q[0], q[1], z+rg.uniform(-.012, .012)), w*1.05, dep*rg.uniform(.9, 1.1), hh*rg.uniform(1.0, 1.14), int(rg.integers(1, 999)), 10, 5, .9, np.array([1, 1, 1])*rg.uniform(.62, .95)*np.array([1, rg.uniform(.94, 1), rg.uniform(.86, .98)]), rot=a+JANG_ROT); x += w; k += 1
         h, e = wd/2, dp/2; run((-h, -e), (h, -e), 0, .26); run((h, -e), (h, e), 0, .26); run((-h, e), (-h, -e), 0, .26)
+    for (ua, va), (ub, vb) in (((-h, -e), (h, -e)), ((h, -e), (h, e)), ((-h, e), (-h, -e))): V = np.array([W_(u_*.965, v_*.94, z_) for z_ in (GZ-.12, zt-.04) for u_, v_ in ((ua, va), (ub, vb))]); st.add(V, outward(V, np.array([[0, 1, 3, 2]]), W_(0, 0, GZ+.1)), [(0, 0), (1.6, 0), (0, .4), (1.6, .4)], (.10, .09, .085))     # 돌 틈으로 비치는 속흙
     so = st.build('_jb', M('gar_granite')); shade(so, 60)
     # 단 위의 눈(항아리 둘레는 얇다)
     c = np.array([W_(u, v)[:2] for u, v in closed_spline([(-wd/2-.02, -dp/2-.02), (-wd*.25, -dp/2-.06), (0, -dp/2-.03), (wd*.25, -dp/2-.07), (wd/2+.02, -dp/2-.01), (wd/2+.05, 0), (wd/2+.02, dp/2+.04), (0, dp/2+.05), (-wd/2-.02, dp/2+.04), (-wd/2-.05, 0)], 70)]); jp = np.array([W_(j[0], j[1])[:2] for j in JARS]); jrad = np.array([j[3]*.6 for j in JARS])
@@ -189,19 +190,25 @@ def build_wall():
         ex = np.array([[T_-.04, -.004], [T_+ov-.03, .010]]); P = np.zeros((2, n, 3))
         for i, (y, h) in enumerate(ex): P[i, :, :2] = q+nn*y; P[i, :, 2] = top(s)+h
         tile.add(P.reshape(-1, 3), quads(2, n, flip=fl), np.stack(np.broadcast_arrays(s[None]*2, np.array([[0], [.4]])), -1).reshape(-1, 2), (.45, .40, .36)); m = int(Ln/.205)
+        i2 = np.unique(np.r_[np.arange(0, n, 2), n-1]); P = np.zeros((2, len(i2), 3))      # 기왓골 틈으로 담 너머가 새어 보이지 않게 받치는 어두운 물매(실제로는 알매흙)
+        for i, y in enumerate((T_+ov-.028, .02)): P[i, :, :2] = q[i2]+nn*y; P[i, :, 2] = top(s[i2])-.012+(T_+ov-y)*sl*.92
+        tile.add(P.reshape(-1, 3), quads(2, len(i2), flip=fl), np.stack(np.broadcast_arrays(s[None, i2]*2, np.array([[0], [.8]])), -1).reshape(-1, 2), (.26, .23, .21))
         for k in range(m+1):
             sk = Ln*(k/m); c = at(sk); hi = ri < 2 and -7.4 < c[0] < 7.2; zt = float(top(np.array([sk]))[0]); yo = T_+ov+rg.normal()*.007; r = .050; dz = rg.normal()*.004; col = np.array([1, 1, 1])*rg.uniform(.75, 1.15); base = lambda y, x, h: np.r_[c+nn*y+d*x, zt+.030+h+dz]
             a = np.linspace(-.12, np.pi+.12, 7 if hi else 5); L_ = [(yo, 0.), (T_-.05, (yo-T_+.05)*sl*.92)]; P = np.array([[base(y, r*math.cos(t), h+r*math.sin(t)+.018) for t in a] for y, h in L_]); o = np.cross(P[0, len(a)//2]-P[0, len(a)//2-1], P[1, len(a)//2-1]-P[0, len(a)//2-1])[2]; tile.add(P.reshape(-1, 3), quads(2, len(a), flip=o < 0), np.stack(np.meshgrid(a*r*2, [0, .4]), -1).reshape(-1, 2)+sk, col)                       # 수키와
             nd = 10 if hi else 6; rk = (1, .74) if hi else (1,); D = np.array([base(yo+.004+.007*(j_ == 1), (r+.006)*math.cos(t)*k_, .018+(r+.006)*math.sin(t)*k_) for j_, k_ in enumerate(rk) for t in np.arange(nd)*2*np.pi/nd]+[base(yo-.002 if hi else yo+.006, 0, .018)]); i = np.arange(nd); j = (i+1) % nd; sg = np.cross(D[1]-D[0], D[-1]-D[0])@np.r_[nn, 0] < 0; f = ([np.c_[i, j, nd+j, nd+i], np.c_[nd+i, nd+j, np.full(nd, 2*nd)]] if hi else [np.c_[i, j, np.full(nd, nd)]]); cc = np.r_[np.full(nd, .8), np.full(nd, 1.15), .55] if hi else np.r_[np.full(nd, .9), .7]; tile.add(D, [q_[:, ::-1] if sg else q_ for q_ in f], D[:, [0, 2]]*2, col*cc[:, None])                       # 수막새
             if k < m:                              # 암키와(오목한 골)와 드리운 암막새
-                nx = 5 if hi else 3; xs = np.linspace(.040, Ln/m-.040, nx); sag = -.026*np.sin(np.pi*np.linspace(0, 1, nx)); yo2 = T_+ov-.012+rg.normal()*.005; P = np.array([[base(y, x, h+g_) for x, g_ in zip(xs, sag)] for y, h in ((yo2+.004, -.052), (yo2, .006), (T_-.05, (yo2-T_+.05)*sl*.92))]); o = np.cross(P[1, 1]-P[1, 0], P[2, 0]-P[1, 0])[2]; tile.add(P.reshape(-1, 3), quads(3, nx, flip=o < 0), np.stack(np.meshgrid(xs*2, [0, .12, .5]), -1).reshape(-1, 2)+sk, col*rg.uniform(.7, .95))
+                nx = 5 if hi else 3; xs = np.linspace(.028, Ln/m-.028, nx); sag = -.026*np.sin(np.pi*np.linspace(0, 1, nx)); yo2 = T_+ov-.012+rg.normal()*.005; P = np.array([[base(y, x, h+g_) for x, g_ in zip(xs, sag)] for y, h in ((yo2+.004, -.052), (yo2, .006), (T_-.05, (yo2-T_+.05)*sl*.92))]); o = np.cross(P[1, 1]-P[1, 0], P[2, 0]-P[1, 0])[2]; tile.add(P.reshape(-1, 3), quads(3, nx, flip=o < 0), np.stack(np.meshgrid(xs*2, [0, .12, .5]), -1).reshape(-1, 2)+sk, col*rg.uniform(.7, .95))
         # 지붕마루까지 덮은 두툼한 눈 이불: 아랫선이 들쭉날쭉
-        ns = int(Ln/.16)+1; s = np.linspace(-.05 if w0 else 0, Ln+(.05 if w1 else 0), ns); lo = .060+.085*(.5+.5*gn2(s/.55+ri*3, np.full(ns, 2.), 83))+.055*gn2(s/.19, np.full(ns, ri*1.), 84); lo = np.clip(lo, .012, .2); thk = .082+.040*gn2(s/1.1+ri*7, np.full(ns, 5.), 85)+.014*gn2(s/.24, np.full(ns, 6.), 86); zt = top(s)+.030; q = at(s); yo = T_+ov
-        prof = [(1., .008, 0.), (1.05, .030, .30), (1.02, .060, .68), (.88, .078, .92), (.62, .098, 1.0), (.30, .125, 1.02), (.0, .135, 1.03), (-.35, .125, 1.0), (-.85, .078, .92), (-1.0, .02, 0.)]; P = np.zeros((len(prof), ns, 3)); ends = np.ones(ns)
-        if w0: ends[:3] = [.0, .62, .92]
-        if w1: ends[-3:] = [.92, .62, .0]
-        for i, (f, _, t) in enumerate(prof): y = np.broadcast_to(f*(yo-lo) if f > 0 else f*(yo-.05), (ns,)); h = (yo-np.abs(y))*sl+.040+thk*t*np.maximum(ends, .02)+(.012*gn2(s/.33, y/.2+9, 87) if t > .5 else 0); P[i, :, :2] = q+nn*y[:, None]; P[i, :, 2] = zt+h
-        o = np.cross(P[4, 1]-P[4, 0], P[5, 0]-P[4, 0])[2]; snow.add(P.reshape(-1, 3), quads(len(prof), ns, flip=o < 0), np.stack(np.broadcast_arrays(s[None]*1.1+ri*.3, np.cumsum([0, .03, .035, .05, .08, .1, .1, .1, .15, .06])[:, None]*1.1), -1).reshape(-1, 2))
+        s = np.linspace(-.04 if w0 else 0, Ln+(.04 if w1 else 0), int(Ln/(.16 if ri < 2 else .23))+1); LIP = np.array([.082, .104, .072]); s = np.r_[-LIP[::-1] if w0 else [], s, Ln+LIP if w1 else []]; ns = len(s); lo = .060+.085*(.5+.5*gn2(s/.55+ri*3, np.full(ns, 2.), 83))+.055*gn2(s/.19, np.full(ns, ri*1.), 84); lo = np.clip(lo, .012, .2); thk = .082+.040*gn2(s/1.1+ri*7, np.full(ns, 5.), 85)+.014*gn2(s/.24, np.full(ns, 6.), 86); zt = top(s)+.030; q = at(s); yo = T_+ov
+        prof = [(.80, 0., -.0), (1., .008, 0.), (1.05, .030, .30), (1.02, .060, .68), (.88, .078, .92), (.62, .098, 1.0), (.30, .125, 1.02), (.0, .135, 1.03), (-.85, .078, .92), (-1.0, .02, 0.)]; P = np.zeros((len(prof), ns, 3)); ends = np.ones(ns); nar = np.ones(ns)
+        if w0: ends[:3] = [-.42, .30, .82]; nar[:3] = [.93, .965, .99]
+        if w1: ends[-3:] = [.82, .30, -.42]; nar[-3:] = [.99, .965, .93]
+        for i, (f, _, t) in enumerate(prof): y = np.broadcast_to(f*(yo-lo) if f > 0 else f*(yo-.05), (ns,))*nar; h = (yo-np.abs(y))*sl+.040-(.105 if i == 0 else 0)+thk*t*ends+(.012*gn2(s/.33, y/.2+9, 87) if t > .5 else 0); P[i, :, :2] = q+nn*y[:, None]; P[i, :, 2] = zt+h
+        o = np.cross(P[5, 1]-P[5, 0], P[6, 0]-P[5, 0])[2]; snow.add(P.reshape(-1, 3), quads(len(prof), ns, flip=o < 0), np.stack(np.broadcast_arrays(s[None]*1.1+ri*.3, np.cumsum([0, .04, .03, .035, .05, .08, .1, .1, .25, .06])[:, None]*1.1), -1).reshape(-1, 2))
+        for e, on in ((0, w0), (-1, w1)):       # 박공: 마구리의 돌쌓기가 기와 밑까지 이어져 올라간 세모꼴
+            if not on: continue
+            sg = -1 if e == 0 else 1; c = np.r_[at(0. if e == 0 else Ln)+d*sg*.049, float(top(np.array([0. if e == 0 else Ln]))[0])]; V = np.array([c+np.r_[nn*y, h_] for y, h_ in ((T_+ov-.03, .006), (T_+ov-.03, .026), (T_*.5, .020+(yo-T_*.5)*sl), (0, .022+yo*sl), (-T_*.5, .020+(yo-T_*.5)*sl), (-T_-ov+.03, .026), (-T_-ov+.03, .006))]); F_ = np.array([[0, k_, k_+1] for k_ in range(1, 6)]); n_ = np.cross(V[1]-V[0], V[3]-V[0]); yy = np.array([T_+ov-.03]*2+[T_*.5, 0, -T_*.5]+[-T_-ov+.03]*2); face.add(V, F_ if n_@np.r_[d*sg, 0] > 0 else F_[:, ::-1], np.c_[.31+(T_-yy)*.26, (V[:, 2]-GZ)/.95-.28], (.86, .82, .78))
         # 밑줄의 큰 받침돌(실제 요철)
         x = .1
         while x < Ln-.2:

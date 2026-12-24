@@ -14,7 +14,7 @@ export class Rig {
   /** 이름 → {pos, at, fov, focus, range, ap} */
   shot(name) {
     const L = this.stage.layout, S = this.stage.spirits, d = (p, a) => p.distanceTo(a), port = L.port, tall = L.aspect < 1.02;
-    if (name === 'title') return tall ? { pos: V(-4.2, .95, 14.8), at: V(-.35, 1.75, 0), fov: 50, focus: 14.9, range: 9, ap: .0018 } : { pos: V(-6.0, .72, 13.4), at: V(-1.0, 1.10, 0), fov: 40, focus: 13.8, range: 8, ap: .0018 };
+    if (name === 'title') return tall ? { pos: V(-4.2, .95, 14.8), at: V(-.35, 1.75, 0), fov: 50, focus: 14.9, range: 9, ap: .0018 } : { pos: V(-3.4, .71, 13.8), at: V(-1.0, 1.19, 0), fov: 40.5, focus: 13.8, range: 8, ap: .0018 };
     if (name === 'sky') return { pos: port ? V(0, 1.55, 2.35) : V(0, 1.16, 1.70), at: port ? V(-.10, 1.42, -.9) : V(-.16, 1.12, -.9), fov: L.cam.fov + 3, focus: 30, range: 27.6, ap: .012 };
     if (name === 'allin') return { ...L.camAllin, focus: port ? 2.7 : 2.05, range: port ? 1.5 : 1.12, ap: .013 };
     if (name === 'board') return { ...L.camBoard, focus: port ? 2.6 : 1.95, range: port ? 1.1 : .80, ap: .012 };

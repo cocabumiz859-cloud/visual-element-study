@@ -30,6 +30,8 @@ export class Hud {
     addEventListener('keydown', e => { if (e.repeat && !/Arrow/.test(e.key)) return; if (document.querySelector('.sheet')) return; if (!this.req) return; const k = e.key.toLowerCase(); if (k === 'f') this._act('fold'); else if (k === 'c' || (k === ' ' && !this.raising)) { e.preventDefault(); this._act('call'); } else if (k === 'r') this._act('raise'); else if (k === 'enter' && this.raising) this._act('raise'); else if (k === 'escape' && this.raising) this._raise(false); else if (k === 'arrowup' || k === 'arrowright') { if (this.raising) { e.preventDefault(); this._step(1); } } else if (k === 'arrowdown' || k === 'arrowleft') { if (this.raising) { e.preventDefault(); this._step(-1); } } });
   }
   show(on) { this.shown = on; this.root.classList.toggle('live', on); }
+  /** 클로즈업 동안 이름표와 숫자를 거둔다 */
+  cine(on) { this.root.classList.toggle('cine', on); }
   mute(m) { this.$.tools.querySelector('[data-t=sound]').classList.toggle('mute', m); }
 
   // ── 숫자는 굴러가며 바뀐다 ──
@@ -75,7 +77,9 @@ export class Hud {
   update(stage, dt) {
     for (const [n, r] of this.rolls) if (r.t != null && r.t < 1) { r.t = Math.min(1, r.t + dt * 2.4); r.v = r.from + (r.to - r.from) * (1 - (1 - r.t) ** 3); n.textContent = won(r.t >= 1 ? r.to : Math.round(r.v / 10) * 10); if (r.t >= 1) r.v = r.to; }
     if (!this.shown) return; const W = stage.eng.w, H = stage.eng.h, cam = stage.eng.camera, L = stage.layout, v = this.v, proj = p => { v.copy(p).project(cam); return [(v.x * .5 + .5) * W, (.5 - v.y * .5) * H, v.z < 1]; }; const put = (n, x, y) => { n.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; };
-    for (let i = 1; i < 4; i++) { const t = this.tags[i], a = stage.labelAt(i), [x, y, ok] = proj(a.pos); t.style.visibility = ok ? '' : 'hidden'; const w = t.offsetWidth || 90, h = t.offsetHeight || 40, px = clamp(x + (a.side < 0 ? -w : a.side > 0 ? 0 : -w / 2), 8, W - w - 8); put(t, px, clamp(y - h / 2, px < 190 || px + w > W - 170 ? 84 : 10, H - h - 8)); t.classList.toggle('left', a.side < 0); t.classList.toggle('mid', a.side === 0); const s = this.says?.[i]; if (s) { const b = stage.sayAt(i), [sx, sy] = proj(b), sw = s.el.offsetWidth, sh = s.el.offsetHeight; put(s.el, clamp(sx - sw / 2, 10, W - sw - 10), clamp(sy - sh, 8, H - sh - 8)); } }
+    for (let i = 1; i < 4; i++) { const t = this.tags[i], a = stage.labelAt(i), [x, y, ok] = proj(a.pos); t.style.visibility = ok ? '' : 'hidden'; const w = t.offsetWidth || 90, h = t.offsetHeight || 40, px = clamp(x + (a.side < 0 ? -w : a.side > 0 ? 0 : -w / 2), 8, W - w - 8); put(t, px, clamp(y - h / 2, px < 190 || px + w > W - 170 ? 84 : 10, H - h - 8)); t.classList.toggle('left', a.side < 0); t.classList.toggle('mid', a.side === 0); const s = this.says?.[i]; if (s) { const b = stage.sayAt(i), [sx, sy] = proj(b), sw = s.el.offsetWidth, sh = s.el.offsetHeight; const X = clamp(sx - sw / 2, 10, W - sw - 10), Y = clamp(sy - sh, 8, H - sh - 8);
+      if (s.lift == null) { s.lift = 0; for (const k in this.says) { const o = this.says[k].box; if (this.says[k] !== s && o && X < o[0] + o[2] + 10 && o[0] < X + sw + 10 && Y < o[1] + o[3] + 6 && o[1] < Y + sh + 6) s.lift = Math.min(s.lift, o[1] - sh - 6 - Y); } }   // 먼저 한 말과 겹치면 그 위에 앉힌다
+      const y2 = Math.max(8, Y + s.lift); s.box = [X, y2, sw, sh]; put(s.el, X, y2); } }
     for (let i = 0; i < 4; i++) if (this.bets[i] > 0) { const [x, y] = proj(stage.betLabelAt(i)); put(this.betEl[i], x, y); } { const [x, y] = proj(stage.potLabelAt()); put(this.potEl, x, y); }
   }
 

@@ -266,6 +266,10 @@ def toward(V, F, d=MOON):
     """얇은 양면 조각(꽃잎·잎)의 면을 빛 쪽으로 감는다. 정점 조명은 면 앞쪽의 빛만 재므로, 이렇게 해 두면 뒤에서 비쳐 드는 달빛이 카메라 쪽에서도 은은히 보인다."""
     F = np.asarray(F, int); n = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]).sum(0); return F[:, ::-1] if n@d < 0 else F
 
+def outward(V, F, c=None):
+    """볼록한 덩이의 면이 바깥을 향하게 맞춘다(런타임은 뒷면을 그리지 않는다)."""
+    V = np.asarray(V, float); F = np.asarray(F, int); a = V[F[:, 0]]; n = np.cross(V[F[:, 1]]-a, V[F[:, 2]]-a); m = V[F].mean(1); c = V.mean(0) if c is None else np.asarray(c, float); return F if (n*(m-c)).sum() >= 0 else F[:, ::-1]
+
 def rotz(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
 def xform(R=np.eye(3), t=(0, 0, 0), s=1.): M = np.eye(4); M[:3, :3] = np.asarray(R)*s; M[:3, 3] = t; return M
 

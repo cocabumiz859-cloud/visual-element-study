@@ -90,6 +90,7 @@ def hug(P, key, w, off=.012, it=10):
         d = body_sdf(P, p)-off; g = np.stack([body_sdf(P+X[i], p)-body_sdf(P-X[i], p) for i in range(3)], -1); g /= np.linalg.norm(g, axis=-1, keepdims=True)+1e-9; P = P+g*(np.clip(-d, 0, .05)*w*.8)[..., None]; P = relax(P, w*.55, 3) if k < it-2 else P
     return P
 
+GOOD = {'beom': -1, 'yangban': 1}   # 어깨가 제대로 붙은 쪽(x 부호)
 def load(key):
     """시뮬레이션 결과를 다듬는다: 어깨 이음매는 크게 평활하고 소매 시작은 몸판 안으로 집어넣는다."""
     d = np.load(OUT+f'sim/{key}.npz'); R = {}; sx, sz = POSE[key]['sh']
@@ -98,7 +99,10 @@ def load(key):
         if n == 'torso':
             R[n] = relax(P, np.clip(.05+.9*smooth(.085, .02, v)+.45*smooth(.90, .99, v), 0, 1), 24); m = smooth(.44, .30, v)*smooth(.045, .11, v)*smooth(.42, .74, np.abs(R[n][..., 0])/sx); R[n] = hug(relax(R[n], m, 90), key, smooth(.52, .34, v)*smooth(.05, .12, v), .014)
         else:
-            s = -1 if n == 'sl-1' else 1; P = relax(P, .05+.95*smooth(.26, .10, v), 24); P = relax(P, smooth(.34, .14, v), 90); P = hug(P, key, smooth(.40, .22, v), .011); c = np.array([s*(sx-.085), .028, sz-.020]); P = lerp(P, c, (smooth(.10, .0, v)*.72)[..., None]); R[n] = P
+            s = -1 if n == 'sl-1' else 1; P = relax(P, .05+.95*smooth(.26, .10, v), 24); P = relax(P, smooth(.34, .14, v), 90); P = hug(P, key, smooth(.46, .30, v), .021); c = np.array([s*(sx-.085), .028, sz-.020]); P = lerp(P, c, (smooth(.10, .0, v)*.72)[..., None]); R[n] = P
+    if key in GOOD: # 한쪽 어깨만 주저앉은 시뮬레이션: 온전한 쪽 어깨를 거울처럼 옮기고, 소맷자락은 제 주름을 그대로 둔다
+        g = GOOD[key]; m = np.array([-1., 1, 1]); T = R['torso']; nv, nu, _ = T.shape; v = np.linspace(0, 1, nv)[:, None]; M_ = T[:, (nu//2-np.arange(nu)) % nu]*m; R['torso'] = lerp(T, M_, (smooth(-.05, .05, -g*T[..., 0])*smooth(.62, .40, v))[..., None])
+        A, B = R[f'sl{g}'], R[f'sl{-g}']; nv, nu, _ = A.shape; v = np.linspace(0, 1, nv)[:, None]; R[f'sl{-g}'] = lerp(B, A[:, -np.arange(nu) % nu]*m, np.broadcast_to(smooth(.72, .42, v), (nv, nu))[..., None])
     return R
 
 if __name__ == '__main__':

@@ -32,8 +32,7 @@ def floor(mats):
         for i in range(nb):
             x = -a+i*(span+wd)+span/2; ws = rng.uniform(.80, 1.22, n); ws *= (y1-y0)/ws.sum(); y = y0
             for w in ws: plank(mb, (x, y+w/2, -.0012), span-g, w-g, 0, rng, tilt=.0024); y += w
-    # 틈 아래 어둠과 바깥 치마(여모중방)
-    P = np.array([[[-e+.02, -e+.02, -.0125], [e-.02, -e+.02, -.0125]], [[-e+.02, e-.02, -.0125], [e-.02, e-.02, -.0125]]]); G.add_grid(mb, P, np.zeros((2, 2, 2))+.03, np.ones(3)*.05)
+    # 바깥 치마(여모중방)
     for k in range(4):
         tmp = G.MB('t', None); z = np.array([-.175, -.170, -.012, -.0035, 0.]); y = np.array([e-.006, e-.001, e, e-.0025, e-.010]); x = np.linspace(-e, e, 7); X = np.broadcast_to(x, (5, 7)); P = np.stack([X, np.broadcast_to(-y[:, None], (5, 7)), np.broadcast_to(z[:, None], (5, 7))], -1); UV = np.stack([(k+.02+np.linspace(0, .7, 5)[:, None]*np.ones(7))/T.FLOOR_PLANKS, X/FH+.21*k], -1); G.add_grid(tmp, P, UV, np.ones(3)*.70); mb.extend(tmp, G.side_xf(k))
     return mb.make(sharp=60)
@@ -115,6 +114,8 @@ STEP_W = 1.56; STEP_D = .285; N_ST = 3; BH = L.BASE_HALF; RISE = (L.BASE_Z[1]-L.
 
 def base(mats):
     mb = G.MB('pav_base', mats['granite']); rng = np.random.default_rng(31); z0, z1 = L.BASE_Z
+    # 마루 틈 아래의 어둠과, 물에 비칠 때 올려다보이는 마루 밑면(넓은 판이라 성긴 'yard' 쪽에 둔다)
+    for e, z, up, c in ((L.FLOOR_HALF-.020, -.0125, True, .04), (L.FLOOR_HALF-.0055, -.1752, False, .22)): q = np.linspace(-e, e, 3); X, Y = np.meshgrid(q, q); G.add_grid(mb, np.stack([X, Y, np.full_like(X, z)], -1), np.stack([X, Y], -1)*.5, np.ones(3)*c, flip=not up)
     courses = [(z0-.03, z0+.075, BH-.005, .34), (z0+.075, z1-.115, BH-.050, .30), (z1-.115, z1, BH, .46)]
     for ci, (a, b, half, dep) in enumerate(courses):
         for k in range(4):
@@ -122,8 +123,7 @@ def base(mats):
             for i, l in enumerate(w):
                 # 모서리 돌은 한쪽 면만 끝까지 간다(엇물림)
                 xa, xb = x, x+l; x = xb; 
-                if k % 2 == 0: pass
-                else: xa = max(xa, -half+dep*.98); xb = min(xb, half-dep*.98)
+                if k % 2: xa = max(xa, -half+dep*.98); xb = min(xb, half-dep*.98)
                 if xb-xa < .05: continue
                 sk = ['y+']+(['z-'] if ci < 2 else [])+(['z+'] if ci == 1 else [])+(['x-'] if i > 0 else [])*0
                 stone(tmp, ((xa+xb)/2, -(half-dep/2), (a+b)/2), (xb-xa-.004, dep, b-a-.003), rng, .010 if ci != 2 else .014, skip=tuple(sk))
@@ -197,7 +197,7 @@ def pad(mb, x, y, z, h, tint=1., flip=False, M=None, sink=.006, uvo=0.):
 
 def edge_pts(a, b, n, r=.05, m=4):
     """양 끝이 촘촘한 1D 격자."""
-    q = r*(1-np.cos(np.linspace(0, math.pi/2, m+1))); return np.r_[a+q[:-1], np.linspace(a+r, b-r, n), b-q[::-1][1:]] if True else None
+    q = r*(1-np.cos(np.linspace(0, math.pi/2, m+1))); return np.r_[a+q[:-1], np.linspace(a+r, b-r, n), b-q[::-1][1:]]
 
 
 def roundoff(e, r): t = np.clip(e/r, 0, 1); return np.sqrt(np.clip(1-(1-t)**2, 0, 1))
@@ -273,8 +273,8 @@ def inner_snow(mats):
         if k in (1, 3): h = np.where((X*(1 if k == 3 else -1)) > 2.36, -.01, h)
         y = -d[::-1]; pad(sn, x, y, .0, h[::-1], M=G.side_xf(k))
         # 돌난대 위 눈 줄
-        e0, e1 = (-2.38 if k == 1 else -HD-.115), (2.38 if k == 3 else HD+.115); m = 96 if k != 1 else 70; s = np.linspace(e0, e1, m); a = nz(s/5.3+.2*k, .4, 191+k, 7, 4); b = nz(s/5.3+.2*k, .8, 201+k, 26, 3); th = (.021+.013*a+.007*b)*(.55+.45*amp); gapw = K.smooth(-.42, -.18, a+.35*b); th = th*gapw; w = (.026+.004*a)*np.sqrt(np.clip(gapw, 0, 1)); en = np.sqrt(np.clip(np.minimum(s-e0, e1-s)/.03, 0, 1)); th = th*en; w = w*en
-        ph = np.array([-1, -.72, -.36, 0, .36, .72, 1]); Zt = HZ+np.sqrt(np.clip(HR**2-(w[:, None]*ph)**2, 0, None)); top = Zt+th[:, None]*np.sqrt(np.clip(1-np.abs(ph)**2.6, 0, 1))-.0015; P = np.stack([np.repeat(s[:, None], 7, 1), -HD+w[:, None]*ph*1.06, top], -1); mm = (th[:-1] > .0010) & (th[1:] > .0010); tmp = G.MB('t', None); G.add_grid(tmp, P, np.stack([P[..., 0]*.8, P[..., 1]*.8], -1), np.array([.68, .86, 1.]), flip=True, mask=np.broadcast_to(mm[:, None], (m-1, 6))); sn.extend(tmp, G.side_xf(k))
+        e0, e1 = (-2.38 if k == 1 else -HD-.115), (2.38 if k == 3 else HD+.115); m = 96 if k != 1 else 70; s = np.linspace(e0, e1, m); a = nz(s/5.3+.2*k, .4, 191+k, 7, 4); b = nz(s/5.3+.2*k, .8, 201+k, 26, 3); th = (.021+.013*a+.007*b)*(.55+.45*amp); gapw = K.smooth(-.42, -.18, a+.35*b); th = th*gapw; w = (.026+.004*a)*np.sqrt(np.clip(gapw, 0, 1)); en = np.sqrt(np.clip(np.minimum(s-e0-.02, e1-.02-s)/.10, 0, 1)); th = th*en; w = w*(.35+.65*en)*(en > 0)
+        ph = np.array([-1, -.72, -.36, 0, .36, .72, 1]); Zt = HZ+np.sqrt(np.clip(HR**2-(w[:, None]*ph)**2, 0, None)); top = Zt+th[:, None]*np.sqrt(np.clip(1-np.abs(ph)**2.6, 0, 1))-.0015; P = np.stack([np.repeat(s[:, None], 7, 1), -HD+w[:, None]*ph*1.06, top], -1); mm = np.maximum(th[:-1], th[1:]) > .0010; tmp = G.MB('t', None); G.add_grid(tmp, P, np.stack([P[..., 0]*.8, P[..., 1]*.8], -1), np.array([.68, .86, 1.]), flip=True, mask=np.broadcast_to(mm[:, None], (m-1, 6))); sn.extend(tmp, G.side_xf(k))
     return sn, dust
 
 

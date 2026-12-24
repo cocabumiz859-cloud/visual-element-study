@@ -81,7 +81,7 @@ def join_multi(objs, name):
 def eave_lantern(mats):
     """청사초롱. 원점 = 고리. 불꽃 중심은 원점에서 EAVE_DROP 아래."""
     br, sk, ts = G.MB('b', mats['brass']), G.MB('s', mats['silk']), G.MB('t', mats['tassel']); zc = -EAVE_DROP; H = .270; zb = zc-.112; zt = zb+H; n = 32; t = np.linspace(0, TAU, n+1); v = np.linspace(0, 1, 8); R = .098
-    rib = 1-.030*(.5+.5*np.cos(t*8))**6    # 여덟 살 사이로 비단이 살짝 들어간다(살 자리가 볼록)
+    # 여덟 살 사이로 비단이 살짝 들어간다(살 자리가 볼록)
     rib = 1-.020*(.5-.5*np.cos(t*8)); r = R*(1+.045*np.sin(v*math.pi)); P = np.stack([np.stack([q*rib*np.cos(t), q*rib*np.sin(t), np.full(n+1, zb+H*w)], -1) for q, w in zip(r, v)]); G.add_grid(sk, P, np.stack(np.broadcast_arrays((t/TAU)[None], v[:, None]), -1))
     # 살: 가는 놋쇠 여덟 줄
     for i in range(8): a = i*TAU/8; G.sweep_sides(br, [((q*1.004)*math.cos(a), (q*1.004)*math.sin(a), zb+H*w) for q, w in zip(r, v)], G.round_sides(.0022, [0, 360], [4]), [(0, .05)], [(j*.1, j*.1+.1) for j in range(7)], col=DKB)

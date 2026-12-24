@@ -88,10 +88,13 @@ export class GameAudio {
   _safe(f) { if (this.dead) return undefined; try { return f(); } catch (e) { this._warn(e); return undefined; } }
   _warn(e) { if (this.warned) return; this.warned = true; try { console.warn('[소리]', e && e.message ? e.message : e); } catch (_) { /* 무시 */ } }
 
+  /** 소리를 못 쓰는 환경: 굽던 일도 모두 버린다 */
+  _die() { this.dead = true; this.baker.pause(); this.baker.jobs.length = 0; this.bank.clear(); this.store.clear(); }
+
   _open() {
     if (this.offline) { this.ctx = this.opts.context; return; }
-    const C = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext); if (!C) { this.dead = true; return; }
-    try { this.ctx = new C({ latencyHint: 'interactive', sampleRate: SR }); } catch (_) { try { this.ctx = new C(); } catch (e) { this.dead = true; this._warn(e); return; } }
+    const C = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext); if (!C) { this._die(); return; }
+    try { this.ctx = new C({ latencyHint: 'interactive', sampleRate: SR }); } catch (_) { try { this.ctx = new C(); } catch (e) { this._die(); this._warn(e); return; } }
     const c = this.ctx, wake = () => { if (!this.hold && !this.muted && c.state !== 'running' && c.state !== 'closed') Promise.resolve(c.resume()).catch(() => {}); };
     // 전화·다른 앱이 끊어 놓은 소리는 다음 손짓에 되살린다
     if (typeof window !== 'undefined') for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, wake, { passive: true });
@@ -107,29 +110,32 @@ export class GameAudio {
     this.master = G(this.muted ? 0 : curve(this.vol.master)); this.master.connect(c.destination);
     const clip = c.createWaveShaper(), N = 2049, K = new Float32Array(N); for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 2 - 1, a = Math.abs(x), k = .72, top = .885; K[i] = Math.sign(x) * (a < k ? a : k + (top - k) * Math.tanh((a - k) / (top - k))); }
     clip.curve = K; clip.connect(this.master);
-    const lim = comp(-5, 2, 20, .002, .11), limIn = G(.80), limOut = G(1 / db(2.85)); limIn.connect(lim); lim.connect(limOut); limOut.connect(clip); this.limIn = limIn;
+    const lim = comp(-5, 2, 20, .002, .11), limIn = G(.80), limOut = G(1 / db(1.35)); limIn.connect(lim); lim.connect(limOut); limOut.connect(clip); this.limIn = limIn;
     const glue = comp(-22, 14, 1.9, .028, .26), glueOut = G(db(-3.4)); glue.connect(glueOut); glueOut.connect(limIn); this.glue = glue;
-    const trio = () => ({ d: G(), p: G(), v: G() });
-    this.mus = trio(); this.fx = trio();
+    // 음악과 효과음은 따로 볼륨을 받는다: 바로 가는 길 d, 정자 p, 골짜기 v, 그리고 울림통으로 들어가는 길 gaya·geo
+    const paths = () => ({ d: G(), p: G(), v: G(), gaya: G(), geo: G() });
+    this.mus = paths(); this.fx = paths();
     // 두 공간
     const pav = c.createConvolver(), val = c.createConvolver(); pav.normalize = false; val.normalize = false; this.pav = pav; this.val = val;
     const pavOut = G(.62), valOut = G(.50), valLp = bq('lowpass', 3400, .5); pav.connect(pavOut); pavOut.connect(glue); val.connect(valLp); valLp.connect(valOut); valOut.connect(glue);
     for (const t of [this.mus, this.fx]) { t.d.connect(glue); t.p.connect(pav); t.v.connect(val); }
-    // 악기별 길
-    const bus = (level, p, v, body, ...eq) => {
-      const i = G(), o = G(level); let n = i; if (body) { const k = c.createConvolver(); k.normalize = false; n.connect(k); n = k; i.conv = k; } for (const e of eq) { n.connect(e); n = e; } n.connect(o);
-      const sp = G(p), sv = G(v); o.connect(sp); o.connect(sv); i.out = [o, sp, sv]; return i;
+    // 악기별 길. to 는 {d, p, v} 를 가진 도착지
+    const bus = (to, level, p, v, ...eq) => {
+      const i = G(), o = G(level), sp = G(p), sv = G(v); let n = i; for (const e of eq) { n.connect(e); n = e; } n.connect(o);
+      o.connect(sp); o.connect(sv); o.connect(to.d); sp.connect(to.p); sv.connect(to.v); i.out = [o, sp, sv]; return i;
     };
-    const hook = (b, t) => { b.out[0].connect(t.d); b.out[1].connect(t.p); b.out[2].connect(t.v); return b; };
-    this.bus = {
-      gaya: hook(bus(.62, .34, .07, true, bq('highpass', 62, .6), bq('peaking', 2300, .8, 1.5)), this.mus), geo: hook(bus(.60, .22, .04, true, bq('highpass', 38, .6)), this.mus),
-      dae: hook(bus(.62, .42, .30, false, bq('highpass', 170, .6), bq('highshelf', 5200, .6, -3)), this.mus), perc: hook(bus(.86, .26, .06, false), this.mus),
+    // 울림통(합성곱)은 하나씩만 두고 음악과 효과음이 함께 쓴다
+    const room = { d: glue, p: pav, v: val }, box = (key, out) => { const k = c.createConvolver(); k.normalize = false; k.connect(out); for (const t of [this.mus, this.fx]) { t[key].connect(k); t[key].out = out.out; } return k; };
+    const kGaya = box('gaya', bus(room, .62, .34, .07, bq('highpass', 62, .6), bq('peaking', 2300, .8, 1.5))), kGeo = box('geo', bus(room, .60, .22, .04, bq('highpass', 38, .6)));
+    this.bus = { gaya: this.mus.gaya, geo: this.mus.geo, dae: bus(this.mus, .62, .42, .30, bq('highpass', 170, .6), bq('highshelf', 5200, .6, -3)), perc: bus(this.mus, .86, .26, .06) };
+    this.fxBus = { gaya: this.fx.gaya, geo: this.fx.geo };
+    // 울림 임펄스: 굽는 대로 꽂는다. 꽂는 일 자체가 무거워(브라우저가 그 자리에서 변환한다) 한 번에 하나씩 나눠 한다
+    let lag = 0; const put = (k, chs) => { const b = c.createBuffer(chs.length, chs[0].length, c.sampleRate); chs.forEach((x, i) => b.copyToChannel(x, i)); k.buffer = b; };
+    const ir = c.sampleRate, IR = (key, gen, k) => {
+      const id = 'ir:' + key + ir, h = this.store.get(id), set = (x) => { this.store.delete(id); put(k, x); };
+      if (h && h.raw) { if (this.offline || !lag) set(h.raw); else setTimeout(() => this._safe(() => set(h.raw)), 45 * lag); lag++; } else if (h) { h.cb = set; if (h.job) h.job.pri = 0; } else this.baker.add(() => gen(ir), 0, set);
     };
-    this.fxBus = { gaya: hook(bus(.62, .34, .08, true, bq('peaking', 2300, .8, 1.5)), this.fx), geo: hook(bus(.60, .24, .05, true), this.fx) };
-    // 울림 임펄스: 굽는 대로 꽂힌다
-    const put = (conv, chs) => { if (!chs || !conv.length) return; const b = c.createBuffer(chs.length, chs[0].length, c.sampleRate); chs.forEach((x, i) => b.copyToChannel(x, i)); for (const k of conv) { try { k.buffer = b; } catch (e) { this._warn(e); } } };
-    const ir = c.sampleRate, IR = (key, gen, conv) => { const h = this.store.get('ir:' + key + ir); if (h && h.raw) { put(conv, h.raw); h.raw = null; this.store.delete('ir:' + key + ir); } else if (h) { h.cb = (x) => { put(conv, x); this.store.delete('ir:' + key + ir); }; if (h.job) h.job.pri = 0; } else this.baker.add(() => gen(ir), 0, (x) => put(conv, x)); };
-    IR('pav', pavilionIR, [pav]); IR('gaya', gayaIR, [this.bus.gaya.conv, this.fxBus.gaya.conv]); IR('geo', geomungoIR, [this.bus.geo.conv, this.fxBus.geo.conv]); IR('val', valleyIR, [val]);
+    IR('gaya', gayaIR, kGaya); IR('pav', pavilionIR, pav); IR('geo', geomungoIR, kGeo); IR('val', valleyIR, val);
     // 환경음은 아교 압축을 거치지 않아 음악에 눌려 출렁이지 않는다
     this.air = G(); this.air.connect(limIn);
     this.ready = true; this._levels(0);
@@ -147,7 +153,7 @@ export class GameAudio {
 
   _levels(tau) {
     const t = this.ctx.currentTime, m = MUSIC * curve(this.vol.music), s = curve(this.vol.sfx), to = (p, v) => (tau ? p.setTargetAtTime(v, t, tau) : (p.value = v));
-    this.mvol = m; for (const k of ['d', 'p', 'v']) { to(this.mus[k].gain, m * (t < this.duckT ? this.duckTo : 1)); to(this.fx[k].gain, s); }
+    this.mvol = m; for (const k in this.mus) { to(this.mus[k].gain, m * (t < this.duckT ? this.duckTo : 1)); to(this.fx[k].gain, s); }
     if (this.air) to(this.air.gain, s); if (this.airP) { to(this.airP.gain, s); to(this.airV.gain, s); }
   }
 
@@ -163,7 +169,7 @@ export class GameAudio {
 
   _prebake() {
     // 첫 클릭을 기다리는 동안 자주 쓰는 소리부터 구워 둔다
-    for (const [k, g] of [['pav', pavilionIR], ['gaya', gayaIR], ['geo', geomungoIR], ['val', valleyIR]]) { if (this.ready) break; const h = {}; this.store.set('ir:' + k + SR, h); h.job = this.baker.add(() => g(SR), 2, (x) => { h.job = null; if (h.cb) h.cb(x); else h.raw = x; }); }
+    for (const [k, g] of [['gaya', gayaIR], ['pav', pavilionIR], ['geo', geomungoIR], ['val', valleyIR]]) { if (this.ready) break; const h = {}; this.store.set('ir:' + k + SR, h); h.job = this.baker.add(() => g(SR), 2, (x) => { h.job = null; if (h.cb) h.cb(x); else h.raw = x; }); }
     for (const [n, d] of Object.entries(SFX)) if (!d.macro) for (let v = 0; v < d.n; v++) this._entry(n, v, 3 + d.pri + (v ? .5 : 0));
     for (const [n, d] of Object.entries(PERC)) for (let v = 0; v < d.n; v++) this._percEntry(n, v, 4);
   }
@@ -244,7 +250,7 @@ export class GameAudio {
   /** 큰 소리가 날 때 음악이 잠시 물러선다 */
   _duck(d, t, len) {
     const now = this.ctx.currentTime, m = this.mvol ?? 1, to = now < this.duckT ? Math.min(this.duckTo, db(-d)) : db(-d), end = Math.max(this.duckT, t + len); this.duckT = end; this.duckTo = to;
-    for (const k of ['d', 'p', 'v']) { const p = this.mus[k].gain; p.cancelScheduledValues(now); p.setTargetAtTime(m * to, Math.max(now, t - .02), .06); p.setTargetAtTime(m, end, .9); }
+    for (const k in this.mus) { const p = this.mus[k].gain; p.cancelScheduledValues(now); p.setTargetAtTime(m * to, Math.max(now, t - .02), .06); p.setTargetAtTime(m, end, .9); }
   }
 
   // 음악·환경이 쓰는 이름 없는 소리
@@ -259,6 +265,7 @@ export class GameAudio {
 
 function* gayaIR(sr) { return yield* gayageumIR(sr, TUNING); }
 
+function lay(L, R, a, b, g, i, e) { for (; i < e; i++) { L[i] += a[i] * g; R[i] += b[i] * g; } }
 /** 그린 소리를 층으로 나누고 목표 라우드니스에 맞는 배율을 구한다 */
 function* finish(d, v) {
   const x = yield* d.gen(SR, v), layers = [];
@@ -266,7 +273,7 @@ function* finish(d, v) {
   else for (const k of ['dry', 'gaya', 'geo']) if (x[k]) layers.push({ to: k, ch: Array.isArray(x[k]) ? x[k] : [x[k]] });
   // 층을 모노로 겹쳐 재고(배음통을 거친 층은 크기가 거의 그대로다) 맞춘다
   let n = 0; for (const l of layers) n = Math.max(n, l.ch[0].length); const L = new Float32Array(n), R = new Float32Array(n);
-  for (const l of layers) { const g = (l.to === 'dry' ? 1 : .62) * (l.ch[1] ? 1 : Math.SQRT1_2), a = l.ch[0], b = l.ch[1] || a; for (let i = 0; i < a.length; i++) { L[i] += a[i] * g; R[i] += b[i] * g; } yield; }
+  for (const l of layers) { const g = (l.to === 'dry' ? 1 : .62) * (l.ch[1] ? 1 : Math.SQRT1_2), a = l.ch[0], b = l.ch[1] || a; for (let i = 0; i < a.length; i += 65536) { lay(L, R, a, b, g, i, Math.min(a.length, i + 65536)); yield; } }
   const m = yield* loudness([L, R], SR, .4), p = Math.max(peak(L), peak(R)); yield;
   return { layers, norm: Math.min(db(d.l + CHAIN - m), 1.5 / (p || 1)) };
 }

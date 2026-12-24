@@ -58,8 +58,8 @@ export class Stage {
   // ── 이름표 자리 ──
   labelAt(i) { const L = this.layout, s = this.spirits[i], side = L.labelSide[i], p = s.anchor(L.port ? 1.06 : 1.10); const cam = this.eng.camera, r = this._lr || (this._lr = V(0, 0, 0)); r.set(1, 0, 0).applyQuaternion(cam.quaternion).setY(0).normalize(); if (side) p.addScaledVector(r, side * (L.port ? .24 : .35)); else p.y += .34; p.y += L.labelY[i]; return { pos: p, side }; }
   sayAt(i) { const L = this.layout; return this.spirits[i].anchor(L.port ? 1.62 : 1.56); }
-  betLabelAt(i) { const L = this.layout, p = L.bet(i).clone(); p.y += .012; if (L.port) return i === 0 ? p.add(V(.135, 0, .012)) : i === 2 ? p.add(V(.14, 0, .02)) : p.add(V(0, 0, .082)); return p.add([V(.135, 0, .012), V(-.13, 0, -.02), V(.13, 0, -.01), V(.13, 0, -.02)][i]); }
-  potLabelAt() { return this.layout.pot.clone().add(this.layout.port ? V(0, 0, .11) : V(-.175, .0, -.01)); }
+  betLabelAt(i) { const L = this.layout, p = L.bet(i).clone(); p.y += .012; if (L.port) return i === 0 ? p.add(V(.125, 0, .0)) : p.add(V(0, 0, -.095)); return p.add([V(.135, 0, .012), V(-.13, 0, -.02), V(.13, 0, -.01), V(.13, 0, -.02)][i]); }
+  potLabelAt() { return this.layout.pot.clone().add(this.layout.port ? V(.185, 0, .0) : V(-.175, .0, -.01)); }
 
   // ── 연출 감독이 부르는 것들 ──
   moveButton(seat, clock, dur = .7) { const b = this.btn ||= this.world.button; this.btnSeat = seat; if (!b) return; const p = this.layout.button(seat), a = b.position.clone(); if (!dur) { b.position.copy(p); return; } clock.to(dur, (k, t) => { b.position.lerpVectors(a, p, k); b.position.y += .10 * 4 * t * (1 - t); b.rotation.y = k * 6.283; }, { ease: Ease.io3 }); }
@@ -91,7 +91,7 @@ export class Stage {
     const coins = this.coins.items.slice(); coins.forEach((q, i) => { c.wait(i * .008).then(() => { this.leaves.add(q.pos, q.v); c.to(.35, k => { q.s = 1 - k; }).then(() => this.coins.free(q)); }); }); this.leaves.start(); await c.wait(2.6);
   }
   /** 첫 화면: 연못 건너에서 본 월하정. 달은 솔숲과 지붕 사이에 건다 */
-  titleView() { this.rig.cut('title'); const tall = this.layout.aspect < 1.02; this.moonTo(tall ? 9 : 4.5, tall ? 20 : 13, 0); this.warm = this.warmTo = 1; }
+  titleView() { this.rig.cut('title'); const tall = this.layout.aspect < 1.02; this.moonTo(tall ? 9 : -12.4, tall ? 20 : 13.5, 0); this.warm = this.warmTo = 1; }
   resetNight() { this.moonTo(...MOONS[0], this.rig.name === 'title' ? 6.5 : 0); this._w = 0; U.uDawn.value = 0; U.uAllIn.value = 0; this.warm = this.warmTo = 1; this.drama = 0; this.sky.u.uClear.value = 1; for (let i = 1; i < 4; i++) { const s = this.spirits[i]; s.fall = s.dissolve = s.headDrop = 0; s.light = 1; s.alive = true; s.setTell({ pitch: 0, flare: 0, calm: 0, power: 1, lean: 0, roll: 0 }); } this.leaves.clear(); for (const c of this.coins.items.slice()) this.coins.free(c); for (const c of [...this.cards.live]) if (c.role !== 'deck') this.cards.free(c); }
 
   // ── 매 프레임 ──

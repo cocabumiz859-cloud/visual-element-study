@@ -26,6 +26,21 @@ def set_normals(o, N):
     N = np.asarray(N, float).reshape(-1, 3); N /= np.linalg.norm(N, axis=1, keepdims=True); o.data.normals_split_custom_set_from_vertices([tuple(n) for n in N]); return o
 
 
+def orient(o):
+    """이어진 조각(섬)마다 부호 있는 부피를 재서 안팎이 뒤집힌 조각만 되돌린다. 실시간에서는 뒷면을 그리지 않는다."""
+    import bmesh
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.index_update(); bm.faces.ensure_lookup_table(); n = len(bm.verts); P = np.array([v.co for v in bm.verts]); E = np.array([[e.verts[0].index, e.verts[1].index] for e in bm.edges]); k, lb = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), False)
+    cen = np.stack([np.bincount(lb, P[:, j], k) for j in range(3)], -1)/np.bincount(lb, minlength=k)[:, None]; vol = np.zeros(k)
+    for f in bm.faces:
+        v = [q.index for q in f.verts]; i = lb[v[0]]; q = P[v]-cen[i]
+        for a in range(1, len(v)-1): vol[i] += np.dot(q[0], np.cross(q[a], q[a+1]))
+    bad = [f for f in bm.faces if vol[lb[f.verts[0].index]] < -1e-13]
+    if bad: bmesh.ops.reverse_faces(bm, faces=bad); bm.to_mesh(o.data); o.data.update()
+    bm.free(); return len(bad)
+
+
 def rim_mesh(mat):
     """tab_rim: 비단 가장자리에서 변죽을 넘어 옆면 아래까지."""
     th = corner_angles(); a = (th+R.HALF) % (2*R.HALF)-R.HALF; a[np.isclose(a, -R.HALF)] = R.HALF; nu = len(th)

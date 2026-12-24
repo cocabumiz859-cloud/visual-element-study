@@ -29,16 +29,20 @@ def M(k, **kw): return mat_tex('tab_'+k, col=TEX+f'tab_{k}_col.png', nrm=TEX+f't
 def build():
     """현재 씬에 최종 오브젝트를 만들고 목록을 돌려준다."""
     textures(); out = []
-    rim = G.rim_mesh(M('rim', nrm_strength=1/R.NRM_K, coat=1, coat_rough=.04)); cloth = G.cloth_mesh(M('cloth', sheen=.35)); bead = G.bead_mesh(M('bead')); body = B.build_body(M('body')); out += [tag(o, 'table') for o in (body, rim, bead, cloth)]
+    rim = G.rim_mesh(M('rim', nrm_strength=1/R.NRM_K, coat=1, coat_rough=.04)); cloth = G.cloth_mesh(M('cloth', sheen=.35)); bead = G.bead_mesh(M('bead')); body = B.build_body(M('body', coat=.8, coat_rough=.10)); out += [tag(o, 'table') for o in (body, rim, bead, cloth)]
     out.append(tag(P.build_cushion(M('cushion')), 'none')); inner = []
     br, wx = M('brass'), M('misc')
     cs = P.build_candlestick(br, M('wing'), wx)
     for i, (x, y) in enumerate(L.CANDLES):
-        o = cs if i == 0 else dup(cs, linked=True); o.name = f'tab_candlestick_{i+1}'; o.location = (x, y, 0); o.rotation_euler = (0, 0, math.atan2(x, -y)+math.pi if False else math.atan2(-x, y)); inner.append(o)
+        o = cs if i == 0 else dup(cs, linked=True); o.name = f'tab_candlestick_{i+1}'; o.location = (x, y, 0); o.rotation_euler = (0, 0, math.atan2(-x, y)); inner.append(o)
     x, y, r = PLACE['soban']
     for o in P.build_soban(M('juchil'), M('celadon'), br, wx): o.location = (x, y, 0); o.rotation_euler = (0, 0, r); inner.append(o)
     for k, f, m in (('moonjar', P.build_moonjar, 'porcelain'), ('burner', P.build_burner, 'bronze')): x, y, r = PLACE[k]; o = f(M(m)); o.location = (x, y, 0); o.rotation_euler = (0, 0, r); inner.append(o)
-    club = P.build_club(M('club')); x, y, r = PLACE['club']; club.location = (x, y, .002); club.rotation_euler = (math.radians(-3), math.radians(26.5), math.radians(4)); inner.append(club); out += [tag(o, 'inner') for o in inner]; return out
+    club = P.build_club(M('club')); x, y, r = PLACE['club']; club.location = (x, y, .002); club.rotation_euler = (math.radians(-3), math.radians(26.5), math.radians(4)); inner.append(club); out += [tag(o, 'inner') for o in inner]
+    done = set()
+    for o in out:
+        if o.name != 'tab_rim' and o.data.name not in done: done.add(o.data.name); k = G.orient(o); print('  뒤집힌 면 바로잡음', o.name, k) if k else None
+    return out
 
 
 if __name__ == '__main__':

@@ -72,13 +72,19 @@ def translucent():
         if s: nt.links.new(s[0].from_socket, t.inputs['Color'])
         nt.links.new(b.outputs[0], x.inputs[1]); nt.links.new(t.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], o.inputs['Surface'])
 
+def cull():
+    """미리보기에서만: 양면이 아닌 재질의 뒷면을 투명하게 만든다. 런타임은 뒷면을 그리지 않으므로 뚫려 보일 자리가 그대로 드러난다."""
+    for m in bpy.data.materials:
+        if not m.name.startswith('gar_') or not m.use_nodes or json.loads(m.get('params', '{}')).get('double'): continue
+        nt = m.node_tree; o = next(x for x in nt.nodes if x.type == 'OUTPUT_MATERIAL'); s = o.inputs['Surface'].links[0].from_socket; g = nt.nodes.new('ShaderNodeNewGeometry'); t = nt.nodes.new('ShaderNodeBsdfTransparent'); x = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(g.outputs['Backfacing'], x.inputs[0]); nt.links.new(s, x.inputs[1]); nt.links.new(t.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], o.inputs['Surface'])
+
 def glow_light(on=1.):
     """석등 안 불빛(런타임에서 점광원으로 둘 것)"""
     g = bpy.data.objects.get('gar_stonelantern_glow')
     if g: x, y, z = g.location; light('POINT', (x, y, z), 42*on, WARM, .08, name='slant'); g.visible_shadow = False
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('--parts', default='ground'); a.add_argument('--cam', default='main'); a.add_argument('--out', default='p'); a.add_argument('--size', default='960x540'); a.add_argument('--spp', type=int, default=20); a.add_argument('--dof', type=int, default=0); a.add_argument('--rig', default='night'); a.add_argument('--eye'); a.add_argument('--at'); a.add_argument('--fov', type=float, default=30); a.add_argument('--stand', type=int, default=1); a.add_argument('--exp', type=float, default=.6); a.add_argument('--crop'); a.add_argument('--moon', type=float, default=1.); a.add_argument('--blend'); a.add_argument('--pav', type=int, default=0); a.add_argument('--watch', type=int, default=1); a.add_argument('--trans', type=int, default=1); a.add_argument('--moonpos'); g = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('--parts', default='ground'); a.add_argument('--cam', default='main'); a.add_argument('--out', default='p'); a.add_argument('--size', default='960x540'); a.add_argument('--spp', type=int, default=20); a.add_argument('--dof', type=int, default=0); a.add_argument('--rig', default='night'); a.add_argument('--eye'); a.add_argument('--at'); a.add_argument('--fov', type=float, default=30); a.add_argument('--stand', type=int, default=1); a.add_argument('--exp', type=float, default=.6); a.add_argument('--crop'); a.add_argument('--moon', type=float, default=1.); a.add_argument('--blend'); a.add_argument('--pav', type=int, default=0); a.add_argument('--watch', type=int, default=1); a.add_argument('--trans', type=int, default=1); a.add_argument('--moonpos'); a.add_argument('--cull', type=int, default=0); g = a.parse_args()
     vec = lambda s: tuple(map(float, s.split(',')))
     w, h = map(int, g.size.split('x')); sc = reset(g.spp, w, h, exposure=g.exp)
     if g.blend:
@@ -99,6 +105,7 @@ def main():
     if g.rig == 'night': night_rig(moon=g.moon, fires=.5 if g.stand else 0); glow_light()
     emissive_maps()
     if g.trans: translucent()
+    if g.cull: cull()
     if g.rig == 'studio': studio_rig(vec(g.at), np.linalg.norm(np.subtract(vec(g.eye), vec(g.at)))*.8, 60, .5)
     if g.eye: c = camera(vec(g.eye), vec(g.at), g.fov)
     elif g.cam in RT: c = camera(*RT[g.cam], name='cam_'+g.cam)

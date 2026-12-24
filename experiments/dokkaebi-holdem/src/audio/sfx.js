@@ -33,6 +33,7 @@ function* breath(sr, dur, at, notes, g, seed) {
   mix(x, yield* daegeum(sr, { dur: z.t + z.d + .35, seed, notes: L }), sr, at + .02, g);
   return edges(x, sr, .002, .1);
 }
+const dup = (x, g) => { const y = new Float32Array(x.length); for (let i = 0; i < y.length; i++) y[i] = x[i] * g; return y; };
 const pair = (a, b, g) => { for (let i = 0; i < a.length; i++) a[i] += (b[i] || 0) * g; };
 
 const WIN_SMALL = [
@@ -96,12 +97,13 @@ export const SFX = {
   winBig: { n: 2, l: -11.5, p: .26, v: .14, pr: 0, gr: .3, cap: 1, pri: 2, duck: 12, late: .8, *gen(sr, v) {
     const w = WIN_BIG[v], d = 6.4, dry = yield* janggu(sr, d, G1, 90 + v), j = yield* D.jingHit(sr, .8, 560 + v, 122, 4);
     for (let c = 0; c < 2; c++) { mix(dry[c], j[c], sr, 2.42, .34); mix(dry[c], yield* D.bukHit(sr, .95, 95 + v, 1.3), sr, 2.42, .52); mix(dry[c], yield* D.bukHit(sr, .6, 97 + v, 1.3), sr, .02, .40); }
-    pair(dry[0], yield* breath(sr, d, .6, w.w, .30, 700 + v), 1); { const m = yield* breath(sr, d, .6, w.w, .30, 700 + v); pair(dry[1], m, .82); }
+    { const m = yield* breath(sr, d, .6, w.w, .30, 700 + v); pair(dry[0], m, 1); yield; pair(dry[1], m, .82); yield; }
     return { dry: dry.map((x) => edges(x, sr, .0005, 1)), gaya: yield* strum(sr, d, 'gaya', w.g, 800 + v * 40), geo: yield* strum(sr, d, 'geo', [[0, 'C2', .85, '', 1.1], [1.2, 'G2', .7, '', 1], [2.4, 'C2', 1, '', 2.6]], 900 + v * 40) };
   } },
   lose: { n: 2, l: -16, p: .30, v: .12, pr: 0, gr: .3, cap: 1, pri: 2, duck: 10, late: .8, *gen(sr, v) {
     const w = LOSE[v], d = 5.2, m = yield* breath(sr, d, w.w[0][0], w.w[0][1], .30, 720 + v);
-    return { dry: [m, m.map((q) => q * .8)], gaya: yield* strum(sr, d, 'gaya', w.g, 840 + v * 40), geo: yield* strum(sr, d, 'geo', w.k, 940 + v * 40) };
+    yield; const m2 = dup(m, .8); yield;
+    return { dry: [m, m2], gaya: yield* strum(sr, d, 'gaya', w.g, 840 + v * 40), geo: yield* strum(sr, d, 'geo', w.k, 940 + v * 40) };
   } },
   windbell: { n: 3, l: -25, p: .20, v: .22, pr: 8, gr: 1.5, cap: 3, pri: 2, gen: bell([[[.01, .70], [.62, .34], [1.02, .20]], [[.01, .50], [.31, .62], [1.24, .26], [1.55, .14]], [[.01, .62], [.93, .22]]], 1975.5, 5.6) },
   maskCreak: { n: 3, l: -27.5, p: .22, v: .02, pr: 60, gr: 1.5, cap: 3, pri: 2, gen: (sr, v) => F.maskCreak(sr, 591 + v * 7) },

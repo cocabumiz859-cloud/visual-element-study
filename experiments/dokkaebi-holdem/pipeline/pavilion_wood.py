@@ -70,7 +70,7 @@ def rafter_axes():
     for i in range(1, N_FAN+1):
         x = X_PAR+(xc-.125-X_PAR)*(i/N_FAN)**.96; de = float(G.raf_d(x)); o = np.array([x, de]); f = np.array([FOCUS, FOCUS-.02]); v = f-o; Lh = np.linalg.norm(v); v = v/Lh
         # 추녀 옆면(대각선에서 0.066)에 닿을 때까지 안으로 들인다
-        t = np.linspace(0, Lh, 400); gap = ((o[1]+v[1]*t)-(o[0]+v[0]*t))/math.sqrt(2); lim = .066+.024; ok = gap > lim; te = t[ok][-1] if ok.any() else Lh; te = min(te, Lh-.02); p = o+v*te; r1 = max(.017, G.RAF_R*(1-.62*te/Lh)); 
+        t = np.linspace(0, Lh, 400); gap = ((o[1]+v[1]*t)-(o[0]+v[0]*t))/math.sqrt(2); lim = .050; ok = gap > lim; te = t[ok][-1] if ok.any() else Lh; te = min(te, Lh-.02); p = o+v*te; r1 = max(.017, G.RAF_R*(1-.62*te/Lh)); 
         ze = G.Z_RAF_END+float(G.lift(x)); zi = float(G.raf_plane(FOCUS)); z = ze+(zi-ze)*te/Lh; fan.append(((p[0], p[1], z, r1), (x, de, ze, G.RAF_R)))
     left = [((-a[0], a[1], a[2], a[3]), (-b[0], b[1], b[2], b[3])) for a, b in fan[::-1]]; return left+out+fan
 
@@ -196,6 +196,6 @@ def build(mats):
         mb.extend(tmp, G.side_xf(k))
     # 처마를 도는 평고대(초매기·이매기)·착고·연함 — 석간주
     eb = G.MB('pav_eaveboard', mats['rail']); tz = lambda x: G.Z_RAF_END+float(G.lift(x))
-    curved_board(eb, lambda x: G.raf_d(x)-.028, lambda x: tz(x)+G.RAF_R+.020, .056, .044, 'SKN', 1); curved_board(eb, lambda x: G.raf_d(x)-.045, lambda x: tz(x)+G.RAF_R+.044+.040, .016, .080, 'SKN', 5, tint=.8)
+    curved_board(eb, lambda x: G.raf_d(x)-.028, lambda x: tz(x)+G.RAF_R+.020, .056, .044, 'SKN', 1); curved_board(eb, lambda x: G.raf_d(x)-.045, lambda x: tz(x)+G.RAF_R+.044+.049, .016, .098, 'SKN', 5, tint=.8)
     curved_board(eb, lambda x: G.bu_d(x)-.026, lambda x: L.EAVE_Z+float(G.lift(x))+.075+.018, .052, .040, 'SKN', 9); curved_board(eb, lambda x: G.bu_d(x)-.012, lambda x: L.EAVE_Z+float(G.lift(x))+.075+.040, .030, .030, 'SKN', 13, tint=.85)
     o = [K.tag(mb.make(), 'upper'), K.tag(eb.make(), 'upper')]; return o

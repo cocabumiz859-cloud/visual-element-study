@@ -1,7 +1,7 @@
 """늙은 소나무 셋, 솟대 셋, 눈을 인 떨기나무."""
 from garden_util import *
 from garden_tex import M
-from garden_ground import ground_z
+from garden_ground import ground_z, _tint, UVS
 from garden_plum import Br, crook, snow_strip
 from garden_stone import boulder
 
@@ -83,9 +83,9 @@ def build_sotdae():
         g = G(x, y); le = rg.normal(size=2)*.018; pts = [(x+le[0]*z*H+.035*math.sin(z*6+k*2), y+le[1]*z*H+.03*math.sin(z*5+k), g-.3+(H+.3)*z) for z in (0, .2, .42, .63, .82, 1.)]; p = catmull(pts, 16); r = np.linspace(.050, .026, 16)*(1+.05*gn2(np.arange(16)*.9, np.full(16, k*3.), 5)); V, F, uv, I = tube(p, r, 8, 1, 1., k*.3, lambda P, s, t, r_: 1+.10*fb3(P/.09, 2, 130+k), True, tip=False); wd.add(V, F, uv, np.array([1, 1, 1])*rg.uniform(.80, .98)*(1+.15*fb3(V/.4, 2, 9)[:, None])); top = p[-1]
         # 나무오리: 통나무를 깎은 몸통, 가지로 꽂은 목, 납작한 부리
         yaw = [math.radians(-28), math.radians(158), math.radians(-52)][k]; Rz = rotz(yaw); S = [1.12, 1., .95][k]; T3 = lambda q: (np.asarray(q)*S)@Rz.T+top+np.array([0, 0, .055*S])
-        xs = np.array([-.27, -.245, -.19, -.11, -.02, .07, .14, .185, .205]); hw = np.array([.012, .030, .046, .066, .078, .074, .056, .032, .008]); hh = np.array([.008, .018, .034, .054, .066, .064, .050, .030, .008]); zc = np.array([.062, .056, .040, .018, .006, .006, .016, .028, .034]); a = np.linspace(0, 2*np.pi, 11); B = np.array([np.stack([np.full_like(a, X), w*np.cos(a), z+h*np.sin(a)*np.where(np.sin(a) < 0, .85, 1.)], -1) for X, w, h, z in zip(xs, hw, hh, zc)]); B = B+(.006*np.floor(2.5*gn3(B/.05+k, 6))/2.5)[..., None]*np.array([0, 1, 1]); B[:, -1] = B[:, 0]; wd.add(T3(B.reshape(-1, 3)), quads(len(xs), 11), np.stack([a[None]*.08+0*xs[:, None], np.repeat(xs[:, None], 11, 1)], -1).reshape(-1, 2)+k*.2, np.array([1.0, .95, .88])*.95)
+        xs = np.array([-.272, -.27, -.245, -.19, -.11, -.02, .07, .14, .185, .205]); hw = np.array([.001, .012, .030, .046, .066, .078, .074, .056, .032, .008]); hh = np.array([.001, .008, .018, .034, .054, .066, .064, .050, .030, .008]); zc = np.array([.062, .062, .056, .040, .018, .006, .006, .016, .028, .034]); a = np.linspace(0, 2*np.pi, 11); B = np.array([np.stack([np.full_like(a, X), w*np.cos(a), z+h*np.sin(a)*np.where(np.sin(a) < 0, .85, 1.)], -1) for X, w, h, z in zip(xs, hw, hh, zc)]); B = B+(.006*np.floor(2.5*gn3(B/.05+k, 6))/2.5)[..., None]*np.array([0, 1, 1]); B[:, -1] = B[:, 0]; wd.add(T3(B.reshape(-1, 3)), quads(len(xs), 11), np.stack([a[None]*.08+0*xs[:, None], np.repeat(xs[:, None], 11, 1)], -1).reshape(-1, 2)+k*.2, np.array([1.0, .95, .88])*.95)
         nk = catmull([(.145, 0, .030), (.200, 0, .075), (.205, 0, .135), (.180, 0, .185), (.198, 0, .222)], 10); V, F, uv, _ = tube(nk, np.array([.024, .021, .018, .016, .0155, .016, .017, .019, .022, .022]), 7, .5, 1., k*.7, None, True); wd.add(T3(V), F, uv, np.array([.92, .86, .78])*.9)
-        hd = np.array([(-.030, .010, .010, 0), (-.018, .023, .023, .002), (.006, .028, .027, .004), (.030, .021, .020, 0), (.048, .016, .010, -.004), (.085, .017, .006, -.008), (.106, .011, .004, -.010), (.112, .002, .001, -.010)]); a = np.linspace(0, 2*np.pi, 9); B = np.array([np.stack([np.full_like(a, .198+X), w*np.cos(a), .228+z+h*np.sin(a)], -1) for X, w, h, z in hd]); wd.add(T3(B.reshape(-1, 3)), quads(len(hd), 9), np.stack([a[None]*.05+0*hd[:, :1], np.repeat(hd[:, :1], 9, 1)], -1).reshape(-1, 2), np.array([.9, .84, .76])*.9)
+        hd = np.array([(-.036, .001, .001, 0), (-.030, .010, .010, 0), (-.018, .023, .023, .002), (.006, .028, .027, .004), (.030, .021, .020, 0), (.048, .016, .010, -.004), (.085, .017, .006, -.008), (.106, .011, .004, -.010), (.112, .002, .001, -.010)]); a = np.linspace(0, 2*np.pi, 9); B = np.array([np.stack([np.full_like(a, .198+X), w*np.cos(a), .228+z+h*np.sin(a)], -1) for X, w, h, z in hd]); wd.add(T3(B.reshape(-1, 3)), quads(len(hd), 9), np.stack([a[None]*.05+0*hd[:, :1], np.repeat(hd[:, :1], 9, 1)], -1).reshape(-1, 2), np.array([.9, .84, .76])*.9)
         # 등과 머리의 눈
         t = np.linspace(0, 1, 13); a = np.linspace(-1, 1, 7); X = -.215+.350*t; w = np.interp(X, xs, hw); h = np.interp(X, xs, hh); z = np.interp(X, xs, zc); e = np.sin(np.pi*np.clip(t, 0, 1))**.5; sp = .78*(1+.14*gn2(t*6+k, t*0+2, 4)); hgt = .044*e*(1+.35*gn2(t*4+k*3, t*0, 8)); Q = np.stack([np.stack([X*1., a_*w*sp*e, z+h*np.sqrt(np.clip(1-(a_*sp*e)**2, 0, 1))-.007+(hgt+.007)*np.sqrt(max(0, 1-abs(a_)**2.6))], -1) for a_ in a], 1); sn.add(T3(Q.reshape(-1, 3)), quads(13, 7, flip=True), (Q[..., :2]*1.1).reshape(-1, 2)); a = np.linspace(0, 2*np.pi, 9); Q = np.array([np.stack([.200+r_*1.15*np.cos(a), r_*np.sin(a), np.full_like(a, .243+z_)], -1) for r_, z_ in ((.021, 0.), (.024, .008), (.017, .020), (.001, .025))]); sn.add(T3(Q.reshape(-1, 3)), quads(4, 9), (Q[..., :2]*1.1).reshape(-1, 2))
         # 새끼줄 금줄과 흰 종이 술
@@ -97,17 +97,34 @@ def build_sotdae():
     o = [wd.build('gar_sotdae', M('gar_oldwood'), 'yard'), sn.build('gar_sotdae_snow', M('gar_snowcap'), 'yard'), cl.build('gar_sotdae_cloth', M('gar_reed'), 'none', sway=True)]; shade(o[0], 40); print('sotdae', {x.name: tris([x]) for x in o}); return o
 
 # ───────── 담 앞 떨기나무 ─────────
+def clod(buf, c, r, th, rg, sway, seg=7, lobes=0, ph=0., tilt=.18):
+    """잎이 모인 자리에 내려앉은 눈 한 줌: 잎을 따라 갈래가 지고(lobes) 비스듬하며 밑도 막혀 있다. r: 반지름"""
+    a = np.arange(seg)*2*np.pi/seg; k = rg.uniform(0, 99); lob = 1+(.26*np.cos(lobes*(a-ph)) if lobes else .20*np.sin(2*a+k))+rg.uniform(-.17, .17, seg); up = unit(np.array([*rg.normal(size=2)*tilt, 1.])); M_ = basis_from(up); P = [np.stack([r*f*lob*np.cos(a), r*f*lob*np.sin(a), th*(z+rg.uniform(-.16, .16, seg))-e*r*(lob-.9)*.35], -1) for f, z, e in ((1., -.10, 1.), (.72, .72, .3))]
+    V = np.vstack(P+[[[r*rg.normal()*.10, r*rg.normal()*.10, th*1.05]], [[0, 0, -th*.55]]]); i = np.arange(seg); i1 = (i+1) % seg; F = [np.stack([i, i1, seg+i1, seg+i], -1), np.c_[seg+i, seg+i1, np.full(seg, 2*seg)], np.c_[i1, i, np.full(seg, 2*seg+1)]]; Q = V+np.asarray(c, float) if tilt == 0 else V@M_.T+np.asarray(c, float); buf.add(Q, F, Q[:, :2]*1.1, (1, 1, 1), sway)
+
 def build_shrub():
-    """담 앞에 낮게 퍼진 누운향나무: 겹겹의 짙은 잎 덩이가 눈을 무겁게 이고, 마른 가지 몇 개가 삐져나온다"""
-    rg = np.random.default_rng(91); cb, nb, sn, wd = Buf(), Buf(), Buf(), Buf(); x, y = SHRUB
-    for dx, dy, z, rx, ry, th, big in [(.02, .10, .60, .50, .42, .50, True), (-.46, -.02, .36, .44, .36, .42, True), (.44, .02, .30, .40, .34, .38, True), (-.06, -.34, .27, .44, .30, .34, True), (-.86, .10, .20, .34, .30, .30, False), (.84, -.10, .15, .28, .24, .24, False), (.30, -.42, .13, .26, .20, .22, False), (-1.42, .22, .14, .26, .24, .24, False)]:
-        g = G(x+dx, y+dy); pad(cb, nb, sn, (x+dx, y+dy, g+z), (rx, ry), th, rg, 1.15 if big else .9, rg.normal(size=2)*.10-np.array([dx, dy])*.10, (.12+.20*z, .5), big, 1.25)
-    for i in range(17):                    # 눈 사이로 삐져나온 마른 가지
-        a = rg.uniform(0, 6.28); f = rg.uniform(.15, .85); o = np.array([x+math.cos(a)*.62*f, y+math.sin(a)*.42*f, 0]); o[2] = G(o[0], o[1])+.30; d = unit(np.array([math.cos(a)*(.35+f), math.sin(a)*(.35+f), rg.uniform(.7, 1.6)])); ln = rg.uniform(.42, .72); e = o+d*ln; p = catmull([o, (o+e)/2+rg.normal(size=3)*.035, e], 6); ph = rg.random()
-        def tw(p, r0, r1): V, F, uv, I = tube(p, np.linspace(r0, r1, len(p)), 4, .3, 2., i*.2, None); w = np.r_[np.repeat(np.linspace(.1, .5, len(p))**1.3, 5), .5]; wd.add(V, F, uv, np.array([.66, .46, .36])*rg.uniform(.8, 1.1), np.c_[w, np.full(len(w), ph)])
-        tw(p, .0075, .0028)
-        for j in range(2): k = rg.integers(2, 5); q = p[k]; d2 = unit(d+rg.normal(size=3)*.55); l2 = rg.uniform(.10, .22); tw(np.array([q, q+d2*l2*.5+rg.normal(size=3)*.008, q+d2*l2]), .0040, .0018)
-    o = [cb.build('gar_shrub_mass', M('gar_needlemass'), 'none', sway=True), nb.build('gar_shrub_needles', M('gar_needle'), 'none', sway=True, split_nrm=True), sn.build('gar_shrub_snow', M('gar_snowcap'), 'none', sway=True), wd.build('gar_shrub_twigs', M('gar_plumbark'), 'none', sway=True)]; print('shrub', {q.name: tris([q]) for q in o}); return o
+    """담 밑 조릿대: 겨울이면 잎 가장자리가 하얗게 바래는 키 낮은 대. 눈에 눌려 휘고, 잎 위에 눈이 얹히고 뭉쳐 있다"""
+    rg = np.random.default_rng(93); lf, sn = Buf(), Buf(); x0, y0 = SHRUB; up = np.array([0, 0, 1.]); sky = unit([.0, -.45, 1.]); rib = to_lin(np.array(hexc('#2f5230'))); mid = to_lin(np.array(hexc('#4a7040'))); edge = to_lin(np.array(hexc('#cfc79b'))); dry = to_lin(np.array(hexc('#a8925c')))
+    C_ = [(-.62, .16, .62, .40, .74), (.08, .18, .70, .42, .92), (.70, .06, .46, .36, .62), (-1.28, .20, .38, .32, .48), (-.20, -.30, .55, .30, .46)]      # 포기: 가운데 dx, dy, 반지름 rx, ry, 키
+    LB = C_+[(-1.62, -.06, .34, .30, .3), (1.16, .14, .34, .30, .3), (-.80, -.44, .40, .26, .4), (.46, -.42, .44, .26, .5)]
+    def mound(X, Y):
+        """포기 밑동을 파묻은 눈 무더기의 높이(땅에서부터): 여러 봉우리가 부드럽게 이어진다"""
+        q = sum((.075+.13*H)**2*np.exp(-2*(((X-x0-dx)/(rx*.92))**2+((Y-y0-dy)/(ry*1.05))**2)) for dx, dy, rx, ry, H in LB); return np.sqrt(q)*(1+.16*gn2(X/.23, Y/.23, 77))+.010*gn2(X/.09, Y/.09, 78)-.022
+    gx, gy = np.linspace(x0-2.15, x0+1.65, 30), np.linspace(y0-.86, y0+.66, 12); X, Y = np.meshgrid(gx, gy); X = X+rg.uniform(-.025, .025, X.shape); Y = Y+rg.uniform(-.025, .025, Y.shape); Z = mound(X, Y); q = np.c_[X.ravel(), Y.ravel()]; hz = lambda x, y: ground_z(x, y, False)+mound(x, y); P = np.c_[q, hz(*q.T)]; F = quads(12, 30); F = F[Z.ravel()[F].max(1) > -.004]; u_ = np.unique(F); r_ = np.zeros(X.size, int); r_[u_] = np.arange(len(u_)); q, P = q[u_], P[u_]
+    e = .02; gn = lambda f: unit(np.c_[-(f(q[:, 0]+e, q[:, 1])-f(q[:, 0]-e, q[:, 1]))/(2*e), -(f(q[:, 0], q[:, 1]+e)-f(q[:, 0], q[:, 1]-e))/(2*e), np.ones(len(q))]); k = smooth(-.004, .055, Z.ravel()[u_])[:, None]; mb = Buf(); mb.add(P, r_[F], q*UVS, _tint(q, P[:, 2], np.zeros(len(q))), nrm=unit(gn(lambda x, y: ground_z(x, y, False))*(1-k)+gn(hz)*k))      # 가장자리는 눈밭의 법선·색·결로 스며든다
+    def leaf(o, d, ln, w, dr, sw, snow, tint):
+        """잎 하나: 가운데 골이 접힌 길쭉한 마름모 두 마디. 끝은 눈 무게로 처진다"""
+        s = unit(np.cross(d, up)); n = np.cross(s, d); m = o+d*ln*.42-up*dr*ln*.10; e = o+d*ln*.93-up*dr*ln*.62; V = np.array([o, m+s*w*.5+n*w*.13, m-n*w*.10, m-s*w*.5+n*w*.13, e]); F = np.array([[0, 2, 1], [0, 3, 2], [1, 2, 4], [2, 3, 4]]); lf.add(V, toward(V, F, sky), None, np.clip(np.array([rib*.8, edge*.85, lerp(rib, mid, rg.random()), edge*.85, lerp(edge, dry, .5)])*tint, 0, 1), sw)
+        if snow: h = rg.uniform(.010, .020); k = rg.uniform(.62, .92); q = np.array([o+d*ln*.10, m+s*w*.5*k, m+n*h*1.5, m-s*w*.5*k, o+(e-o)*rg.uniform(.72, .90)]); q = q+up*.007; sn.add(q, toward(q, F, up), q[:, :2]*1.1, (1, 1, 1), sw)
+    for ci, (dx, dy, rx, ry, H) in enumerate(C_):
+        for i in range(int(17*rx*ry/.25+4)):
+            a = rg.uniform(0, 6.28); f = math.sqrt(rg.random()); o = np.array([x0+dx+rx*f*math.cos(a), y0+dy+ry*f*math.sin(a), 0]); o[2] = G(o[0], o[1])+float(mound(o[0], o[1]))-.03; h = H*(1-.42*f*f)*rg.uniform(.72, 1.10)*.92; out = np.array([math.cos(a)*f, math.sin(a)*f, 0]); tip = o+up*h+out*h*.55+rg.normal(size=3)*np.array([.05, .05, 0]); ph = rg.random(); w1 = .30+.45*h
+            s = unit(np.cross(tip-o, rg.normal(size=3)))*.0045; m = (o+tip)/2+out*h*-.05+up*h*.06; V = np.array([o-s, o+s, m+s*.8, m-s*.8, tip+s*.5, tip-s*.5]); lf.add(V, np.array([[0, 1, 2], [0, 2, 3], [3, 2, 4], [3, 4, 5]]), None, np.array([dry*.6]*2+[dry*.85]*2+[mid]*2), np.c_[[0, 0, w1*.4, w1*.4, w1, w1], np.full(6, ph)])
+            n = int(rg.integers(5, 8)); a0 = rg.uniform(0, 6.28); tint = rg.uniform(.80, 1.20)
+            for j in range(n+2):
+                b = a0+j*2.39996; low = j >= n; c = tip if not low else lerp(o, tip, rg.uniform(.45, .75)); d = unit(np.array([math.cos(b), math.sin(b), rg.uniform(-.10, .62)])+out*.35); leaf(c, d, rg.uniform(.16, .27)*(.85 if low else 1), rg.uniform(.030, .043), rg.uniform(.35, 1.0), (w1*(.6 if low else 1), ph), not low and rg.random() < .34, tint*rg.uniform(.85, 1.15)*(.7 if low else 1))
+            if rg.random() < .56-.20*f: r = rg.uniform(.060, .105); clod(sn, tip+up*r*.10, r, r*rg.uniform(.50, .72), rg, (w1, ph), 8, int(rg.integers(3, 6)), a0)       # 잎이 돌려난 자리에 소복이
+    o = [mb.build('gar_shrub_mound', M('gar_snow'), split_nrm=True), lf.build('gar_shrub_leaves', M('gar_needle'), 'none', sway=True), sn.build('gar_shrub_snow', M('gar_snowcap'), 'none', sway=True)]; print('shrub', {q.name: tris([q]) for q in o}); return o
 
 if __name__ == '__main__':
     for w in sys.argv[1:] or ['pine', 'sotdae', 'shrub']: fresh(); save_part(w, globals()['build_'+w]())

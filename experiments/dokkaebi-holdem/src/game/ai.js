@@ -361,6 +361,7 @@ function calling(v, price, pay, allIn) {
  *   trap 큰 패를 숨길 확률 · checkRaise 체크했다가 되받아칠 확률 · wild 난데없이 지를 확률
  *   sizes 평소 베팅 크기 · over 과한 베팅의 크기 (팟의 배수)
  * 착각과 간 크기 — 사람이 파고들 틈
+ *   rooster 첫닭 울음이 무서운 정도. 사경부터 차츰, 올인 앞에서 셈보다 더 망설인다 (flinch)
  *   dare   배짱. 1 이면 잃는 것을 겁내지 않고, 작을수록 큰돈 앞에서 사린다
  *   sober  큰돈이 걸렸을 때 정신을 차리는 정도 0..1
  *   faith  남들이 얼마나 끈질기게 따라온다고 여기는가. 작으면 '다들 접겠지' 하고 지른다
@@ -377,7 +378,7 @@ export const PERSONAS = {
     open: [0.16, 0.6, 0.54, 0.4], limp: [0, 0.12, 0.06, 0.05], openSize: [2.9, 4.7],
     reraise: 0.1, reraiseBluff: 0.1, coldCall: -0.02, shove: -1, short: 6,
     push: 0.1, bluff: 0.42, sticky: 0.02, smallBet: 0.75, trap: 0.05, checkRaise: 0.15, wild: 0.004,
-    sizes: [0.5, 0.7, 0.9, 1.2], over: [1.4, 2.1], rooster: 0.8, dare: 0.6, sober: 0.9, faith: 0.45, heed: 0.4, learns: 0.3, nerve: 1, guard: 0, mood: 0.09,
+    sizes: [0.5, 0.7, 0.9, 1.2], over: [1.4, 2.1], rooster: 1.4, dare: 0.6, sober: 0.9, faith: 0.45, heed: 0.4, learns: 0.3, nerve: 1, guard: 0, mood: 0.09,
     pace: [750, 1600], honesty: 0.79, falseTell: 0.13,
   },
   // 연화 각시 — 조용히 고르고 고른 패만. 큰 패일수록 가만히 엎드렸다가 되받아친다. 속임수는 드물지만 그럴듯하다.
@@ -386,7 +387,7 @@ export const PERSONAS = {
     open: [0.11, 0.44, 0.36, 0.24], limp: [0, 0.06, 0, 0], openSize: [2.3, 3],
     reraise: 0.06, reraiseBluff: 0.03, coldCall: 0.035, shove: 0.35, short: 9,
     push: 0.02, bluff: -0.1, sticky: -0.06, smallBet: 0.1, trap: 0.5, checkRaise: 0.6, wild: 0,
-    sizes: [0.4, 0.55, 0.7], over: null, rooster: 1, dare: 0.55, sober: 0, faith: 1.1, heed: 1.5, learns: 1, nerve: 0.7, guard: 0.4, mood: 0.045,
+    sizes: [0.4, 0.55, 0.7], over: null, rooster: 0.6, dare: 0.55, sober: 0, faith: 1.1, heed: 1.5, learns: 1, nerve: 0.7, guard: 0.4, mood: 0.045,
     pace: [1300, 1900], honesty: 0.79, falseTell: 0.08,
   },
   // 범 영감 — 궁금해서 못 접는다. 그러다 난데없이 전부 밀어 넣는다. 무서운 게 없다.
@@ -395,7 +396,7 @@ export const PERSONAS = {
     open: [0.06, 0.16, 0.14, 0.1], limp: [0, 0.84, 0.8, 0.72], openSize: [2.5, 5],
     reraise: 0.035, reraiseBluff: 0.015, coldCall: -0.35, shove: -0.1, short: 4,
     push: -0.09, bluff: -0.05, sticky: 0.17, smallBet: 0.85, trap: 0.25, checkRaise: 0.1, wild: 0.05,
-    sizes: [0.3, 0.5, 0.8], over: null, rooster: 0.6, dare: 0.65, sober: 1, faith: 1.1, heed: 0.1, learns: 0, nerve: 1, guard: 0, mood: 0.1,
+    sizes: [0.3, 0.5, 0.8], over: null, rooster: 0.25, dare: 0.65, sober: 1, faith: 1.1, heed: 0.1, learns: 0, nerve: 1, guard: 0, mood: 0.1,
     pace: [600, 1350], honesty: 0.8, falseTell: 0.12,
   },
 }
@@ -407,8 +408,8 @@ const between = (rng, [a, b]) => a + (b - a) * rng()
 const wobble = (rng) => rng() + rng() + rng() - 1.5
 
 /**
- * 도깨비는 첫닭 울음을 무서워한다. 사경부터 기세가 꺾이기 시작해, 올인 앞에서 셈보다 조금씩 더 망설인다.
- * 밤새 버틴 나그네가 판을 훔쳐 올 수 있는 때가 이때다. 0 = 태연함, 1 = 잔뜩 움츠러듦
+ * 도깨비는 첫닭 울음을 무서워한다. 동이 틀 무렵이면 기세가 꺾여, 올인 앞에서 셈보다 조금씩 더 망설인다.
+ * 큰소리치던 허생원이 가장 먼저 움찔하고, 범 영감은 거의 끄떡없다. 밤새 버틴 나그네가 판을 훔칠 때가 이때다.
  */
 const flinch = (v, me) => me.rooster * clamp((7 - v.handsLeft) / 6, 0, 1)
 

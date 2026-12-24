@@ -4,12 +4,18 @@ from matte_core import *
 import layout as LY
 from PIL import Image
 
-RES = dict(main=(1280, 720), title=(1280, 720), port=(590, 1280))
+RES = dict(main=(1280, 720), title=(1280, 720), port=(590, 1280), rtitle=(1280, 720), rsky=(1280, 720), rdawn=(1280, 720), rport=(590, 1280))
+_b = lambda x, y, z: (x, -z, y)                 # three.js(Y 위) → Blender(Z 위)
+# 실시간 카메라(src/core/rig.js): 첫 화면·하늘·새벽·세로 첫 화면
+RCAM = dict(rtitle=(_b(-6.0, .72, 13.4), _b(-1.0, 1.10, 0), 40., 16/9), rsky=(_b(0, 1.16, 1.70), _b(-.16, 1.12, -.9), 49., 16/9), rdawn=(_b(-.25, 1.18, 1.85), _b(.25, .92, -.6), 50., 16/9), rport=(_b(-4.2, .95, 14.8), _b(-.35, 1.75, 0), 50., 9/19.5))
+# 화면마다 달의 자리(방위, 고도): 밤이 깊을수록 서쪽 → 동쪽으로 흐른다(src/stage.js 의 MOONS)
+MOON_AT = dict(main=(-13, 6.6), port=(-6.5, 7.8), title=(4.5, 13), rtitle=(4.5, 13), rsky=(-6.5, 7.8), rdawn=(9, 6.0), rport=(9, 20))
+MOON_PATH = [(-19, 5.2), (-13, 6.6), (-6.5, 7.8), (1.5, 7.6), (9, 6.0)]
 
 
 def rays(name, w=None, h=None):
     """카메라 화면 픽셀마다 (방위°, 고도°)."""
-    loc, tgt, fov, asp = LY.CAMS[name]; W, H = RES[name]; w = w or W; h = h or H; f = np.array(tgt, float)-loc; f /= np.linalg.norm(f); r = np.cross(f, [0, 0, 1.]); r /= np.linalg.norm(r); u = np.cross(r, f); t = np.tan(np.radians(fov)/2); y, x = np.mgrid[0:h, 0:w]; X = ((x+.5)/w*2-1)*t*w/h; Y = (1-(y+.5)/h*2)*t; d = f+X[..., None]*r+Y[..., None]*u; d /= np.linalg.norm(d, axis=-1, keepdims=True); return np.degrees(np.arctan2(d[..., 0], d[..., 1])), np.degrees(np.arcsin(d[..., 2])), d
+    loc, tgt, fov, asp = (RCAM.get(name) or LY.CAMS[name]); W, H = RES[name]; w = w or W; h = h or H; f = np.array(tgt, float)-loc; f /= np.linalg.norm(f); r = np.cross(f, [0, 0, 1.]); r /= np.linalg.norm(r); u = np.cross(r, f); t = np.tan(np.radians(fov)/2); y, x = np.mgrid[0:h, 0:w]; X = ((x+.5)/w*2-1)*t*w/h; Y = (1-(y+.5)/h*2)*t; d = f+X[..., None]*r+Y[..., None]*u; d /= np.linalg.norm(d, axis=-1, keepdims=True); return np.degrees(np.arctan2(d[..., 0], d[..., 1])), np.degrees(np.arcsin(d[..., 2])), d
 
 
 def tex(im, u, v, wrapx=False):
@@ -23,9 +29,9 @@ pw = lambda x, k: np.maximum(x, 0)**k
 MOON_R = .062                                  # 실시간 셰이더가 쓰는 달 반지름(tan). 지름 약 7.1도
 
 
-def sky(az, el, d, mode='moon', cloud=None, moon=None, stars=True):
+def sky(az, el, d, mode='moon', cloud=None, moon=None, stars=True, at=None):
     """실시간 하늘 셰이더(src/render/air.js)와 같은 식의 numpy 판. 산과 하늘의 이음새를 정직하게 보려고 그대로 옮겼다."""
-    y = np.maximum(d[..., 2], 0)[..., None]; md = V3(*LY.azel(*LY.MOON_VISIBLE_AZEL)); mu = np.clip(d@md, 0, 1)[..., None]
+    y = np.maximum(d[..., 2], 0)[..., None]; md = V3(*LY.azel(*(at or LY.MOON_VISIBLE_AZEL))); mu = np.clip(d@md, 0, 1)[..., None]
     c = lerp(V3(.026, .050, .108), V3(.0070, .0150, .044), smooth(0, .60, y)**.60); c = lerp(c, V3(.0030, .0062, .021), smooth(.35, 1, y))+V3(.22, .33, .52)*(pw(mu, 60)*.20+pw(mu, 9)*.060)
     if mode != 'moon':
         sn = V3(*LY.azel(74, 9)); q = np.stack([d[..., 0], d[..., 1], np.maximum(d[..., 2], 0)*.6], -1); q /= np.linalg.norm(q, axis=-1, keepdims=True); su = (q@sn)[..., None]*.5+.5
@@ -33,9 +39,9 @@ def sky(az, el, d, mode='moon', cloud=None, moon=None, stars=True):
     elif stars: r = np.random.default_rng(3); m = (r.random(az.shape) < .0009)*pw(r.random(az.shape), 4)*1.6*smooth(.02, .22, d[..., 2]); c = c+gaussian(m, .45)[..., None]*3*V3(.8, .9, 1.1)
     mAl = np.zeros_like(mu); mc = 0
     if moon is not None:
-        f = md; r_ = np.cross(f, [0, 0, 1.]); r_ /= np.linalg.norm(r_); u_ = np.cross(r_, f); X, Y, Z = d@r_, d@u_, d@f; n = moon.shape[0]; qx, qy = X/MOON_R, Y/MOON_R; md_ = np.hypot(qx, qy); ok = (Z > 0) & (md_ < 1.03); t = np.zeros(az.shape+(3,), np.float32); t[ok] = to_lin(tex(moon[..., :3], ((qx*.5+.5)*n-.5)[ok][None], ((.5-qy*.5)*n-.5)[ok][None])[0]); mAl = (smooth(1.0, .985, md_)*(Z > 0))[..., None]; mc = t*V3(3.4, 3.5, 3.55)*(1. if mode == 'moon' else .20); k = np.maximum(md_-1, 0)[..., None]; hl = np.exp(-k*.62)*.20+np.exp(-k*.16)*.055; c = c+V3(.62, .80, 1.08)*hl*(Z > 0)[..., None]*(1. if mode == 'moon' else .1); c = lerp(c, mc, mAl)
+        f = md; r_ = np.cross(f, [0, 0, 1.]); r_ /= np.linalg.norm(r_); u_ = np.cross(r_, f); X, Y, Z = d@r_, d@u_, d@f; n = moon.shape[0]; qx, qy = X/MOON_R, Y/MOON_R; md_ = np.hypot(qx, qy); ok = (Z > 0) & (md_ < 1.03); t = np.zeros(az.shape+(3,), np.float32); t[ok] = to_lin(tex(moon[..., :3], ((qx*.5+.5)*n-.5)[ok][None], ((.5-qy*.5)*n-.5)[ok][None])[0]); mAl = (smooth(1.0, .985, md_)*(Z > 0))[..., None]*(n > 8); mc = t*V3(3.4, 3.5, 3.55)*(1. if mode == 'moon' else .20); k = np.maximum(md_-1, 0)[..., None]; hl = np.exp(-k*.62)*.20+np.exp(-k*.16)*.055; c = c+V3(.62, .80, 1.08)*hl*(Z > 0)[..., None]*(1. if mode == 'moon' else .1); c = lerp(c, mc, mAl)
     if cloud is not None:
-        H, W = cloud.shape[:2]; k = tex(cloud, (np.radians(az)/6.2832*1.6 % 1)*W, (1-np.clip(np.radians(el)/1.05, 0, 1)*.98)*(H-1), True); dn = np.clip(k[..., :1]*.85+k[..., 2:3]*.45, 0, 1); ed = k[..., 1:2]; g = pw(mu, 26); cld = dn*smooth(-.02, .10, np.radians(el))[..., None]; cl = lerp(V3(.030, .050, .095)*(.55+.9*ed), V3(.42, .56, .80)*(.35+ed), g*.9)
+        H, W = cloud.shape[:2]; cu = np.radians(az)/6.2832*1.6; cv = 1-np.clip(np.radians(el)/1.05, 0, 1)*.98; k = tex(cloud, (cu % 1)*W, cv*(H-1), True); k2 = tex(cloud, ((cu*1.7+.31) % 1)*W, np.clip(cv*1.35+.07, 0, 1)*(H-1), True); dn = np.clip(k[..., :1]*.80+k2[..., 2:3]*.34*(1-k[..., :1]), 0, 1); ed = np.clip(k[..., 1:2]*.85+k2[..., 2:3]*.25, 0, 1); g = pw(mu, 26); cld = dn*smooth(-.02, .10, np.radians(el))[..., None]; cl = lerp(V3(.030, .050, .095)*(.55+.9*ed), V3(.42, .56, .80)*(.35+ed), g*.9)
         if mode != 'moon': cl = lerp(V3(.34, .27, .40), V3(2.1, .92, .52), pw(su, 2.4))*(.40+ed*.9)
         c = lerp(c, cl+mc*mAl*.35*(1-cld), cld*(.90-.25*mAl))
     return F32(c)
@@ -84,19 +90,19 @@ def standins(name):
     cyl('sl', .18, -.75, .55, LY.STONE_LANTERN[0], LY.STONE_LANTERN[1], m('stone', (.42, .42, .43), .8)); kit.night_rig(); sc.render.image_settings.color_mode = 'RGBA'; kit.render(p, kit.preset_cam(name)); return p
 
 
-def view(name, pano, alpha, mode='moon', w=None, h=None, stand=True, cloud=None, moon=None, blur=0., roi=None):
+def view(name, pano, alpha, mode='moon', w=None, h=None, stand=True, cloud=None, moon=None, blur=0., at=None):
     """파노라마를 실제 카메라로 본 그림(sRGB, 실시간 톤매핑 포함). pano: sRGB (H,W,3), alpha (H,W)."""
     az, el, d = rays(name, w, h); H, W = alpha.shape; u = (az+100)/200*W-.5; v = (20-el)/25*H-.5; P = np.dstack([to_lin(pano), alpha]).astype(np.float32); k = W/200*np.degrees(np.ptp(np.radians(az[az.shape[0]//2])))/az.shape[1]
     if k > 1.2 or blur: s = max(.42*k, blur); P = np.stack([gaussian(P[..., i], s) for i in range(4)], -1)
-    q = tex(P, u, v); inside = (np.abs(az) < 100) & (el < 20) & (el > -5); a = np.where(inside, q[..., 3], el < 0)[..., None]; c = q[..., :3]*a+sky(az, el, d, mode, cloud, moon)*(1-a); c = film(F32(c))
-    if stand: s = np.asarray(Image.open(standins(name)).resize((az.shape[1], az.shape[0]), Image.LANCZOS), np.float32)/255; g = s[..., 3:]; c = c*(1-g)+s[..., :3]*g
+    q = tex(P, u, v); inside = (np.abs(az) < 100) & (el < 20) & (el > -5); a = np.where(inside, q[..., 3], el < 0)[..., None]; c = q[..., :3]*a+sky(az, el, d, mode, cloud, moon, at=at or MOON_AT[name])*(1-a); c = film(F32(c))
+    if stand and name in LY.CAMS: s = np.asarray(Image.open(standins(name)).resize((az.shape[1], az.shape[0]), Image.LANCZOS), np.float32)/255; g = s[..., 3:]; c = c*(1-g)+s[..., :3]*g
     return np.clip(c, 0, 1)
 
 
-def all_views(pano, alpha, tag, mode='moon', names=('main', 'title', 'port')):
+def all_views(pano, alpha, tag, mode='moon', names=('main', 'title', 'port', 'rtitle', 'rsky', 'rdawn')):
     mo = np.asarray(Image.open(TEX+'/moon.png'), np.float32)/255 if os.path.exists(TEX+'/moon.png') else None; cl = np.asarray(Image.open(TEX+'/clouds.png'), np.float32)/255 if os.path.exists(TEX+'/clouds.png') else None
     for n in names: save(f'{PREV}/{tag}_{n}.png', view(n, pano, alpha, mode, cloud=cl, moon=mo, blur=.8 if n == 'main' else 0)); print('view', tag, n, flush=True)
 
 
 if __name__ == '__main__':
-    for n in RES: standins(n)
+    for n in LY.CAMS: standins(n)

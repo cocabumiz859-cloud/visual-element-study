@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseAll, mulberry32, shuffle, freshDeck } from '../src/game/cards.js'
+import { parseAll, mulberry32, freshDeck } from '../src/game/cards.js'
 import { Night, LEVELS, UNIT, chipsFor, coerceAction, sidePots, stackDeck, dealOrder } from '../src/game/holdem.js'
 import { Referee } from './support/referee.js'
 
@@ -397,7 +397,7 @@ test('무작위 답(엉터리 포함)으로 2만 판 넘게: 모든 사건을 �
     const uneven = rng() < 0.5
     const stacks = Array.from({ length: n }, () => (uneven ? 10 * (1 + Math.floor(rng() ** 2 * 400)) : 2000))
     const mood = rng()          // 밤마다 분위기가 다르다: 소심한 밤, 거친 밤
-    const night = new Night({ seats: stacks.map((stack, i) => ({ id: `s${i}`, name: `${i}`, human: i === 0, stack })), levels: LEVELS, handsPerLevel: 3, rng })
+    const night = new Night({ seats: stacks.map((stack, i) => ({ id: `s${i}`, name: `${i}`, human: i === 0, stack })), levels: LEVELS, handsPerLevel: 3, rng, samples: 400 })
     const referee = new Referee()
     const it = night.run()
     let r = it.next()
@@ -434,7 +434,7 @@ test('무작위 답(엉터리 포함)으로 2만 판 넘게: 모든 사건을 �
 test('같은 씨앗이면 같은 밤', () => {
   const log = (seed) => {
     const rng = mulberry32(seed), out = []
-    const it = new Night({ seats: [0, 1, 2, 3].map((i) => ({ id: `s${i}`, name: `${i}`, human: !i, stack: 2000 })), rng }).run()
+    const it = new Night({ seats: [0, 1, 2, 3].map((i) => ({ id: `s${i}`, name: `${i}`, human: !i, stack: 2000 })), rng, samples: 400 }).run()
     let r = it.next()
     while (!r.done) { out.push(JSON.stringify(r.value)); r = it.next(r.value.type === 'turn' ? { kind: 'call' } : undefined) }
     return out.join('\n')
@@ -448,7 +448,7 @@ test('패가 고르게 돌아간다: 자리마다 받은 카드가 치우치지 
   const rng = mulberry32(12), seen = Array.from({ length: 4 }, () => new Array(52).fill(0))
   let hands = 0
   for (let g = 0; g < 700; g++) {
-    const it = new Night({ seats: [0, 1, 2, 3].map((i) => ({ id: `s${i}`, name: `${i}`, human: !i, stack: 2000 })), rng }).run()
+    const it = new Night({ seats: [0, 1, 2, 3].map((i) => ({ id: `s${i}`, name: `${i}`, human: !i, stack: 2000 })), rng, samples: 400 }).run()
     for (let r = it.next(); !r.done; r = it.next({ kind: 'check' })) {
       if (r.value.type !== 'hole') continue
       hands++
@@ -457,5 +457,4 @@ test('패가 고르게 돌아간다: 자리마다 받은 카드가 치우치지 
   }
   const want = (hands * 2) / 52
   for (const row of seen) assert.ok(row.reduce((x, n) => x + (n - want) ** 2 / want, 0) < 98)
-  assert.ok(shuffle)
 })

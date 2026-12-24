@@ -147,8 +147,9 @@ export class Night {
    * @param {() => number} [o.rng] [0,1) 난수
    * @param {number|null} [o.firstButton] 첫 판의 버튼 자리. 없으면 rng 로 뽑는다.
    * @param {(info:{handNo:number,button:number,active:number[]}) => number[]|null|undefined} [o.deckFor] 덱 바꿔치기
+   * @param {number} [o.samples] 프리플랍 올인에서 공개 승률을 어림할 표본 수 (플랍부터는 모든 경우를 세므로 정확하다)
    */
-  constructor({ seats, levels = LEVELS, handsPerLevel = 3, rng = Math.random, firstButton = null, deckFor = null }) {
+  constructor({ seats, levels = LEVELS, handsPerLevel = 3, rng = Math.random, firstButton = null, deckFor = null, samples = 12000 }) {
     this.seats = seats.map((s, seat) => ({
       seat, id: s.id, name: s.name, human: !!s.human, stack: Math.floor(s.stack / UNIT) * UNIT,
     }))
@@ -157,6 +158,7 @@ export class Night {
     this.rng = rng
     this.firstButton = firstButton
     this.deckFor = deckFor
+    this.samples = samples
     this.n = seats.length
     this.hero = Math.max(0, this.seats.findIndex((s) => s.human))
     this.stacks = this.seats.map((s) => s.stack)
@@ -305,7 +307,7 @@ export class Night {
 
   #equity() {
     const live = this.#live()
-    const eq = equityOf(live.map((s) => this.hand.hole[s]), this.hand.board, 12000, this.sampler)
+    const eq = equityOf(live.map((s) => this.hand.hole[s]), this.hand.board, this.samples, this.sampler)
     return Object.fromEntries(live.map((s, i) => [s, Math.round(eq[i] * 1000) / 10]))
   }
 

@@ -117,7 +117,7 @@ def build_reeds():
                 t0 = j/15; o2 = p[-1]-T_*(.20*(1-t0)-.01); d = unit(T_*(1.0-.25*t0)+dr*.35+rg.normal(size=3)*.22); ln = rg.uniform(.11, .18)*(1-.25*t0); s = unit(np.cross(d, rg.normal(size=3)))*.0036; m_ = o2+d*ln*.5; e_ = o2+d*ln*.92+dr*ln*.34; snowy = rg.random() < .30; c1 = np.array([.72, .76, .82]) if snowy else pl*rg.uniform(.85, 1.15); Q = np.array([o2-s*.6, o2+s*.6, m_+s*1.5, m_-s*1.5, e_]); f4 = np.array([[0, 1, 2, 3]]); fl = (toward(Q, f4) != f4).any(); b.add(Q, [f4[:, ::-1], np.array([[4, 2, 3]])] if fl else [f4, np.array([[3, 2, 4]])], None, np.array([dry*.8, dry*.8, c1*.9, c1*.9, c1]), (.85, ph))
             for j in range(2):              # 이삭에 매달린 작은 눈덩이
                 if rg.random() < .35: continue
-                c = p[-1]-T_*rg.uniform(.0, .16)+np.array([0, 0, .008]); r = rg.uniform(.010, .019); a_ = np.linspace(0, 2*np.pi, 6)[:-1]; e1 = unit(np.cross(T_, (0, 0, 1))); Q = np.vstack([[c+T_*r*1.7*math.cos(z)+e1*r*math.sin(z)-np.array([0, 0, .3*r]) for z in a_], [c+np.array([0, 0, r*.95])]]); i_ = np.arange(5); f_ = np.c_[i_, (i_+1) % 5, np.full(5, 5)]; o_ = np.cross(Q[1]-Q[0], Q[5]-Q[0])[2]; sn.add(Q, f_ if o_ > 0 else f_[:, ::-1], Q[:, :2]*1.1, (1, 1, 1), (.85, ph))
+                c = p[-1]-T_*rg.uniform(.0, .16)+np.array([0, 0, .008]); r = rg.uniform(.010, .019); a_ = np.linspace(0, 2*np.pi, 6)[:-1]; e1 = unit(np.cross(T_, (0, 0, 1))); Q = np.vstack([[c+T_*r*1.7*math.cos(z)+e1*r*math.sin(z)-np.array([0, 0, .3*r]) for z in a_], [c+np.array([0, 0, r*.95])]]); i_ = np.arange(5); f_ = np.c_[i_, (i_+1) % 5, np.full(5, 5)]; sn.add(Q, [outward(Q, f_), outward(Q, np.array([[0, 1, 2], [0, 2, 3], [0, 3, 4]]))], Q[:, :2]*1.1, (1, 1, 1), (.85, ph))
         # 포기 밑동의 짧은 마른 잎 뭉치
         for i in range(n*3): a = rg.uniform(0, 6.28); f = R*rg.uniform(.3, 1.2); o = np.array([x+math.cos(a)*f, y+math.sin(a)*f*.75, 0]); o[2] = float(ground_z(o[0], o[1], False)[0])-.03; d = np.array([math.cos(a), math.sin(a), 0])*.5+wd*.4; ln = rg.uniform(.12, .34); s = np.linspace(0, 1, 4)[:, None]; blade(o+d*ln*s*.8+np.array([0, 0, 1.])*(ln*(1.3*s-1.0*s**2)), .0055*np.array([1, .9, .6, .1]), dk*.9, dry*rg.uniform(.7, 1.), (0, .3, rg.random()))
     o = [b.build('gar_reeds', M('gar_reed'), 'none', sway=True), sn.build('gar_reeds_snow', M('gar_snowcap'), 'none', sway=True)]; print('reeds', {x.name: tris([x]) for x in o}); return o
@@ -146,8 +146,8 @@ def build_stones():
     """반쯤 묻힌 징검돌과 그 위의 눈, 발자국 곁에 튄 눈 부스러기"""
     from garden_stone import boulder, weather
     b, sn = Buf(), Buf(); L_ = stones_layout(); rg = np.random.default_rng(124); G = []
-    for x, y, a, sx, sy, sd, bury in L_: t = np.arange(8)*np.pi/4; g = float(ground_z(x+.50*np.cos(t), y+.50*np.sin(t), False).mean()); G.append(g); boulder(b, (x, y, g-.012), sx, sy, .17, sd, 16, 7, 1.0, np.array([.92, .90, .88])*rg.uniform(.8, 1.05), rot=a)
-    o = b.build('gar_steppingstones', M('gar_granite')); shade(o, 60); weather(o, 1., .8, 14, GZ, 12)
+    for x, y, a, sx, sy, sd, bury in L_: t = np.arange(8)*np.pi/4; g = float(ground_z(x+.50*np.cos(t), y+.50*np.sin(t), False).mean()); G.append(g); boulder(b, (x, y, g-.026), sx, sy, .17, sd, 16, 7, 1.0, np.array([1.06, 1.04, 1.02])*rg.uniform(.86, 1.08), rot=a)
+    o = b.build('gar_steppingstones', M('gar_granite')); shade(o, 60); weather(o, .45, .35, 14, GZ, 12)
     top = drop_ray([o])
     def bed(P):                            # 돌 윗면 → 돌 밖은 땅. 눈이 묻힌 쪽 모서리를 타고 넘어 땅으로 이어진다
         z, nz, h = top(P); gz = ground_z(P[:, 0], P[:, 1], False); return np.where(h & (nz > .3), np.maximum(z, gz), gz)

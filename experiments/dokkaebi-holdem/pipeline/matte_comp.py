@@ -2,6 +2,7 @@
 from matte_core import *
 import matte_terrain as T
 import layout as LY
+from matte_check import MOON_PATH
 from scipy.ndimage import gaussian_filter, minimum_filter
 
 GROUPS = ('moon', 'rim', 'sky', 'sun', 'glow', 'lamp')
@@ -58,13 +59,17 @@ def far_terrain():
     for k in range(9):
         h, A = spl(h, U*(1+.5*noise(X, Y, k*.2, 1/1400, 5, gain=.6, seed=220)), K, .95+.3*noise(X, Y, 2, 1/900, 4, seed=213), fix, dx, m=.24, dt=8., iters=14, D=.4, seed=k); h = np.where(fix, 60., h)
         if k < 8: U = np.clip(U*np.clip((Et+4)/(T.envelope(h, dx, 1100, 700)+4), .6, 1.7)**.8, .05, 60)
-    k = 4; from scipy.ndimage import zoom; h = zoom(h, k, order=3, mode='nearest', grid_mode=True); X, Y = np.meshgrid(f['x0']+(np.arange(f['nx']*k)+.5)*dx/k, f['y0']+(np.arange(f['ny']*k)+.5)*dx/k); X, Y = F32(X), F32(Y); act = smooth(80, 240, h); h = h+act*(noise(X, Y, 0, 1/260, 6, gain=.56, mode='ridged', seed=231)*26+noise(X, Y, 5, 1/90, 4, seed=232)*5); return dict(h=F32(h))
+    # 20 m 격자로 한 번 더 깎아 가지 친 골짜기를 또렷하게
+    from scipy.ndimage import zoom
+    up = lambda a, k, o=1: F32(zoom(a, k, order=o, mode='nearest', grid_mode=True)); h, U, K, fix = up(h, 2, 3), up(U, 2), up(K, 2), up(F32(fix), 2) > .5; h = np.where(fix, 60., h); n2 = noise(up(X, 2), up(Y, 2), 4, 1/260, 5, gain=.62, seed=214); K = K*np.exp(.7*n2)
+    for k in range(3): h, A = spl(F32(h), F32(U), F32(K), F32(1.05+.3*n2), fix, dx/2, m=.24, dt=6., iters=12, D=.16, seed=20+k); h = np.where(fix, 60., h)
+    k = 4; h = up(h, 2, 3); X, Y = np.meshgrid(f['x0']+(np.arange(f['nx']*k)+.5)*dx/k, f['y0']+(np.arange(f['ny']*k)+.5)*dx/k); X, Y = F32(X), F32(Y); act = smooth(80, 240, h); h = h+act*(noise(X, Y, 0, 1/150, 6, gain=.66, mode='ridged', seed=231)*11+noise(X, Y, 5, 1/45, 3, gain=.6, seed=232)*3.2); return dict(h=F32(h))
 
 
 def far_pixels(a0, a1, e0, e1, w, h, K, mode):
     """먼 산줄기의 (색, 커버리지). 본 지형이 비는 하늘 쪽 화소에만 쓰인다."""
     f = FAR; H = cached('far', src_hash(far_terrain, FAR, FAR_RIDGES, T.dense, T.polyline), far_terrain)['h']; dx = f['dx']/4; da = np.radians((a1-a0)/w); de = np.radians((e1-e0)/h); D = hf_pano(H, dx, f['x0']+dx/2, f['y0']+dx/2, T.CAMZ, np.radians(a0), da, w, np.radians(e1), de, h, r0=9000, r1=17500, ks=9e-4); a = np.radians(a0)+(np.arange(w)+.5)*da; x = np.sin(a)*D; y = np.cos(a)*D; gx = (x-f['x0'])/dx-.5; gy = (y-f['y0'])/dx-.5; hy, hx = np.gradient(H, dx); n = np.stack([-sample(hx, gx, gy, False), -sample(hy, gx, gy, False), np.ones_like(x)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); z = sample(H, gx, gy, False)
-    L = lambda az, el: np.clip(n@np.array(LY.azel(az, el), np.float32), 0, 1)[..., None]; snow = smooth(.50, .74, n[..., 2]+.10*noise(x, y, z, 1/120, 4, seed=241))[..., None]; alb = lerp(np.array([.10, .095, .095]), np.array([.80, .84, .88]), snow)/np.pi
+    L = lambda az, el: np.clip(n@np.array(LY.azel(az, el), np.float32), 0, 1)[..., None]; snow = smooth(.50, .80, n[..., 2]+.10*noise(x, y, z, 1/60, 5, gain=.7, seed=241)); wood = smooth(-.10, .30, .8*noise(x, y, 0, 1/17, 3, gain=.8, seed=242)+.55*noise(x, y, 0, 1/500, 4, seed=243)+.26*smooth(900, 480, z)-.05); snow = (snow*(1-.80*wood))[..., None]; alb = lerp(np.array([.075, .075, .078]), np.array([.80, .84, .88]), snow)/np.pi
     c = alb*(L(*MOON_DIR)*K['moon']+L(-18, 27)*K['rim']+K['sky']*(.5+.5*n[..., 2:3])) if mode == 'moon' else alb*(L(*SUN_DIR)*K['sun']+K['sky']*(.5+.5*n[..., 2:3])+K['glow']*L(100, 26)*.8)
     cov = (D > 0).astype(np.float32); r = np.where(D > 0, D, 1e5); return F32(c), cov, r, z
 
@@ -74,8 +79,8 @@ def angdist(az, el, a0, e0): a, e = np.radians(az), np.radians(el); c, f = np.ra
 
 
 LOOK = dict(
-    moon=dict(moon=np.array([.58, .94, 1.74]), rim=np.array([.42, .69, 1.28]), sky=np.array([.036, .074, .225]), lamp=np.array([1., .50, .16])*.95, lampcore=1., haze=np.array([.0205, .0400, .0880]), sh=1/15500., air=.86, airmix=.7, farx=1.1, mist_key=np.array([.140, .240, .475])*.56, mist_amb=np.array([.028, .056, .140])*.80, knee=(.42, .62), con=(1.13, .07)),
-    dawn=dict(sun=np.array([1.0, .435, .235])*5.9, sky=np.array([.158, .172, .455])*1.0, glow=np.array([.38, .15, .20])*1.0, lamp=np.array([1., .50, .16])*.45, lampcore=.7, haze=np.array([.400, .255, .325]), sh=1/21000., air=.62, airmix=.6, farx=.7, mist_key=np.array([1.0, .53, .39])*1.0, mist_amb=np.array([.215, .150, .285])*.95, knee=(.55, 1.0), con=(1.06, .20)))
+    moon=dict(moon=np.array([.58, .94, 1.74]), rim=np.array([.42, .69, 1.28]), sky=np.array([.042, .067, .232]), stage=.66, plain=.42, farhz=np.array([.90, 1.0, 1.17], np.float32), lamp=np.array([1., .50, .16])*.95, lampcore=1., haze=np.array([.0205, .0400, .0880]), sh=1/15500., air=.86, airmix=.7, farx=1.1, mist_key=np.array([.140, .240, .475])*.56, mist_amb=np.array([.028, .056, .140])*.80, knee=(.42, .62), con=(1.13, .07)),
+    dawn=dict(sun=np.array([1.0, .435, .235])*5.9, sky=np.array([.158, .172, .455])*1.0, stage=.86, plain=.70, farhz=np.array([1., 1., 1.], np.float32), glow=np.array([.38, .15, .20])*1.0, lamp=np.array([1., .50, .16])*.45, lampcore=.7, haze=np.array([.400, .255, .325]), sh=1/21000., air=.62, airmix=.6, farx=.7, mist_key=np.array([1.0, .53, .39])*1.0, mist_amb=np.array([.215, .150, .285])*.95, knee=(.55, 1.0), con=(1.06, .20)))
 
 
 def curve(c, K):
@@ -94,7 +99,7 @@ def airlight(A, E, K, mode):
     """산을 물들이는 공기빛 = 그 방위 지평선 하늘빛(실시간 하늘 식, 달무리 포함)과 기본 색의 혼합."""
     import matte_check as Q
     w = A.shape[1]; a = np.radians(A[:1, ::max(1, w//200)]); out = 0
-    for el, k in ((2.6, .5), (4.2, .5)): e = np.radians(el); d = np.stack([np.sin(a)*np.cos(e), np.cos(a)*np.cos(e), np.full_like(a, np.sin(e))], -1); out = out+k*Q.sky(np.degrees(a), np.full_like(a, el), d, mode, stars=False, moon=np.zeros((4, 4, 4), np.float32))
+    for el, k in ((2.6, .5), (4.2, .5)): e = np.radians(el); d = np.stack([np.sin(a)*np.cos(e), np.cos(a)*np.cos(e), np.full_like(a, np.sin(e))], -1); out = out+k*sum(Q.sky(np.degrees(a), np.full_like(a, el), d, mode, stars=False, moon=np.zeros((4, 4, 4), np.float32), at=p) for p in Q.MOON_PATH)/len(Q.MOON_PATH)
     x = np.linspace(0, 1, out.shape[1]); q = np.stack([np.interp(np.linspace(0, 1, w), x, out[0, :, i]) for i in range(3)], -1)[None]; return F32(lerp(K['haze'], q*K['air'], K['airmix']))
 
 
@@ -103,13 +108,21 @@ def aerial(c, r, z, hz, K):
     z = np.maximum(z, 1.); Hh = 800.; tau = np.minimum(r, 18000)*K['sh']*(1-np.exp(-z/Hh))/(z/Hh)*(1+K['farx']*smooth(7600, 11500, r)); Th = np.exp(-tau)[..., None]; return c*Th+hz*(1-Th)
 
 
-def compose(o, m, mode, look=None):
-    """조각 하나의 선형 합성 → (프리멀티 색, 알파)."""
+LUM = np.array([.2126, .7152, .0722], np.float32)
+
+
+def compose(o, m, mode, look=None, fx=False):
+    """조각 하나의 선형 합성 → (프리멀티 색, 알파[, 효과 몫: 안개·등불·직사 달빛이 화소 밝기에서 차지하는 비율])."""
     K = look or LOOK[mode]; a0, a1, e0, e1 = o['ext']; h, w = o['r'].shape; az = a0+(np.arange(w)+.5)*(a1-a0)/w; el = e1-(np.arange(h)+.5)*(e1-e0)/h; A, E = np.meshgrid(az, el); hit = o['alpha'][..., None].astype(np.float32)
-    s = sum(o[k].astype(np.float32)*(K[k]*(lerp(.42, 1.22, smooth(70, 430, o['z']))[..., None] if k == 'sun' else 1)) for k in GROUPS if k in K)/np.maximum(hit, 1e-3); r = o['r']; cm = angdist(A, E, *LY.MOON_VISIBLE_AZEL)[..., None]; cs = angdist(A, E, 92, 2)[..., None]; ph = .92+1.05*np.exp(-cm/9)+.45*np.exp(-cm/30) if mode == 'moon' else .62+1.0*np.exp(-cs/45)
-    hz = airlight(A, E, K, mode); c = np.where(hit > 0, aerial(s, r, o['z'], hz, K), 0); fc, fcov, fr, fz = far_pixels(a0, a1, e0, e1, w, h, K, mode); fc = np.where(fcov[..., None] > 0, aerial(fc, fr, fz, hz, K), 0); fcov = gaussian_filter(fcov, .8)[..., None]; c = c*hit+fc*fcov*(1-hit); al = hit+fcov*(1-hit)
+    s = sum(o[k].astype(np.float32)*(K[k]*(lerp(.42, 1.22, smooth(70, 430, o['z']))[..., None] if k == 'sun' else 1)) for k in GROUPS if k in K)/np.maximum(hit, 1e-3)*np.where(o['mat'] == 4, 1.9, 1.)[..., None]; r = o['r']; cs = angdist(A, E, 92, 2)[..., None]; ph = .92+sum(1.05*np.exp(-c_/9)+.45*np.exp(-c_/30) for c_ in (angdist(A, E, *p)[..., None] for p in MOON_PATH))/len(MOON_PATH) if mode == 'moon' else .62+1.0*np.exp(-cs/45)
+    hz = airlight(A, E, K, mode)
+    # 무대 조명: 앞 숲은 한 톤 눌러 뒤 골안개가 빛나게 하고, 발치의 눈벌은 아래로 갈수록 어둡게 가라앉힌다
+    s = s*(lerp(K['stage'], 1, smooth(1100, 2300, r))*lerp(K['plain'], 1, smooth(-1.2, 1.5, E+.25*noise(A, E*4, 0, .5, 3, seed=77))))[..., None]; c = np.where(hit > 0, aerial(s, r, o['z'], hz, K), 0); fc, fcov, fr, fz = far_pixels(a0, a1, e0, e1, w, h, K, mode); fc = np.where(fcov[..., None] > 0, aerial(fc, fr, fz, hz*K['farhz'], K), 0); fc = gaussian_filter(fc*fcov[..., None], (.8, .8, 0)); fcov = gaussian_filter(fcov, .8)[..., None]; c = c*hit+fc*(1-hit); al = hit+fcov*(1-hit)
     na, ne = max(48, w//6), max(48, h//3); V, t = fog_volume(m, a0, a1, e0, e1, na, ne); lt = np.log(t); fu = (A-a0)/(a1-a0)*(na-1); fv = (e1-E)/(e1-e0)*(ne-1); fw = (np.log(np.clip(r, t[0], t[-1]))-lt[0])/(lt[-1]-lt[0])*(len(t)-1); Tm, I1, I2, Ia = (fog_look(v, fu, fv, fw)[..., None] for v in V)
-    mist = (I1 if mode == 'moon' else I2)*K['mist_key']*ph+Ia*K['mist_amb']; out = c*Tm+mist; al = 1-(1-al)*Tm; u = curve(out/np.maximum(al, 1e-3), K)+halo(o, K, max(1, round(w/((a1-a0)/DEG)))); return F32(np.clip(u, 0, 1)*al), F32(al[..., 0])
+    mist = (I1 if mode == 'moon' else I2)*K['mist_key']*ph+Ia*K['mist_amb']; out = c*Tm+mist; al = 1-(1-al)*Tm; hl = halo(o, K, max(1, round(w/((a1-a0)/DEG)))); u = curve(out/np.maximum(al, 1e-3), K)+hl; res = (F32(np.clip(u, 0, 1)*al), F32(al[..., 0]))
+    if not fx: return res
+    lo = np.maximum(out@LUM, 1e-6); key = (o['moon'].astype(np.float32)*K['moon'])@LUM/np.maximum(sum((o[k].astype(np.float32)*K[k])@LUM for k in GROUPS if k in K), 1e-6); direct = key*(aerial(s, r, o['z'], 0., K)@LUM)*hit[..., 0]*Tm[..., 0]/lo; lamp = (np.broadcast_to(hl, u.shape)@LUM)/np.maximum(u@LUM, 1e-6)
+    return res+(F32(np.clip(np.stack([mist@LUM/lo, lamp, direct], -1), 0, 1)*al),)
 
 
 # ───────────────────────── 파노라마 조립 ─────────────────────────
@@ -133,18 +146,20 @@ def bleed(c, a):
     return out
 
 
-def assemble(files, S, modes=('moon', 'dawn'), n=16, pad=12, only=None):
-    """조각들을 합성·축소·겹침 블렌딩해 (모드별 직선 sRGB 색, 알파)를 만든다."""
-    m = get_mist(); C = {k: np.zeros((H, W+2*pad, 3), np.float32) for k in modes}; Al = np.zeros((H, W+2*pad), np.float32); Wt = np.zeros(W+2*pad, np.float32)
+def assemble(files, S, modes=('moon', 'dawn'), n=16, pad=12, only=None, fx=False):
+    """조각들을 합성·축소·겹침 블렌딩해 (모드별 직선 sRGB 색, 알파)를 만든다. fx=True 면 C['fx'] 에 효과 몫(안개·등불·직사광)도 담는다."""
+    m = get_mist(); fx = fx and 'moon' in modes; C = {k: np.zeros((H, W+2*pad, 3), np.float32) for k in tuple(modes)+(('fx',) if fx else ())}; Al = np.zeros((H, W+2*pad), np.float32); Wt = np.zeros(W+2*pad, np.float32)
     for (i, c0, c1, a0, a1), f in zip(slices(n, pad), files):
         if only and i not in only: continue
-        t = time.time(); o = prepare(f, a0, a1, E0, E1); w = c1-c0; ramp = np.minimum(np.clip((np.arange(w)+.5)/(2*pad), 0, 1), np.clip((w-np.arange(w)-.5)/(2*pad), 0, 1)).astype(np.float32); x0 = c0+pad
+        t = time.time(); o = prepare(f, a0, a1, E0, E1); w = c1-c0; S_ = S[i] if isinstance(S, (list, tuple)) else S; ramp = np.minimum(np.clip((np.arange(w)+.5)/(2*pad), 0, 1), np.clip((w-np.arange(w)-.5)/(2*pad), 0, 1)).astype(np.float32); x0 = c0+pad
         for j, md in enumerate(modes):
-            c, al = compose(o, m, md); c, al = box(c, S), box(al, S); C[md][ROW0:, x0:x0+w] += c*ramp[None, :, None]
+            c, al, *f_ = compose(o, m, md, fx=fx and md == 'moon'); c, al = box(c, S_), box(al, S_); C[md][ROW0:, x0:x0+w] += c*ramp[None, :, None]
+            if f_: C['fx'][ROW0:, x0:x0+w] += box(f_[0], S_)*ramp[None, :, None]
             if j == 0: Al[ROW0:, x0:x0+w] += al*ramp
         Wt[x0:x0+w] += ramp; print(f'  합성 {i} {time.time()-t:.1f}s', flush=True)
     q = 1/np.maximum(Wt, 1e-6); Al = np.clip(Al*q, 0, 1)[:, pad:-pad]; out = {}
     for md in modes: c = (C[md]*q[None, :, None])[:, pad:-pad]/np.maximum(Al, 1e-3)[..., None]; out[md] = to_srgb(np.clip(bleed(c, Al), 0, 1))
+    if fx: out['fx'] = np.clip((C['fx']*q[None, :, None])[:, pad:-pad]/np.maximum(Al, 1e-3)[..., None], 0, 1)*smooth(.02, .2, Al)[..., None]
     return out, Al
 
 

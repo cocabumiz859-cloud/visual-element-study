@@ -77,7 +77,7 @@ export function* bird(sr, v) {
 
 /** 장면마다의 바람·고요·불 세기 */
 const AIR = {
-  title: { wind: .66, hush: .8, lamp: .7, hum: .55, bell: 1.0 }, table: { wind: .46, hush: .72, lamp: 1, hum: 1, bell: .55 },
+  title: { wind: .80, hush: .9, lamp: .7, hum: .55, bell: 1.0 }, table: { wind: .46, hush: .72, lamp: 1, hum: 1, bell: .55 },
   allin: { wind: .20, hush: .55, lamp: .8, hum: 1.5, bell: 0 }, dawn: { wind: .28, hush: .6, lamp: .4, hum: .4, bell: .6 },
   win: { wind: .30, hush: .6, lamp: .6, hum: .4, bell: .4 }, lose: { wind: .78, hush: .8, lamp: .4, hum: .5, bell: .5 },
 };

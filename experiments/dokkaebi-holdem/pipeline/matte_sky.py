@@ -28,18 +28,20 @@ def moon(size=1024, ss=2, tilt=38.):
     S = size*ss; Rpx = S/2*(1-6/size); y, x = np.mgrid[0:S, 0:S].astype(np.float32); u = (x+.5-S/2)/Rpx; v = -(y+.5-S/2)/Rpx; r2 = u*u+v*v; ins = r2 < 1; q = np.sqrt(np.clip(1-r2, 0, 1)); t = np.radians(tilt); ct, st = np.float32(np.cos(t)), np.float32(np.sin(t)); U = u*ct+v*st; V = -u*st+v*ct; P = np.stack([U, V, q], -1)[ins].astype(np.float32); X, Y, Z = P.T
     nz = lambda f, o=6, g=.55, m='fbm', s=0, i=slice(None): noise(X[i], Y[i], Z[i], f, o, gain=g, mode=m, seed=s)
     w1, w2, w3 = nz(3.0, 7, .62, s=1), nz(3.0, 7, .62, s=2), nz(9, 6, .62, s=3); n0 = len(X); pot = np.full(n0, -3., np.float32); dk = np.zeros(n0, np.float32); wt = np.full(n0, 1e-4, np.float32); keep = np.zeros(n0, np.float32)
-    # 바다: 타원 퍼텐셜의 최댓값에 여러 크기의 노이즈를 더해 문턱을 자른다 → 만(灣)과 섬이 있는 해안선, 이웃한 바다는 저절로 이어진다
+    # 바다: 타원 퍼텐셜을 부드럽게 합치고(log-sum-exp) 여러 크기의 노이즈를 더해 문턱을 자른다 → 만(灣)과 섬이 있는 해안선, 이웃한 바다는 저절로 이어진다
+    KS = 6.; pot = np.exp(pot*KS)
     for la, lo, a, b, rot, k in MARIA:
-        i, e, n, th = near(P, la, lo, max(a, b)*1.7+6); c, s = np.cos(np.radians(rot)), np.sin(np.radians(rot)); ee, nn = e+w1[i]*3.6, n+w2[i]*3.6; d = np.hypot((ee*c+nn*s)/a, (-ee*s+nn*c)/b); pot[i] = np.maximum(pot[i], (1-d)*min(1, (a+b)/18)**.5); g = np.exp(-(d/.9)**4)+1e-3*np.exp(-d); dk[i] += k*g; wt[i] += g
+        i, e, n, th = near(P, la, lo, max(a, b)*2.1+8); c, s = np.cos(np.radians(rot)), np.sin(np.radians(rot)); ee, nn = e+w1[i]*6.2+w3[i]*1.8, n+w2[i]*6.2-w3[i]*1.8; d = np.hypot((ee*c+nn*s)/a, (-ee*s+nn*c)/b); pot[i] += np.exp(KS*(1-d)*min(1, (a+b)/18)**.5); g = np.exp(-(d/.9)**4)+1e-3*np.exp(-d); dk[i] += k*g; wt[i] += g
+    pot = np.log(pot)/KS-.05
     for pts, wd in RANGES:
         for (a0, o0), (a1, o1) in zip(pts[:-1], pts[1:]):
             for f in np.linspace(0, 1, 5): i, e, n, th = near(P, a0+(a1-a0)*f, o0+(o1-o0)*f, wd*3); keep[i] = np.maximum(keep[i], np.exp(-((th+w3[i]*1.3)/(wd*.66))**2))
-    coast = nz(4.4, 9, .68, s=4); ww = .30*smooth(-.25, .50, nz(2.3, 5, .6, s=30)); mare = smooth(-.08-ww*.8, .16+ww, pot+.42*coast-.34*keep-.02)*np.clip(dk/wt, .45, 1); isl = smooth(.20, .55, nz(17, 5, .6, s=14)-.35*np.clip(pot, 0, 1)); mare *= 1-.45*isl; tone = .5+.5*nz(5, 6, .6, s=5); mtn = nz(14, 7, .66, s=6); hi = nz(3.4, 7, .64, s=7); fine = nz(44, 5, .62, s=8); ridge = np.maximum(0, nz(11, 4, .5, 'ridged', 9)-.55); near_m = smooth(-.55, .05, pot)
+    coast = nz(4.4, 9, .68, s=4); ww = .08+.42*smooth(-.35, .45, nz(2.6, 5, .6, s=30)); mare = smooth(-.10-ww*.9, .14+ww*.8, pot+.50*coast-.34*keep-.04)*np.clip(dk/wt, .45, 1); isl = smooth(.20, .55, nz(17, 5, .6, s=14)-.35*np.clip(pot, 0, 1)); mare *= 1-.45*isl; tone = .5+.5*nz(5, 6, .6, s=5); mtn = nz(14, 7, .66, s=6); hi = nz(3.4, 7, .64, s=7); fine = nz(44, 5, .62, s=8); ridge = np.maximum(0, nz(11, 4, .5, 'ridged', 9)-.55); near_m = smooth(-.55, .05, pot)
     A = .142+.026*hi+.022*mtn+.013*fine+.010*keep-.017*near_m*(.6+.8*tone); Am = .061+.050*(tone-.5)+.014*mtn+.008*fine+.013*ridge+.012*smooth(.45, 0, pot); blue = np.zeros(n0, np.float32); red = blue.copy()
     # 고요의 바다는 짙고 푸르고, 맑음·비의 바다는 조금 옅고 누렇다
     i, e, n, th = near(P, 9, 30, 40); g = np.exp(-(th/13)**2); Am[i] -= .009*g; blue[i] = g*mare[i]; i, e, n, th = near(P, 27, 18, 30); Am[i] += .010*np.exp(-(th/7)**2); red[i] += np.exp(-(th/9)**2)*mare[i]; i, e, n, th = near(P, 36, -22, 40); red[i] += .8*np.exp(-(th/13)**2)*mare[i]; Am[i] += .006*np.exp(-(th/11)**2)
     A = lerp(A, Am, np.clip(mare, 0, 1)); hl = 1-mare
-    for la, lo, a, b, k in DARKC: i, e, n, th = near(P, la, lo, max(a, b)*2); d = np.hypot(e/a, n/b)+w3[i]*.10; A[i] = lerp(A[i], .062+.004*fine[i], smooth(1.05, .85, d)*k)+.022*np.exp(-((d-1.12)/.12)**2)*k
+    for la, lo, a, b, k in DARKC: i, e, n, th = near(P, la, lo, max(a, b)*2); d = np.hypot(e/a, n/b)+w3[i]*.30; A[i] = lerp(A[i], .068+.006*fine[i], smooth(1.10, .70, d)*k*.85)+.009*np.exp(-((d-1.15)/.16)**2)*k
     # 크레이터 밭: 거듭제곱 분포. 보름이라 그림자 대신 테두리·분출물의 밝기 차로 보인다
     rg = np.random.default_rng(21); cs = rg.normal(0, 1, (9000, 3)); cs /= np.linalg.norm(cs, axis=1, keepdims=True); cs = cs[cs[:, 2] > -.02]; rad = np.minimum(.17*(1-rg.random(len(cs)))**(-1/1.75), 5.0); fr = rg.random(len(cs)); full = np.full((S, S), -1, np.int64); full[ins] = np.arange(n0); dA = np.zeros(n0, np.float32)
     for c, R, f in zip(cs, rad, fr):
@@ -59,7 +61,7 @@ def moon(size=1024, ss=2, tilt=38.):
         halo = np.exp(-(T_/(R*3.4))**1.4)*.85+np.exp(-(T_/(L*.33))**1.6)*.28*pat; dk = np.exp(-((T_-R*1.75)/(R*.45))**2)*(.35 if sd == 1 else .12); br[i] = np.maximum(br[i], np.clip(k*(acc*pat*.85+halo)-dk, -.3, 1.2)); br[i] += k*.35*np.exp(-((T_-R)/(R*.16))**2)*(T_ < R*1.6)-k*.22*np.exp(-(T_/(R*.72))**4)
     A += br*(.052*hl+.046*mare); A = np.clip(A, .042, .26)
     # 보름달은 림 다크닝이 없다. 왼쪽 아래 끝만 아주 약하게 이지러뜨려 공처럼 보이게 한다
-    g = np.clip(A/.158, 0, 2)**1.50*.80; uu, vv = u[ins], v[ins]; lam = (-uu*.80-vv*.60)*np.sqrt(np.clip(uu*uu+vv*vv, 0, 1)); g *= .40+.60*smooth(1.004, .90, lam); warm = np.array([1.0, .952, .845]); c = g[:, None]*warm*(1+np.stack([-.030*blue+.016*red, 0*blue, .045*blue-.030*red], -1)); c = c/(1+.16*c)*1.16
+    g = np.clip(A/.158, 0, 2)**1.85*.66; uu, vv = u[ins], v[ins]; lam = (-uu*.80-vv*.60)*np.sqrt(np.clip(uu*uu+vv*vv, 0, 1)); g *= .40+.60*smooth(1.004, .90, lam); warm = np.array([1.0, .945, .815]); c = g[:, None]*warm*(1+np.stack([-.030*blue+.016*red, 0*blue, .045*blue-.030*red], -1)); c = c/(1+.16*c)*1.16
     im = np.zeros((S, S, 3), np.float32); im[ins] = c; edge = np.clip((1-np.sqrt(r2))*Rpx+.5, 0, 1); im = im.reshape(size, ss, size, ss, 3).mean((1, 3)); al = edge.reshape(size, ss, size, ss).mean((1, 3)); cv = ins.astype(np.float32).reshape(size, ss, size, ss).mean((1, 3)); col = im/np.maximum(cv, 1e-3)[..., None]
     # 알파 밖으로 색을 번지게 해 밉맵에서 검은 테가 생기지 않게 한다
     k = (cv > .99).astype(np.float32); b = col*k[..., None]; out = b.copy()

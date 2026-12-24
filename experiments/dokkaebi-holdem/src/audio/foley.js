@@ -12,6 +12,12 @@ function grain(out, sr, at, f, dec, amp, ph = 0) {
   for (let i = Math.max(0, -i0); i < n; i++) { const y = c1 * y1 + c2 * y2; y2 = y1; y1 = y; out[i0 + i] += y; }
 }
 
+/** 튀는 불티·부서지는 결정: 넓은 대역의 잡음 한 톨 (사인 알갱이보다 음정이 느껴지지 않는다) */
+function pop(out, sr, at, f, q, dec, amp, r) {
+  const i0 = Math.round(at * sr), n = Math.min(out.length - i0, Math.ceil(dec * 6 * sr)), k = biquadCoef('bp', f, q, 0, sr), d = Math.exp(-1 / (dec * sr)); let z1 = 0, z2 = 0, e = amp * 2.2;
+  for (let i = Math.max(0, -i0); i < n; i++) { const v = (r() * 2 - 1) * e, y = k[0] * v + z1; e *= d; z1 = k[1] * v - k[3] * y + z2; z2 = k[2] * v - k[4] * y; out[i0 + i] += y; }
+}
+
 /** 거친 결: 불규칙한 알갱이 포락선을 곱해 종이·비단이 스치는 질감을 만든다 */
 function roughen(x, sr, seed, rate, depth, soft) {
   const r = makeRng(seed), k = 1 - Math.exp(-1 / (soft * sr)); let left = 0, tgt = 1, v = 1;
@@ -45,16 +51,16 @@ function* padThump(out, sr, at, a, seed, f = 168) {
 export function* cardDeal(sr, seed) {
   const r = makeRng(seed), x = buf(sr, 0.46), fly = 0.125 + 0.03 * r(), e = 0.047 + 0.01 * r();
   // 손끝에서 튕겨 나감: 종이가 종이를 훑고 놓이는 순간의 '착'
-  mix(x, yield* rub(sr, 0.075, seed + 1, (t) => 1900 + 3400 * smooth(0, e, t), 1.1, [[0, 0], [e * .75, .75, 1.7], [e, 1.0], [e + .009, .16, .5], [.075, 0]], { rate: 420, depth: .55, soft: .0007 }), sr, 0, 1.5);
-  mix(x, yield* hit(sr, 0.03, seed + 2, 1500, 8200, 0.0024, 0.0003), sr, e - 0.001, 0.55);
-  grain(x, sr, e, 610 + 160 * r(), 0.006, 0.16, 0.4); grain(x, sr, e, 1270 + 260 * r(), 0.004, 0.13, 1);
+  mix(x, yield* rub(sr, 0.075, seed + 1, (t) => 1900 + 3400 * smooth(0, e, t), 1.1, [[0, 0], [e * .75, .75, 1.7], [e, 1.0], [e + .009, .16, .5], [.075, 0]], { rate: 700, depth: .35, soft: .0006 }), sr, 0, .62);
+  mix(x, yield* hit(sr, 0.03, seed + 2, 1500, 8200, 0.0024, 0.0003), sr, e - 0.001, 0.30);
+  grain(x, sr, e, 610 + 160 * r(), 0.006, 0.08, 0.4); grain(x, sr, e, 1270 + 260 * r(), 0.004, 0.07, 1);
   // 공기를 가르는 짧은 숨
   mix(x, yield* rub(sr, fly + 0.05, seed + 3, (t) => 900 + 1500 * smooth(0, fly, t), 0.8, [[0, 0], [fly * .55, .16, 's'], [fly + .02, .03], [fly + .05, 0]], { rate: 60, depth: .4, soft: .006 }), sr, e - .012, 1);
   // 앉음: 비단과 나무, 종이 뺨, 미끄러짐
-  const at = e + fly; yield* padThump(x, sr, at, 0.42 + 0.1 * r(), seed + 4, 160 + 25 * r());
-  mix(x, yield* hit(sr, 0.06, seed + 5, 700, 5200, 0.0062, 0.0004), sr, at, 0.85);
+  const at = e + fly; yield* padThump(x, sr, at, 0.50 + 0.1 * r(), seed + 4, 160 + 25 * r());
+  mix(x, yield* hit(sr, 0.05, seed + 5, 700, 6200, 0.0048, 0.0003), sr, at, 1.45);
   grain(x, sr, at, 930 + 200 * r(), 0.007, 0.13, 0.3);
-  mix(x, yield* rub(sr, 0.17, seed + 6, (t) => 3300 - 1500 * smooth(0, .15, t), 1.0, [[0, 0], [.006, .55], [.05, .22, .6], [.17, 0, .7]], { rate: 260, depth: .75, soft: .0012 }), sr, at + .002, 0.85);
+  mix(x, yield* rub(sr, 0.17, seed + 6, (t) => 3300 - 1500 * smooth(0, .15, t), 1.0, [[0, 0], [.006, .55], [.05, .20, .6], [.15, 0, .7]], { rate: 600, depth: .40, soft: .0008 }), sr, at + .002, 0.62);
   return edges(x, sr, 0.0006, 0.04);
 }
 
@@ -84,9 +90,9 @@ export function* cardFlip(sr, seed) {
 export function* cardSlide(sr, seed) {
   const r = makeRng(seed), d = 0.29 + 0.09 * r(), pk = 0.35 + 0.2 * r(), x = buf(sr, d + 0.1);
   const v = (t) => Math.pow(Math.sin(Math.PI * Math.pow(clamp(t / d), Math.log(.5) / Math.log(pk))), 1.25);
-  mix(x, yield* rub(sr, d + .05, seed + 1, (t) => 1700 + 1900 * v(t), 0.85, (t) => v(t), { rate: 300, depth: .72, soft: .0011 }), sr, 0, 1.0);
-  mix(x, yield* rub(sr, d + .05, seed + 2, (t) => 5200 + 1500 * v(t), 0.9, (t) => v(t) * v(t), { rate: 500, depth: .6, soft: .0006 }), sr, 0, 0.42);
-  mix(x, yield* rub(sr, d + .05, seed + 3, 310, 0.8, (t) => v(t), { rate: 90, depth: .5, soft: .004 }), sr, 0, 0.30);
+  mix(x, yield* rub(sr, d + .05, seed + 1, (t) => 1700 + 1900 * v(t), 0.85, (t) => v(t), { rate: 900, depth: .34, soft: .0008 }), sr, 0, 1.0);
+  mix(x, yield* rub(sr, d + .05, seed + 2, (t) => 5200 + 1500 * v(t), 0.9, (t) => v(t) * v(t), { rate: 1200, depth: .35, soft: .0005 }), sr, 0, 0.40);
+  mix(x, yield* rub(sr, d + .05, seed + 3, 310, 0.8, (t) => v(t), { rate: 90, depth: .30, soft: .006 }), sr, 0, 0.26);
   mix(x, yield* hit(sr, 0.03, seed + 4, 600, 3600, 0.004, 0.0008), sr, d * 0.94, 0.16);
   return edges(x, sr, 0.004, 0.05);
 }
@@ -103,23 +109,21 @@ export function* cardBurn(sr, seed) {
     const h = yield* white(Math.round(1.75 * sr), seed + 5 + c); yield* filt(h, sr, ['hp', 2600, .6], ['lp', 8500, .6]);
     yield* shape(h, sr, (t) => body(t) * 0.09 * fl(t + .31)); mix(ch[c], h, sr);
   }
-  // 종이가 오그라들며 튀는 불티
-  let t = 0.05; const m = [];
-  while (t < 1.45) { const den = 26 + 95 * Math.exp(-Math.pow((t - .42) / .3, 2)); t += -Math.log(1 - r() * .999) / den; m.push(t); }
+  // 종이가 오그라들며 튀는 불티: 드물게 크고, 대개는 아주 작다
   let q = 0;
-  for (const at of m) {
-    const a = 0.85 * Math.pow(r(), 2.6) * (1 - 0.6 * at / 1.5) + 0.05, p = r(), g = (c) => a * Math.sqrt(c ? p : 1 - p) * 1.3, f = 1300 + 5200 * r() * r(), d = 0.0007 + 0.0022 * r(), ph = r() * 6;
-    for (let c = 0; c < 2; c++) { grain(ch[c], sr, at, f, d, g(c), ph); grain(ch[c], sr, at + .00012 * c, f * 2.3, d * .5, g(c) * .6, ph); }
-    if ((++q & 15) === 0) yield;
+  for (let t = .045; t < 1.5;) {
+    const a = .95 * Math.pow(r(), 4.2) * (1 - .55 * t / 1.5) + .035, p = r(), f = 900 + 4200 * r() * r(), d = .0006 + .0034 * Math.pow(r(), 2);
+    for (let c = 0; c < 2; c++) { const g = a * Math.sqrt(c ? p : 1 - p) * 1.4; pop(ch[c], sr, t, f, .9, d, g * 2.0, r); if (a > .3) pop(ch[c], sr, t + .0004, 420, .8, .006, g * 1.1, r); }
+    t += -Math.log(1 - r() * .999) / (22 + 105 * Math.exp(-Math.pow((t - .40) / .30, 2))); if ((++q & 7) === 0) yield;
   }
   // 바스락 말려드는 소리
-  mix(ch[0], yield* rub(sr, 1.2, seed + 9, (u) => 3000 - 900 * u, 1.1, [[0, 0], [.12, .28], [.5, .20], [1.2, 0]], { rate: 90, depth: .95, soft: .0012 }), sr, .06, .8);
-  mix(ch[1], yield* rub(sr, 1.2, seed + 19, (u) => 2700 - 700 * u, 1.1, [[0, 0], [.16, .28], [.55, .20], [1.2, 0]], { rate: 80, depth: .95, soft: .0012 }), sr, .08, .8);
-  // 귀기: 유리를 문지르는 듯한 솔–레 위의 가는 울림이 떠오르다 꺼진다
+  for (let c = 0; c < 2; c++) mix(ch[c], yield* rub(sr, 1.2, seed + 9 + c * 10, (u) => 3000 - 900 * u - 250 * c, .8, [[0, 0], [.12, .28], [.5, .20], [1.2, 0]], { rate: 150, depth: .80, soft: .0014 }), sr, .06 + .02 * c, .62);
+  // 귀기: 유리병 주둥이를 스치는 숨처럼, 음정이 있는 듯 없는 듯한 울림
   const base = 740.82 * (1 + (r() - .5) * .006);
-  for (const [k, a, on] of [[1, .050, .12], [1.5, .040, .2], [2, .020, .3], [3.002, .013, .38]]) for (let c = 0; c < 2; c++) {
-    const p = r() * 6, w1 = 3.2 + 2 * r();
-    yield* glideMode(ch[c], sr, base * k * (1 + (c ? 1 : -1) * .0016), (u) => 60 * u * u - 45 * Math.exp(-u / .1) + 9 * Math.sin(TAU * w1 * u + p), (u) => a * smooth(on, on + .35, u) * (1 - smooth(.95, 1.75, u)) * (.7 + .3 * Math.sin(TAU * (w1 * .8) * u + p * 2)), p);
+  for (const [k, a, on] of [[1, 1, .10], [1.5, .72, .2], [2, .30, .3]]) for (let c = 0; c < 2; c++) {
+    const w = yield* white(Math.round(1.8 * sr), seed + 60 + c + Math.round(k * 10)), w1 = 2.6 + 1.6 * r();
+    yield* sweep(w, sr, (u) => base * k * Math.pow(2, (60 * u * u - 60 * Math.exp(-u / .1) + 10 * Math.sin(TAU * w1 * u + c)) / 1200), 46, 'bp');
+    yield* shape(w, sr, (u) => smooth(on, on + .35, u) * (1 - smooth(.95, 1.75, u))); mix(ch[c], w, sr, 0, .72 * a);
   }
   for (const y of ch) edges(y, sr, 0.002, 0.15);
   return ch;
@@ -175,20 +179,20 @@ export function* coinStack(sr, seed) {
 /** 판돈 한 무더기가 비단을 쓸며 밀려온다 */
 export function* coinPour(sr, seed) {
   const r = makeRng(seed), D = 2.15, ch = [buf(sr, D), buf(sr, D)], H = [];
-  const den = envelope([[0, 14], [.12, 70], [.42, 92], [.85, 66], [1.2, 30], [1.55, 9], [1.75, 0]]);
+  const den = envelope([[0, 10], [.10, 58], [.24, 74], [.38, 26], [.52, 70], [.70, 62], [.86, 22], [1.0, 44], [1.16, 26], [1.4, 9], [1.72, 2]]);
   for (let t = 0.01; t < 1.72;) { H.push(t); t += -Math.log(1 - r() * .999) / Math.max(2, den(t)); }
-  const lev = envelope([[0, .3], [.2, .8], [.6, .95], [1.1, .7], [1.75, .38]]);
+  const lev = envelope([[0, .35], [.16, .9], [.36, .6], [.56, 1], [.84, .55], [1.02, .85], [1.75, .36]]);
   let k = 0;
   for (const t of H) {
-    const v = lev(t) * (.18 + .82 * Math.pow(r(), 1.9)), f = 3100 * (1 + (r() - .5) * .42), p = clamp(.5 + (t / 1.7 - .5) * .5 + (r() - .5) * .55), s = (r() * 1e6) | 0;
+    const v = lev(t) * (.10 + .95 * Math.pow(r(), 2.6)), f = 3100 * (1 + (r() - .5) * .42), p = clamp(.5 + (t / 1.7 - .5) * .5 + (r() - .5) * .55), s = (r() * 1e6) | 0;
     for (let c = 0; c < 2; c++) { const q = makeRng(s); coinHit(ch[c], sr, t + (c ? .00025 : 0) * (p - .5), v * .62 * Math.sqrt(c ? p : 1 - p) * 1.4, f, .34 + .42 * (s % 7) / 7, q, .15); }
     if (v > .22) mix(ch[p > .5 ? 1 : 0], yield* tinkle(sr, s, v), sr, t, .42 * v);
     if (v > .45 && r() < .6) yield* chatter(ch[p > .5 ? 1 : 0], sr, t + .006, v * .42, r, 3 + r.int(4));
     if ((++k & 7) === 0) yield;
   }
   for (let c = 0; c < 2; c++) {
-    mix(ch[c], yield* rub(sr, 1.75, seed + 3 + c, (t) => 1500 + 900 * lev(t), .7, [[0, 0], [.2, .5], [.7, .55], [1.2, .28], [1.75, 0]], { rate: 150, depth: .7, soft: .003 }), sr, 0, .26);
-    mix(ch[c], yield* rub(sr, 1.75, seed + 6 + c, 175, .8, [[0, 0], [.18, .8], [.6, .8], [1.1, .3], [1.6, 0]], { rate: 38, depth: .8, soft: .008 }), sr, 0, .55);
+    mix(ch[c], yield* rub(sr, 1.75, seed + 3 + c, (t) => 1500 + 900 * lev(t), .7, [[0, 0], [.2, .5], [.7, .55], [1.2, .28], [1.75, 0]], { rate: 220, depth: .45, soft: .003 }), sr, 0, .13);
+    mix(ch[c], yield* rub(sr, 1.75, seed + 6 + c, 175, .8, [[0, 0], [.18, .8], [.6, .8], [1.1, .3], [1.6, 0]], { rate: 38, depth: .6, soft: .010 }), sr, 0, .24);
     edges(ch[c], sr, 0.004, 0.3);
   }
   yield* padThump(ch[0], sr, .05, .35, seed + 8, 150); yield* padThump(ch[1], sr, .07, .35, seed + 9, 158);
@@ -212,43 +216,47 @@ export function* knock(sr, seed) {
 }
 
 /** 삐걱임: 붙었다 미끄러지는 불규칙한 펄스가 나무의 공진을 두드린다 */
-function* creak(sr, dur, seed, rateOf, ampOf, reson, jit, soft = 3600) {
-  const n = Math.round(dur * sr), src = new Float32Array(n), r = makeRng(seed); let drift = 0;
+function* creak(sr, dur, seed, rateOf, ampOf, reson, jit, soft = 3600, snag = 0) {
+  const n = Math.round(dur * sr), src = new Float32Array(n), r = makeRng(seed); let drift = 0, alt = 0, dbl = 0, step = 0, hold = 0, dip = 1;
   for (let i = 20; i < n - 4;) {
-    const t = i / sr, R = rateOf(t), rough = 1 - smooth(60, 170, R), a = ampOf(t) * (1 - .45 * rough + (r() - .5) * (.16 + 1.1 * rough));
+    if (snag && --hold < 0) { hold = 6 + r.int(26); dbl = r() < .55 ? .25 + .6 * r() : 0; step = (r() - .5) * .10 * snag; dip = r() < .22 ? .25 : .7 + .5 * r(); }
+    alt = 1 - alt; const t = i / sr, R = rateOf(t) * (1 + step), rough = 1 - smooth(60, 170, R), a = ampOf(t) * (snag ? dip * (1 - snag * dbl * alt) : 1) * (1 - .45 * rough + (r() - .5) * (.16 + 1.1 * rough + .3 * snag));
     src[i] += a; src[i + 1] -= a * .4; if (r() < .15 + .3 * rough) src[Math.min(n - 1, i + 30 + r.int(70))] += a * .3;
     drift = drift * .8 + (r() - .5) * jit; // 이웃한 펄스끼리는 비슷하게 어긋난다
     i += Math.max(24, Math.round(sr / R * (1 + drift + (r() - .5) * jit * (.4 + 4 * rough))));
   }
   yield* filt(src, sr, ['lp', soft, .6], ['lp', soft * 1.5, .6]);
-  const out = new Float32Array(n);
-  for (const [f, Q, g] of reson) { const y = src.slice(); yield* filt(y, sr, ['bp', f * (1 + (r() - .5) * .04), Q]); mix(out, y, sr, 0, g * Math.sqrt(Q)); }
+  const out = new Float32Array(n), y = new Float32Array(n);
+  for (const [f, Q, g] of reson) { y.set(src); yield* filt(y, sr, ['bp', f * (1 + (r() - .5) * .04), Q]); mix(out, y, sr, 0, g * Math.sqrt(Q)); }
   return out;
 }
 
-/** 나무 탈이 뒤틀리며 나는 소리: 낱낱의 '뜨드득'이 점점 촘촘해져 '끼이–' 가 되었다가 풀린다 */
+/** 나무 탈이 뒤틀리며 나는 소리: 짧게 '뜩' 걸렸다가 '끼이익' 하고 미끄러진다 */
 export function* maskCreak(sr, seed) {
-  const r = makeRng(seed), d = .62 + .34 * r(), lo = 13 + 7 * r(), hi = 74 + 40 * r(), at = .45 + .2 * r(), st = .55 + .25 * r();
-  // 마른 나무가 붙었다 떨어지기를 되풀이한다: 낱낱의 '딱'이 촘촘해지며 '끼익'이 되다가 만다
-  const rate = (t) => { const u = clamp(t / d), v = u < at ? Math.pow(u / at, 1.2) : 1 - .7 * Math.pow((u - at) / (1 - at), 1.1); return lo * Math.pow(hi / lo, v) * (u > st ? .78 : 1); };
-  const amp = envelope([[0, 0], [d * .04, .9], [d * .3, .6], [d * at, .85, 's'], [d * .8, .7], [d, 0]]), F = 1 + (r() - .5) * .16;
-  const x = buf(sr, d + .25), y = yield* creak(sr, d, seed, rate, (t) => amp(t), [[395, 5, .42], [560, 6, .70], [810, 7, 1.0], [1160, 7, 1.0], [1620, 7, .85], [2350, 6, .62], [3400, 5, .40], [5200, 4, .2]].map(([f, q, g]) => [f * F, q, g]), .05, 4600);
-  mix(x, y, sr, 0, 5);
-  mix(x, yield* rub(sr, d, seed + 5, 1500, .7, (t) => amp(t) * .5, { rate: 90, depth: .95, soft: .0016 }), sr, 0, .22);
+  const r = makeRng(seed), F = 1 + (r() - .5) * .12, x = buf(sr, 1.25), R = [[540, 7, .55], [767, 8.4, .85], [1110, 11, 1.0], [1590, 11, .95], [2220, 11, .80], [3220, 10, .63], [4660, 8.4, .47], [7120, 7, .32]].map(([f, q, g]) => [f * F * (1 + (r() - .5) * .05), q, g]);
+  // 마찰로 붙었다 미끄러지기를 1초에 수백 번: 펄스가 고르기 때문에 음정 섞인 신음으로 들린다
+  const go = function* (at, d, a, b, c, g, k) {
+    const e = envelope([[0, 0], [d * .16, .75, 1.4], [d * .45, 1, 's'], [d * .72, .62], [d, 0, .8]]);
+    mix(x, yield* creak(sr, d, seed + k, (t) => { const u = t / d; return F * (u < .5 ? lerp(a, b, smooth(0, .5, u)) : lerp(b, c, smooth(.5, 1, u))); }, e, R, .020, 4900, .08), sr, at, 3.0 * g);
+    mix(x, yield* rub(sr, d, seed + 5 + k, 1700, .7, (t) => e(t), { rate: 260, depth: .6, soft: .0014 }), sr, at, .10 * g);
+  };
+  const d1 = .09 + .05 * r(), t2 = d1 + .05 + .07 * r(), d2 = .50 + .22 * r(), b = 470 + 90 * r();
+  yield* go(.004, d1, b * .60, b * .78, b * .64, .50, 20); yield* go(t2, d2, b * (.34 + .08 * r()), b, b * (.94 + .10 * r()), 1, 40);
   // 마지막에 '딱' 하고 자리를 잡는다
-  yield* modes(x, sr, [[352, .13, .07], [640, .15, .05], [1090, .12, .034], [1830, .07, .022]].map(([f, g, T]) => [f * F * (1 + (r() - .5) * .06), g, T, r() * 6]), d * .96);
-  mix(x, yield* hit(sr, .03, seed + 2, 700, 5600, .0026), sr, d * .96, .22);
-  yield* filt(x, sr, ['hp', 270, .7]);
-  return edges(x, sr, .003, .14);
+  const e = t2 + d2 * .98; yield* modes(x, sr, [[352, .12, .07], [640, .14, .05], [1090, .10, .034], [1830, .06, .022]].map(([f, g, T]) => [f * F * (1 + (r() - .5) * .06), g, T, r() * 6]), e);
+  mix(x, yield* hit(sr, .03, seed + 2, 600, 4200, .003), sr, e, .16);
+  yield* filt(x, sr, ['hp', 250, .7]); return edges(x, sr, .003, .14);
 }
+/** 처마 고리에 걸린 등롱이 바람에 흔들린다: 쇠고리가 쇠못을 비비는 짧은 '끽, 끽' */
 export function* lanternCreak(sr, seed) {
-  const r = makeRng(seed), x = buf(sr, 2.0), F = 1 + (r() - .5) * .16;
-  const sw = [[.03, .25 + .07 * r(), 1, 318, 436, 372], [.78 + .14 * r(), .19 + .06 * r(), .55, 402, 366, 300]];
-  for (const [at, d, g, a, b, c] of sw) {
-    const y = yield* creak(sr, d, seed + at * 100, (t) => { const u = t / d; return F * (u < .45 ? lerp(a, b, smooth(0, .45, u)) : lerp(b, c, smooth(.45, 1, u))) * (1 + .012 * Math.sin(t * 47)); }, envelope([[0, 0], [d * .22, .6, 1.5], [d * .5, 1], [d * .75, .55], [d, 0, .7]]), [[430, 6, .45], [880, 9, .9], [1290, 12, 1], [1840, 14, .7], [2700, 11, .35], [4100, 9, .14]], .016, 3000);
-    mix(x, y, sr, at, g * 4.2);
+  const r = makeRng(seed), x = buf(sr, 2.0), F = 1 + (r() - .5) * .14, n = 2 + r.int(2); let at = .02;
+  for (let i = 0; i < n; i++) {
+    const d = .085 + .07 * r(), f = F * (i & 1 ? 545 : 640) * (1 + (r() - .5) * .05), g = [1, .62, .38][i];
+    const y = yield* creak(sr, d, seed + 11 * i, (t) => f * (1 - .05 * t / d + .010 * Math.sin(TAU * 31 * t)), envelope([[0, 0], [d * .25, .7, 1.5], [d * .5, 1], [d * .78, .4], [d, 0, .7]]), [[1010, 9, 1], [1390, 12, .4], [2060, 14, .7], [2620, 13, .55], [3580, 12, .4], [5150, 10, .28], [7100, 8, .12]].map(([q, Q, a]) => [q * F, Q, a]), .010, 5200);
+    mix(x, y, sr, at, g * 3.6); mix(x, yield* rub(sr, d * 1.2, seed + 3 + i, 3800, .8, [[0, 0], [d * .4, .3], [d * 1.2, 0]], { rate: 300, depth: .6 }), sr, at, .10 * g);
+    at += i & 1 ? .62 + .25 * r() : .15 + .08 * r();
   }
-  mix(x, yield* rub(sr, 1.5, seed + 4, (t) => 2300 + 500 * Math.sin(t * 5), .7, [[0, 0], [.3, .035], [.7, .018], [1.0, .03], [1.5, 0]], { rate: 70, depth: .85, soft: .004 }), sr, .1, 1); // 한지 부스럭
+  mix(x, yield* rub(sr, 1.5, seed + 4, (t) => 2300 + 500 * Math.sin(t * 5), .7, [[0, 0], [.3, .035], [.7, .018], [1.0, .03], [1.5, 0]], { rate: 70, depth: .7, soft: .004 }), sr, .1, 1); // 한지 부스럭
   return edges(x, sr, .003, .3);
 }
 
@@ -273,23 +281,19 @@ export function* uiHover(sr, seed) {
 
 /** 뽀드득: 눌린 눈이 켜켜이 무너지며 서로 붙었다 미끄러진다 */
 export function* snowStep(sr, seed) {
-  const r = makeRng(seed), T = .34 + .10 * r(), x = buf(sr, T + .22); let k = 0;
-  // 발뒤꿈치가 먼저 눈 겉을 깨고, 무게가 실리며 켜켜이 다져지고, 앞꿈치가 마저 누른다
-  const e = envelope([[0, 0], [.018, .95, .8], [T * .24, .55], [T * .50, .92, 's'], [T * .80, .60], [T, 0]]), press = (t) => .5 + .5 * clamp(t / (T * .55));
-  for (let t = 0; t < T;) {                         // 얼음 결정이 부서지는 잔 알갱이: 촘촘하고 고르지 않게
-    const v = e(t) * (.35 + .9 * r() * r()), m = 3 + r.int(6), c = 1500 + 2600 * r();
-    for (let i = 0; i < m; i++) grain(x, sr, .004 + t + .004 * r(), c * (.45 + 1.7 * r()), .0006 + .0013 * r(), v * .30 * (.3 + .7 * r()), r() * 6);
-    t += (.0032 + .0085 * r() * r()) / (.55 + .75 * e(t)); if ((++k & 15) === 0) yield;
+  const r = makeRng(seed), x = buf(sr, .72), t2 = .15 + .05 * r(), k = 1 + (r() - .5) * .14;
+  // 뒤꿈치가 눈 겉을 깨며 가라앉고(빠드득), 무게가 앞으로 넘어가며 앞꿈치가 마저 다진다
+  for (const [at, d, g, c, i] of [[.004, .20 + .04 * r(), 1, 1150, 0], [t2, .17 + .05 * r(), .66 + .16 * r(), 1600, 1]]) {
+    const e = envelope([[0, 0], [.014, .55, .7], [.040, 1, 's'], [d * .5, .46], [d, 0, .75]]);
+    mix(x, yield* rub(sr, d, seed + 7 + i * 20, (t) => k * c * (1.25 - .35 * t / d), .50, e, { rate: 1100, depth: .62, soft: .0005 }), sr, at, 1.25 * g);
+    mix(x, yield* rub(sr, d, seed + 8 + i * 20, k * 3900, .7, e, { rate: 1500, depth: .70, soft: .0003 }), sr, at, .40 * g);
+    mix(x, yield* rub(sr, d, seed + 9 + i * 20, 330 * k, .8, e, { rate: 160, depth: .45, soft: .004 }), sr, at, .60 * g); // 푹 꺼지는 무게
+    // 결정끼리 눌려 미끄러지는 '뽀드득'
+    const q = .070 + .035 * r(), f = (i ? 330 : 250) * (1 + (r() - .5) * .2), ev = envelope([[0, 0], [q * .35, 1, 1.3], [q, 0]]);
+    mix(x, yield* creak(sr, q, seed + 40 + i, (t) => f * (1 + .42 * t / q), ev, [[880, 5, .8], [1450, 5, 1], [2300, 5, .7], [3600, 4, .3]], .045, 4200), sr, at + .022 + .02 * r(), 1.35 * g);
+    for (let j = 0; j < 20; j++) pop(x, sr, at + .006 + d * .9 * Math.pow(r(), 1.5), 1100 + 3600 * r(), 1.1, .0007 + .0020 * r(), .95 * g * Math.pow(r(), 2.2), r); // 드문드문 깨지는 살얼음
   }
-  // 다져지는 눈의 '뽀득': 짧게 몰려나오는 마찰음 두셋
-  let at = .03 + .02 * r();
-  for (let q = 0; q < 3 && at < T - .06; q++) {
-    const d = .050 + .045 * r(), sq = 210 + 150 * r(), ev = envelope([[0, 0], [d * .3, 1], [d, 0]]);
-    mix(x, yield* creak(sr, d, seed + 40 + q, (t) => sq * (1 + .6 * t / d), ev, [[980, 4, .7], [1600, 4, 1], [2500, 4, .8], [3900, 4, .4]], .10, 4200), sr, at, 2.0 * (.6 + .5 * r())); at += d + .015 + .05 * r();
-  }
-  mix(x, yield* rub(sr, T, seed + 7, 2700, .55, (t) => e(t), { rate: 420, depth: .85, soft: .0006 }), sr, .004, .50);
-  mix(x, yield* rub(sr, T, seed + 9, 620, .7, (t) => e(t) * press(t), { rate: 160, depth: .75, soft: .0014 }), sr, .004, .34);
-  yield* filt(x, sr, ['hp', 190, .7], ['lp', 7600, .6]);
+  yield* filt(x, sr, ['hp', 150, .7], ['lp', 8200, .6]);
   return edges(x, sr, .002, .1);
 }
 
@@ -317,9 +321,9 @@ export function* flameWhoosh(sr, seed) {
 
 // 모음 공명을 지나는 숨. form=[[시작Hz, 끝Hz, 폭Hz, 세기],...]
 function* vowelNoise(sr, n, seed, form, ev, src) {
-  const out = new Float32Array(n), D = n / sr;
+  const out = new Float32Array(n), D = n / sr, t0 = src ? new Float32Array(n) : null;
   for (const [a, b, bw, g] of form) {
-    const x = src ? src.slice() : yield* white(n, seed + Math.round(a));
+    let x = t0; if (src) x.set(src); else x = yield* white(n, seed + Math.round(a));
     yield* sweep(x, sr, (t) => lerp(a, b, smooth(0, D, t)), (a + b) / 2 / bw, 'bp'); mix(out, x, sr, 0, g);
   }
   return yield* shape(out, sr, ev);
@@ -340,29 +344,39 @@ function* glottis(n, sr, seed, fOf, open, jit) {
   for (let i = 0; i < n; i += 6144) { run(i, Math.min(n, i + 6144)); yield; }
   return x;
 }
-// 숨이 목젖에 걸려 펄스마다 터진다
-function catchBreath(y, g, i, e, q, c) { for (; i < e; i++) { q += ((g[i] > 0 ? g[i] : 0) - q) * c; y[i] *= .06 + 1.9 * q; } return q; }
+/** 범 영감: 목구멍을 긁는 낮은 '크흐음'. 성대가 날카롭게 닫히고, 걸걸하게 세기가 들쭉날쭉하다 */
+function* growl(sr, seed) {
+  const r = makeRng(seed), d = 1.22 + .24 * r(), n = Math.round(d * sr), src = new Float32Array(n), k = 1 + (r() - .5) * .08, f0 = 91 * k, f1 = 70 * k, open = .56, out = buf(sr, d + .06);
+  const nz = yield* white(n, seed + 3), ev = envelope([[0, 0], [d * .08, .55, .8], [d * .24, 1], [d * .52, .70], [d * .80, .28], [d, 0]]); let ph = 0, a = 1, sub = 0, dr = 0, q = 0;
+  const run = (i, e) => {
+    for (; i < e; i++) {
+      if ((i & 31) === 0) dr += ((r() * 2 - 1) * .035 - dr) * .2;
+      ph += lerp(f0, f1, Math.pow(i / n, .8)) * (1 + dr) / sr; if (ph >= 1) { ph -= 1; sub++; a = (1 - .70 * r()) * (sub & 1 ? 1 : .86) * (r() < .12 ? .35 : 1); }
+      const u = ph / open; q += ((u < 1 ? Math.sin(Math.PI * Math.pow(u, 1.8)) : 0) * a - q) * .35; src[i] = (q - open * .35) * .80 + nz[i] * (.05 + q) * 1.40;
+    }
+  };
+  for (let i = 0; i < n; i += 4096) { run(i, Math.min(n, i + 4096)); yield; }
+  const y = new Float32Array(n);
+  for (const [f, w, bw, g] of [[482, .72, 120, 1], [1190, .78, 170, .9], [2120, .85, 300, .5], [3800, .9, 480, .28]]) { y.set(src); yield* sweep(y, sr, (t) => k * f * lerp(1, w, smooth(0, d, t)), f / bw, 'bp'); mix(out, y, sr, 0, g); }
+  yield* shape(out, sr, (t) => (t < d ? ev(t) : 0)); const h = yield* white(n, seed + 7); yield* filt(h, sr, ['hp', 1500, .6], ['lp', 6000, .6]); yield* shape(h, sr, ev); mix(out, h, sr, 0, .016);
+  return edges(out, sr, .012, .12);
+}
 
 /** 덮으며 새는 한숨. 0 허생원(헛기침 섞인 '허어'), 1 연화 각시(가는 '하아'), 2 범 영감(그르렁) */
 export function* foldSigh(sr, seed, who = 0) {
+  if (who % 3 === 2) return yield* growl(sr, seed);
   const r = makeRng(seed);
   const V = [
     { d: 1.15, f0: [142, 88], jit: .022, open: .72, vo: .26, br: 1, F: [[640, 480, 150, 1], [1150, 900, 190, .72], [2450, 2300, 300, .40], [3500, 3250, 420, .22]], e: [[0, 0], [.09, .55, .9], [.24, 1], [.5, .62], [.85, .22], [1.15, 0]] },
     { d: 1.30, f0: [262, 188], jit: .014, open: .85, vo: .10, br: 1, F: [[800, 610, 170, .85], [1420, 1180, 210, .75], [2850, 2650, 320, .42], [4100, 3900, 480, .24]], e: [[0, 0], [.13, .50, 1.4], [.32, 1, 's'], [.62, .66], [1.0, .20], [1.3, 0]] },
-    { d: 1.75, f0: [47, 31], jit: .09, open: .42, vo: .9, br: 1.1, F: [[380, 260, 130, 1.1], [820, 600, 210, 1.0], [1450, 1120, 300, .55], [2500, 2100, 520, .20]], e: [[0, 0], [.14, .75, .8], [.38, 1], [.85, .70], [1.35, .30], [1.75, 0]] },
   ][who % 3];
   const k = 1 + (r() - .5) * .07, d = V.d * (1 + (r() - .5) * .12), n = Math.round(d * sr), x = buf(sr, d + .06), sc = d / V.d;
   const ev = envelope(V.e.map(([t, v, c]) => [t * sc, v, c])), F = V.F.map(([a, b, w, g]) => [a * k, b * k, w, g]);
   const g = yield* glottis(n, sr, seed + 1, (t) => k * lerp(V.f0[0], V.f0[1], Math.pow(t / d, .8)), V.open, V.jit);
-  let puff = null;
-  if (who === 2) {
-    puff = yield* white(n, seed + 3); let q = 0; const c = 1 - Math.exp(-1 / (.004 * sr));
-    for (let i = 0; i < n; i += 16384) { q = catchBreath(puff, g, i, Math.min(n, i + 16384), q, c); yield; }
-  }
-  mix(x, yield* vowelNoise(sr, n, seed, F, ev, puff), sr, 0, 1.9 * V.br);
+  mix(x, yield* vowelNoise(sr, n, seed, F, ev, null), sr, 0, 1.9 * V.br);
   mix(x, yield* vowelNoise(sr, n, seed, F, (t) => ev(t) * Math.sqrt(Math.max(0, 1 - t / d)), g), sr, 0, 3.4 * V.vo);
   // 숨길의 바람 소리
-  const h = yield* white(n, seed + 7); yield* filt(h, sr, ['hp', 1800, .6], ['lp', 7000, .6]); yield* shape(h, sr, ev); mix(x, h, sr, 0, (who === 2 ? .025 : .07) * V.br);
+  const h = yield* white(n, seed + 7); yield* filt(h, sr, ['hp', 1800, .6], ['lp', 7000, .6]); yield* shape(h, sr, ev); mix(x, h, sr, 0, .07 * V.br);
   return edges(x, sr, .012, .12);
 }
 
@@ -382,14 +396,13 @@ export function* flameOut(sr, seed) {
   const FM = [[520, 330, 120, 1], [980, 720, 170, .5], [2500, 2200, 320, .16], [3600, 3300, 450, .07]], fade = (t) => Math.min(1, t / .02) * Math.exp(-t / .58) * (1 - smooth(1.9, 2.45, t));
   for (let c = 0; c < 2; c++) {
     const g = yield* glottis(m, sr, seed + 21 + c, (t) => cry(t) * (c ? 1.004 : .997), .86, .02);
-    mix(ch[c], yield* vowelNoise(sr, m, seed + 23 + c, FM, fade, g), sr, T, 1.35);
-    mix(ch[c], yield* vowelNoise(sr, m, seed + 27 + c, FM, (t) => fade(t) * (1 + .4 * Math.sin(TAU * 5.2 * t)), null), sr, T, .85);
-    for (const [k, a] of [[1, .10], [2, .028]]) { const p = r() * 6; yield* glideMode(ch[c], sr, top * k, (t) => 1200 * Math.log2(cry(t) / top), (t) => a * fade(t), p, T); }
+    mix(ch[c], yield* vowelNoise(sr, m, seed + 23 + c, FM, fade, g), sr, T, .92);
+    mix(ch[c], yield* vowelNoise(sr, m, seed + 27 + c, FM, (t) => fade(t) * (1 + .4 * Math.sin(TAU * 5.2 * t)), null), sr, T, 1.5);
+    for (const [k, a] of [[1, .050], [2, .014]]) { const p = r() * 6; yield* glideMode(ch[c], sr, top * k, (t) => 1200 * Math.log2(cry(t) / top), (t) => a * fade(t), p, T); }
   }
-  // 땅으로 스며드는 쿵
+  // 땅으로 스며드는 낮은 공기
   for (let c = 0; c < 2; c++) {
-    yield* glideMode(ch[c], sr, 47, (t) => 260 * Math.exp(-t / .05), (t) => .50 * Math.min(1, t / .01) * Math.exp(-t / .22), 0, T);
-    mix(ch[c], yield* hit(sr, .3, seed + 12, 45, 210, .06, .005), sr, T, 2.4);
+    const l = yield* white(Math.round(1.6 * sr), seed + 12 + c); yield* filt(l, sr, ['lp', 95, .8], ['hp', 32, .7]); yield* shape(l, sr, (t) => smooth(0, .07, t) * Math.exp(-t / .34)); mix(ch[c], l, sr, T - .02, 5.2);
   }
   for (let i = 0; i < 30; i++) { const t = T + .05 + 1.6 * Math.pow(r(), 1.7); grain(ch[r.int(2)], sr, t, 1400 + 3800 * r(), .001 + .002 * r(), .10 * Math.pow(r(), 2) * Math.exp(-(t - T) / .8), r() * 6); }
   for (const x of ch) edges(x, sr, .004, .5);
@@ -443,8 +456,8 @@ export function* rooster(sr, seed, o = {}) {
   // 숨이 새는 소리도 같은 목을 지난다
   const w = yield* white(n, seed + 5); for (let i = 0; i < n;) { const m = Math.min(n, i + 64), g = P.breath * am(i / sr) * (.5 + 1.6 * ro(i / sr)); for (; i < m; i++) src[i] += w[i] * g; }
   yield;
-  const x = new Float32Array(n);
-  for (const [f, Q, g] of P.formants) { const y = src.slice(); yield* filt(y, sr, ['bp', f * (.985 + .03 * r()), Q]); mix(x, y, sr, 0, g); }
+  const x = new Float32Array(n), y = new Float32Array(n);
+  for (const [f, Q, g] of P.formants) { y.set(src); yield* filt(y, sr, ['bp', f * (.985 + .03 * r()), Q]); mix(x, y, sr, 0, g); }
   yield* filt(x, sr, ['hp', 420, .7]);
   return edges(x, sr, .004, .05);
 }

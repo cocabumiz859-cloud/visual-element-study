@@ -19,7 +19,7 @@ def nz(x, y, seed=0, f=4, o=5, g=.5):
 
 
 # 바람이 눈을 쓸어 처마 끝 기와가 드러난 자리 (면: 남0 동1 북2 서3) → (가운데 x, 반폭, 깊이)
-SCOUR = {0: [(-2.62, .50, .36), (.98, .42, .26), (3.02, .52, .44)], 1: [(-1.7, .7, .4), (1.9, .5, .25)], 2: [(-2.2, .6, .3), (.8, .5, .22), (2.7, .5, .35)], 3: [(-2.70, .50, .34), (-.60, .46, .28), (2.45, .50, .40)]}
+SCOUR = {0: [(-2.62, .50, .36), (.98, .42, .26), (2.93, .42, .27)], 1: [(-1.7, .7, .4), (1.9, .5, .25)], 2: [(-2.2, .6, .3), (.8, .5, .22), (2.7, .5, .35)], 3: [(-2.70, .50, .34), (-.60, .46, .28), (2.45, .50, .40)]}
 # 눈이 처마 밖으로 늘어진 혀 → (가운데 x, 반폭, 길이)
 SLUMP = {0: [(-1.62, .46, .125), (-.12, .40, .085), (2.02, .46, .135)], 1: [(.05, .5, .11), (-2.75, .4, .08)], 2: [(-.7, .4, .10), (1.8, .4, .09)], 3: [(-1.62, .44, .120), (.62, .52, .095), (1.55, .30, .08)]}
 # 비탈 가운데 바람받이: 수키와 등만 몇 줄 드러난다 → (x, d, 반폭 x, 반길이 d)
@@ -47,7 +47,7 @@ def soft_top(x):
     c = .5+.5*np.cos(TAU*np.asarray(x, float)/PITCH); return .020+(CROWN-.020)*c**1.15
 
 
-def bare(k, x, d): return np.clip(sum(np.sqrt(bump(x, c, w)*bump(d, e, l)) for c, e, w, l in BARE[k])*1.5+.0*x, 0, 1)
+def bare(k, x, d): return np.clip(sum(np.sqrt(bump(x, c, w)*bump(d, e, l)) for c, e, w, l in BARE[k])*1.5, 0, 1)
 
 
 def snow_h(k, x, d, df):
@@ -59,7 +59,7 @@ def snow_h(k, x, d, df):
 
 
 def add_snow(mb, k, dx, J):
-    X = XC; n = int(round(2*X/dx)); x = X*np.sin(np.linspace(-1, 1, n+1)*1.12)/math.sin(1.12) if False else np.linspace(-X, X, n+1); x = np.unique(np.r_[x, X-.012, X-.03, .012-X, .03-X]); ed = G.eave_d(x); x_in = np.abs(x); rc = .15; X0 = X+rc*(1-math.sqrt(.5)); out = X0-rc+np.sqrt(np.clip(rc**2-np.clip(x_in-(X0-rc), 0, None)**2, 0, None)); df = np.maximum(np.minimum(np.maximum(ed+front(k, x), x_in+.045), np.where(x_in > X0-rc, out, 9.)), x_in); endf = K.smooth(0, .16, df-x_in+.01)
+    X = XC; n = int(round(2*X/dx)); x = np.linspace(-X, X, n+1); x = np.unique(np.r_[x, X-.012, X-.03, .012-X, .03-X]); ed = G.eave_d(x); x_in = np.abs(x); rc = .15; X0 = X+rc*(1-math.sqrt(.5)); out = X0-rc+np.sqrt(np.clip(rc**2-np.clip(x_in-(X0-rc), 0, None)**2, 0, None)); df = np.maximum(np.minimum(np.maximum(ed+front(k, x), x_in+.045), np.where(x_in > X0-rc, out, 9.)), x_in); endf = K.smooth(0, .16, df-x_in+.01)
     Bh = tile_top(x)-.006; Sh = snow_h(k, x, df-.05, df); Sh = np.maximum(Sh, Bh+.050); rh = np.minimum(np.clip((Sh-Bh)*.52, .030, .064)*endf+.004, (df-x_in)*.92); s = 1-(1-np.linspace(0, 1, J))**1.8; dc = df-rh; d_top = x_in[None]+(dc-x_in)[None]*s[:, None]; Xg = np.broadcast_to(x, d_top.shape); H = snow_h(k, Xg, d_top, df[None]); H[-1] = np.maximum(H[-1], Bh+.045); z = G.tile_bed(Xg, d_top)+H; rows = [np.stack([Xg, -d_top, z], -1)]
     zt = z[-1]; zb = G.tile_bed(x, dc)+Bh; zm, rv = (zt+zb)/2, (zt-zb)/2; sl = .30
     for ph in (22, 44, 66, 90, 116, 146, 176):
@@ -118,8 +118,8 @@ def add_tiles(gw, mk, k, rng):
         P = np.stack([bot, mid, top]); G.add_grid(t2, P, np.stack([np.stack([u_, np.full(7, AM[1]+(AM[3]-AM[1])*v_)], -1) for v_ in (.02, .5, .98)]), tint); B2 = bot+np.array([0, .016, .004]); G.add_grid(t2, np.stack([B2, bot]), np.stack([np.stack([u_, np.full(7, PL[1]+v_)], -1) for v_ in (.03, .06)]), tint*.8)
         bk = np.array([0, .016, 0]); G.add_grid(t2, np.stack([top[::2], bot[::2]])[:, :]+bk, np.stack([np.stack([u_[::2], np.full(4, PL[1]+v_)], -1) for v_ in (.18, .24)]), tint*.6)      # 뒷면(처마 밑에서 올려다볼 때)
         T2 = top+np.array([0, .016, .0]); G.add_grid(t2, np.stack([top, T2]), np.stack([np.stack([u_, np.full(7, PL[1]+v_)], -1) for v_ in (.08, .11)]), tint)
-    for sx in (-1, 1): q = np.linspace(3.0, 3.815, 7); x = sx*q; w_ = np.linspace(0, 1, 4)[:, None]; d = q[None]*(1-w_)+(G.eave_d(q)+.004)[None]*w_; d = np.maximum(d, q[None]); Xg = np.broadcast_to(x, d.shape); G.add_grid(t1, np.stack([Xg, -d, G.tile_bed(Xg, d)+.004], -1), np.stack([Xg, d], -1), np.ones(3)*.55, flip=sx > 0)
-    x = np.linspace(-3.865, 3.865, 41); rows = [np.maximum(G.bu_d(x)-.05, np.abs(x)*0), G.eave_d(x)+.006]; P = np.array([np.stack([x, -d, G.tile_bed(x, d)-.003], -1) for d in rows]); G.add_grid(t1, P, np.stack([np.broadcast_to(x*1., (2, 41)), np.broadcast_to(np.array([[.1], [.2]]), (2, 41))], -1), np.ones(3)*.45, flip=False)
+    for sx in (-1, 1): q = np.linspace(3.0, 3.815, 7); x = sx*q; w_ = np.linspace(0, 1, 4)[:, None]; d = q[None]*(1-w_)+(G.eave_d(q)+.004)[None]*w_; d = np.maximum(d, q[None]); Xg = np.broadcast_to(x, d.shape); G.add_grid(t1, np.stack([Xg, -d, G.tile_bed(Xg, d)+.004], -1), np.stack([Xg, d], -1), np.ones(3)*.55, flip=sx > 0); G.add_grid(t1, np.stack([Xg, -d, G.tile_bed(Xg, d)-.004], -1), np.stack([Xg, d], -1), np.ones(3)*.40, flip=sx < 0)
+    x = np.linspace(-3.80, 3.80, 41); rows = [G.bu_d(x)-.05, G.eave_d(x)+.006]; P = np.array([np.stack([x, -d, G.tile_bed(x, d)-.003], -1) for d in rows]); G.add_grid(t1, P, np.stack([np.broadcast_to(x*1., (2, 41)), np.broadcast_to(np.array([[.1], [.2]]), (2, 41))], -1), np.ones(3)*.45, flip=False)
     gw.extend(t1, G.side_xf(k)); mk.extend(t2, G.side_xf(k))
 
 
@@ -139,6 +139,8 @@ def hip_ridge(gw, mk, sn, k, rng):
     for i, w in enumerate((.074, .069, .072, .066)): half += [(w, z+.004), (w, z+.033), (w-.008, z+.037)]; z += .037
     half += [(.058, z+.004)]; a = np.radians([8, 32, 58, 90]); half += [(.056*math.cos(q), z+.014+.050*math.sin(q)) for q in a]; half = np.array(half); prof = np.vstack([half, half[::-1][1:]*[-1, 1]]); lp = np.r_[0, np.cumsum(np.linalg.norm(np.diff(prof, axis=0), axis=1))]
     T_, R, Uu = G.path_frames(path); P = path[:, None]+R[:, None]*prof[None, :, :1]+Uu[:, None]*prof[None, :, 1:]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]; UV = np.stack(np.broadcast_arrays(lp[None]*1.3+.2*k, l[:, None]*.9), -1); G.add_grid(tmp, P, UV, np.ones(3)*.92, flip=True); gw.extend(tmp, G.side_xf(k))
+    # 귀 받침: 망와와 사래 사이의 틈을 막는 진흙 켜
+    ts = G.MB('t', None); G.sweep_box(ts, [diag(q, float(G.tile_bed(q, q))-.032) for q in (3.40, 3.62, 3.805)], .150, .056, .006, [(.1, .2)]*4, [(0, .3), (.3, .6)], seg=1, col=np.ones(3)*.5, caps=((.1, .1, .2, .2), (.1, .1, .2, .2))); gw.extend(ts, G.side_xf(k))
     # 망와(귀면): 마루 끝을 막아 선 둥근 어깨의 판
     e = path[-1]; o = T_[-1]; up = Uu[-1]; ri = R[-1]; tm = G.MB('t', None); a = np.linspace(-.42, math.pi+.42, 17); w, h = .106, .114; cz = .112; ring = np.stack([w*np.cos(a), cz+h*np.sin(a)], -1); ring = np.vstack([ring, [[-.088, -.03], [.088, -.03]]]); n = len(ring); M = T.muv('S1'); PL = T.muv('PL'); C = lambda r_, off: e+o*off+ri*r_[:, :1]+up*r_[:, 1:]
     ins = G.inset(ring, .010); L_ = [C(ring, -.02), C(ring, .020), C(ins, .030)]; V = np.vstack(L_); F, U_ = [], []
@@ -150,7 +152,7 @@ def hip_ridge(gw, mk, sn, k, rng):
     # 마루 위에 얹힌 눈: 폭과 두께가 일렁이고 몇 군데는 무너져 기와가 드러난다
     n = 54; tt = np.r_[np.linspace(.16, 3.565, n-4), 3.585, 3.600, 3.612, 3.618]; zz = np.array([float(G.tile_bed(q, q)) for q in tt]); base = np.array([diag(q, z) for q, z in zip(tt, zz)]); T_, R, Uu = G.path_frames(base); w1 = nz(tt/4., .2+.1*k, 81+k, 7, 4); w2 = nz(tt/4., .6+.1*k, 91+k, 16, 3); gap = np.clip(sum(bump(tt, c, w) for c, w in (((2.42, .42),), ((2.15, .4),), ((1.0, .35),), ((1.95, .40),))[k]), 0, 1); en = K.smooth(.0, .10, tt-.16)*np.sqrt(np.clip((3.6185-tt)/.045, 0, 1))
     wd = (.112+.020*w1+.010*w2)*(1-.22*gap)*(.06+.94*en); ht = (.118+.030*w1+.014*w2)*(1-.60*gap)*(.04+.96*en); lat = .014*nz(tt/4., .9, 95+k, 8, 3); a = np.linspace(-.30*math.pi, 1.30*math.pi, 13); ca, sa = np.cos(a), np.sin(a); zt = RID_H+.012
-    droop = np.where(sa < 0, 1.0, 1.0); P = base[:, None]+R[:, None]*((lat[:, None]+wd[:, None]*np.sign(ca)*np.abs(ca)**.80)[..., None])+Uu[:, None]*((zt+np.where(sa > 0, ht[:, None]*np.abs(sa)**.85, -(.036+.020*w2[:, None]+.014*np.sin(tt*9+k)[:, None])*np.abs(sa)))[..., None]); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(base, axis=0), axis=1))]; UV = np.stack(np.broadcast_arrays((a/math.pi*.14)[None], l[:, None]*.8+.3*k), -1); ts = G.MB('t', None); G.add_grid(ts, P, UV, np.ones(3), flip=True); sn.extend(ts, G.side_xf(k))
+    P = base[:, None]+R[:, None]*((lat[:, None]+wd[:, None]*np.sign(ca)*np.abs(ca)**.80)[..., None])+Uu[:, None]*((zt+np.where(sa > 0, ht[:, None]*np.abs(sa)**.85, -(.066*(1-.55*gap[:, None])+.022*w2[:, None]+.014*np.sin(tt*9+k)[:, None])*np.abs(sa)))[..., None]); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(base, axis=0), axis=1))]; UV = np.stack(np.broadcast_arrays((a/math.pi*.14)[None], l[:, None]*.8+.3*k), -1); ts = G.MB('t', None); G.add_grid(ts, P, UV, np.ones(3), flip=True); sn.extend(ts, G.side_xf(k))
 
 
 def finial(gw, sn):

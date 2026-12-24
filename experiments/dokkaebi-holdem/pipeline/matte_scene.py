@@ -64,14 +64,14 @@ def grid_normals(P):
 def albedo(P, N, rk, nzm, jo):
     """눈·화강암·겨울 비탈의 알베도(선형). 눈은 완만한 곳·오목한 골·바위 턱에 쌓인다."""
     x, y, z = P[..., 0], P[..., 1], P[..., 2]; R = np.hypot(x, y); conc = at('conc', x, y); fl = at('flow', x, y); n1 = noise(x, y, z, 1/16, 4, seed=41); n2 = noise(x, y, z*.5, 1/110, 4, seed=42)
-    s = .46*N[..., 2]+.54*nzm+.055*n1+.060*n2+.26*np.clip(conc, -.35, .8)+.012*np.clip(fl-2, 0, 3); lo = lerp(.46, .585, rk); snow = smooth(lo, lo+.13, s); led = rk*smooth(.50, .72, N[..., 2]+.12*n1+.05*n2)*.96; crv = .55*rk*smooth(.35, .9, jo[..., 0])*smooth(-.1, .35, n2+.5*n1); dust = .22*rk*smooth(.05, .5, n1)*smooth(.15, .5, nzm); snow = np.maximum(np.maximum(snow, led), np.maximum(dust, crv))
+    s = .46*N[..., 2]+.54*nzm+.055*n1+.060*n2+.26*np.clip(conc, -.35, .8)+.012*np.clip(fl-2, 0, 3); lo = lerp(.46, .585, rk); snow = smooth(lo, lo+.13, s); led = rk*smooth(.50, .72, N[..., 2]+.12*n1+.05*n2)*.96; crv = .40*rk*smooth(.35, .9, jo[..., 0])*smooth(.02, .45, n2+.8*n1); dust = .22*rk*smooth(.05, .5, n1)*smooth(.15, .5, nzm); snow = np.maximum(np.maximum(snow, led), np.maximum(dust, crv))
     g = noise(x, y, z, 1/55, 5, gain=.6, seed=43); st = smooth(.05, .42, noise(x, y, z/22, 1/7.5, 4, seed=44)+.25*g)*smooth(.80, .5, nzm); lich = smooth(.12, .5, noise(x, y, z, 1/38, 5, gain=.62, seed=46)); gran = np.array([.250, .222, .198])*(1+.30*g+.62*jo[..., 1])[..., None]*(1-.55*st)[..., None]*(1-.62*jo[..., 0])[..., None]*lerp(np.ones(3), np.array([.66, .70, .74]), lich[..., None]*.8)
     b = noise(x, y, z, 1/9, 4, seed=45); slope = np.array([.070, .060, .050])*(1+.55*b)[..., None]; rockc = lerp(slope, gran, smooth(.25, .8, rk)[..., None]); sc = np.array([.80, .835, .88])*(1+.03*n2)[..., None]; return lerp(rockc, sc, snow[..., None]), snow
 
 
-def slice_grid(a0, a1, px, sub=.75, pad=1.2, wide=True, far=9300., near=13.):
+def slice_grid(a0, a1, px, sub=None, pad=1.2, wide=True, far=9300., near=13.):
     """방위 a0..a1(도) 조각의 화면 적응 격자: 안쪽은 sub 픽셀 간격, 바깥은 점점 성기게(그림자·반사광용)."""
-    d = math.degrees(px)*sub; fine = np.arange(a0-pad, a1+pad+d, d); L, Rr = [], []; e = d; a = fine[-1]
+    sub = sub or max(.75, .37*PX/px); d = math.degrees(px)*sub; fine = np.arange(a0-pad, a1+pad+d, d); L, Rr = [], []; e = d; a = fine[-1]
     while a < 112: e = min(e*1.05, .6); a += e; Rr.append(a)
     e = d; a = fine[0]
     while a > -112: e = min(e*1.05, .6); a -= e; L.append(a)
@@ -175,7 +175,7 @@ def ice_mat():
 def icefall(az, r, H, W):
     """벼랑 홈을 따라 얼어붙은 폭포 한 줄기: 지형 표면을 본떠 부풀리고 세로 고드름 결을 준다."""
     c = T.pol(az, r); a = math.radians(az); k = max(1., r/2900); u = np.linspace(-8, 8, 61)*k; v = np.linspace(26, -34, 260); U, V = np.meshgrid(u, v); mnd = noise(V.ravel(), V.ravel()*0, az, 1/26, 3, seed=88).reshape(V.shape)*3.2*k; X = F32(c[0]+(U+mnd)*math.cos(a)+V*math.sin(a)); Y = F32(c[1]-(U+mnd)*math.sin(a)+V*math.cos(a)); P, *_ = surface(X, Y); P = np.stack([T.gaussian_filter(P[..., i], (2.2, 5)) for i in range(3)], -1); z = P[..., 2]; t = (z[:, 30].max()-z)/(np.ptp(z[:, 30])+1e-3); hw = k*(1.0+1.1*smooth(0, .5, t)+2.4*smooth(.72, 1., t))*(1+.5*noise(X, Y, z*2, 1/9, 3, seed=89)); pr = np.clip(1-(np.abs(U)/hw)**2.2, 0, 1); fl = .55*np.abs(noise(U/k*1.15, z/26, az, 1., 3, seed=90)); n = np.array([-math.sin(a)*.86, -math.cos(a)*.86, .5]); P = P+n*((pr**.5*(1.5+fl*1.6)*k-1.1*(pr <= 0))[..., None])
-    col = np.array([.50, .66, .82])*(.82+.5*noise(X, Y, z, 1/5, 3, seed=91)+.35*pr)[..., None]; f = np.arange(U.size).reshape(U.shape); Q = np.stack([f[:-1, :-1], f[:-1, 1:], f[1:, 1:], f[1:, :-1]], -1); ok = (pr[:-1, :-1]+pr[1:, 1:]+pr[1:, :-1]+pr[:-1, 1:]) > 0; return np_mesh(f'mat_icefall_{round(az)}', P.reshape(-1, 3), Q[ok], np.clip(col, .05, .88).reshape(-1, 3), ice_mat(), True)
+    col = np.array([.62, .74, .86])*(.80+.5*noise(X, Y, z, 1/5, 3, seed=91)+.35*pr)[..., None]; f = np.arange(U.size).reshape(U.shape); Q = np.stack([f[:-1, :-1], f[:-1, 1:], f[1:, 1:], f[1:, :-1]], -1); ok = (pr[:-1, :-1]+pr[1:, 1:]+pr[1:, :-1]+pr[:-1, 1:]) > 0; return np_mesh(f'mat_icefall_{round(az)}', P.reshape(-1, 3), Q[ok], np.clip(col, .05, .88).reshape(-1, 3), ice_mat(), True)
 
 
 def details(a0, a1):

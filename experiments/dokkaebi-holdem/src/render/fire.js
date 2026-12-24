@@ -27,7 +27,7 @@ float viewZ(vec3 p){return -(viewMatrix*vec4(p,1.)).z;}
 // kind 0: 목깃에서 솟아 탈 뒤로 타오르는 혼불 / 1: 카드·바닥에서 타는 짧은 불
 const VOL_V = `precision highp float; in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vW; void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const VOL_F = PRE + /* glsl */`
-in vec3 vW; uniform sampler3D tNoise; uniform mat4 uInv; uniform vec3 uHalf, uCol, uLean; uniform float uInt, uFlare, uCalm, uSeed, uKind, uDens, uPuff; uniform vec4 uVeil;
+in vec3 vW; uniform sampler3D tNoise; uniform mat4 uInv; uniform vec3 uHalf, uCol, uLean; uniform float uInt, uFlare, uCalm, uSeed, uKind, uDens, uPuff; uniform vec4 uVeil; uniform vec2 uFace;
 float dens(vec3 p,out float core){
   float h=(p.y+uHalf.y)/(2.*uHalf.y); vec3 q=p;
   float sway=h*h; q.xz-=uLean.xz*sway*1.0; q.x-=(.030*sin(uTime*1.9+h*5.+uSeed)+.016*sin(uTime*3.7+h*9.+uSeed*2.))*sway*(1.-uCalm*.7)*2.;
@@ -36,7 +36,7 @@ float dens(vec3 p,out float core){
   float w; if(uKind<.5){ w=mix(.050,.150,smoothstep(0.,.27,h)); w*=1.-smoothstep(.40,1.02,h)*.98; w*=1.+.16*uFlare; } else { w=.115*(1.-pow(h,.75))+.004; }
   float r=length(q.xz*vec2(1.,uKind<.5?1.18:1.)); float amp=mix(.030,.165,smoothstep(.12,.85,h))*(1.+.5*uFlare)*(1.-.35*uCalm); if(uKind>.5)amp*=.62;
   float e=w-r+(n.r-.5)*amp*1.5+(n2.g-.5)*amp*.75-(.5-abs(n2.b-.5))*amp*.10*h; 
-  core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); return d; }
+  core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); if(uKind<.5)d*=1.-smoothstep(.015,.075,dot(p.xz,uFace)+(n.g-.5)*.05)*smoothstep(.10,.20,h)*(1.-smoothstep(.72,.95,h)); /* 불은 탈과 관모의 뒤에서만 탄다 */ return d; }
 void main(){
   vec3 rd=normalize(vW-cameraPosition); vec3 lo=(uInv*vec4(cameraPosition,1.)).xyz, ld=(uInv*vec4(rd,0.)).xyz; vec3 iv=1./ld, a=(-uHalf-lo)*iv, b=(uHalf-lo)*iv, mn=min(a,b), mx=max(a,b); float t0=max(max(max(mn.x,mn.y),mn.z),.02), t1=min(min(mx.x,mx.y),mx.z);
   float cosv=-(viewMatrix*vec4(rd,0.)).z; float zS=sceneZ()/cosv; t1=min(t1,zS); if(t1<=t0)discard;
@@ -48,14 +48,14 @@ void main(){
 #endif
   for(int i=0;i<STEPS;i++){ vec3 p=lo+ld*t; float c; float d=dens(p,c); if(d>.002){ float h=(p.y+uHalf.y)/(2.*uHalf.y); vec3 e=mix(edge,mid,smoothstep(.02,.32,c)); e=mix(e,hot,smoothstep(.40,1.,c)*.75*(1.-h*.7)); float s=1.-exp(-d*dt*uDens); 
 #ifdef VEIL
-    e*=(t>vt.x?.16:1.)*(t>vt.y?.50:1.)*(t>vt.z?.42:1.);
+    e*=(t>vt.x?.10:1.)*(t>vt.y?.55:1.)*(t>vt.z?.42:1.);
 #endif
     L+=T*e*s*(1.+1.7*smoothstep(.35,1.,c)); T*=1.-s*.55; } t+=dt; }
   L*=uInt; float soft=smoothstep(0.,.06,zS-t0); o=vec4(L*soft,(1.-T)*.55*min(uInt,1.)*soft); if(o.a+L.r+L.g+L.b<.002)discard; }`;
 
 export class SpiritFire {
   constructor(eng, { color, half = [.27, .46, .27], kind = 0, seed = 1, dens = 11, intensity = 3.2, veil = null }) {
-    this.h = new T.Vector3(...half); this.uniforms = { ...eng.fxU, uTime: U.uTime, tNoise: { value: noiseTex() }, uInv: { value: new T.Matrix4() }, uHalf: { value: this.h }, uCol: { value: new T.Vector3(...color) }, uLean: { value: new T.Vector3() }, uInt: { value: 1 }, uFlare: { value: 0 }, uCalm: { value: 0 }, uSeed: { value: seed }, uKind: { value: kind }, uDens: { value: dens }, uPuff: { value: 0 }, uVeil: { value: new T.Vector4(...(veil || [0, 0, 0, 0])) } };
+    this.h = new T.Vector3(...half); this.uniforms = { ...eng.fxU, uTime: U.uTime, tNoise: { value: noiseTex() }, uInv: { value: new T.Matrix4() }, uHalf: { value: this.h }, uCol: { value: new T.Vector3(...color) }, uLean: { value: new T.Vector3() }, uInt: { value: 1 }, uFlare: { value: 0 }, uCalm: { value: 0 }, uSeed: { value: seed }, uKind: { value: kind }, uDens: { value: dens }, uPuff: { value: 0 }, uVeil: { value: new T.Vector4(...(veil || [0, 0, 0, 0])) }, uFace: { value: new T.Vector2(0, 1) } };
     this.mat = new T.RawShaderMaterial({ glslVersion: T.GLSL3, name: 'spiritFire', vertexShader: VOL_V, fragmentShader: VOL_F, uniforms: this.uniforms, defines: { STEPS: eng.q.fireSteps, ...(veil ? { VEIL: 1 } : {}) }, transparent: true, depthTest: false, depthWrite: false, side: T.BackSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation });
     this.mesh = new T.Mesh(new T.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), this.mat); this.mesh.renderOrder = 5; this.base = intensity; this.power = 1; this.on = 1; this.flicker = 1; this.seed = seed; eng.fx.add(this.mesh); this.eng = eng;
   }

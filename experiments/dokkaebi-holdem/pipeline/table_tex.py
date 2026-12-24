@@ -64,7 +64,7 @@ def tex_brass(*paths):
     n = 1024; a = K.fbm(n, n, 3, 3, 6, seed=41); b = K.fbm(n, n, 14, 14, 5, seed=42); l = K.fbm(n, n, 170, 3, 3, seed=43); l2 = K.fbm(n, n, 60, 2, 3, seed=44); rng = np.random.default_rng(4)
     sp = K.smooth(.42, .75, K.fbm(n, n, 46, 46, 3, seed=45)+.35*a); tar = np.clip(K.smooth(.05, .75, a+.55*b), 0, 1)
     col = np.array([.640, .388, .122])*(1+.10*b+.07*l)[..., None]; col = col*(1-.42*tar[..., None])+np.array([.250, .118, .034])*.42*tar[..., None]; col = col*(1-.55*sp[..., None])+np.array([.120, .058, .022])*.55*sp[..., None]
-    put(paths, col, K.normal_map(l*.55+l2*.5+b*.8+a*2., .55), K.orm(1, .235+.10*np.clip(a+.2, 0, 1)+.05*l+.13*tar+.20*sp+.03*b, 1-.25*sp))
+    put(paths, col, K.normal_map(l*.55+l2*.5+b*.8+a*2., .55), K.orm(1, .235+.10*np.clip(a+.2, 0, 1)+.05*l+.13*tar+.20*sp+.03*b, np.clip(.86-.34*tar-.30*sp, .2, 1)))      # 손때 낀 자리는 산화막이라 빛을 흩는다
 
 
 def tex_juchil(*paths):
@@ -125,7 +125,7 @@ def tex_bronze(*paths):
     f = lambda q: q.arr('pearl').astype(np.float32)/255; r = np.clip(edt(f(C) > .5)/sc/1.7, 0, 1); rel = np.sqrt(1-(1-r)**2)*1.35; hole = f(D); en = C.arr('eng').astype(np.float32)/255; a = K.fbm(n, n, 4, 4, 6, seed=81); b = K.fbm(n, n, 28, 28, 5, seed=82); H = rel-.35*en-2.6*gf(hole, 1.2)+.22*b+.2*a
     cav = np.clip((gf(H, 3.2*sc)-H)/1.0, 0, 1); con = np.clip((H-gf(H, 1.6*sc))/.7, 0, 1); ver = np.clip(K.smooth(.18, .70, a*.7+b*.45+cav*.55), 0, 1); hi = np.clip(con*1.2-.25*ver, 0, 1)
     c = np.array([.150, .083, .038])*(1+.25*a+.12*b)[..., None]; c = c*(1-.55*ver[..., None])+np.array([.060, .125, .098])*.55*ver[..., None]; c = c*(1-.62*hi[..., None])+np.array([.520, .300, .115])*.62*hi[..., None]; c = c*(1-.985*gf(hole, .8)[..., None])
-    put(paths, c, K.normal_map(H, sc*.9), K.orm(np.clip(1-.7*cav, .15, 1), .40+.22*ver-.15*hi+.06*b+.55*gf(hole, .8), np.clip(1-.62*ver-gf(hole, .8), 0, 1)))
+    put(paths, c, K.normal_map(H, sc*.9), K.orm(np.clip(1-.7*cav, .15, 1), .40+.22*ver-.15*hi+.06*b+.55*gf(hole, .8), np.clip(.88-.62*ver-gf(hole, .8), 0, 1)))
 
 
 def tex_club(*paths):
@@ -184,8 +184,8 @@ def tex_wing(*paths):
     wing(WING_LO, (5, -6), [((40, 0), .05), ((62, -6), .06), ((84, -20), .05), ((92, -44), 0), ((80, -78), -.05), ((58, -82), -.06), ((36, -58), -.05), ((18, -38), -.03)], (66, -32), ((9.5, .8), (6.2, .6), (3.0, .6)))
     wing(WING_UP, (5, 2), [((20, 40), .03), ((44, 66), .06), ((74, 86), .07), ((104, 96), .06), ((126, 84), .02), ((124, 56), -.03), ((104, 34), -.06), ((82, 14), -.06), ((56, 0), -.05)], (92, 66), ((11.5, .9), (7.6, .6), (3.6, .6)))
     f = lambda s: np.ndarray((n, s.get_stride()), np.uint8, s.get_data())[:, :n].astype(np.float32)/255; mir = lambda a: np.maximum(a, a[:, ::-1]); e, d, cell, m = mir(f(S1)), mir(f(S2)), mir(f(S4)), mir(f(S3)); dome = np.clip(edt(cell < .3)/sc/6.5, 0, 1); dome = np.sqrt(1-(1-dome)**2); a = K.fbm(n, n, 4, 4, 6, seed=141); b = K.fbm(n, n, 40, 40, 4, seed=142); ham = K.worley(n, n, 46, 46, 143)[0]
-    H = 1.5*gf(dome, 1.5)-.55*gf(e, .8)+.75*gf(d, 1.1)+.10*np.clip(ham, 0, .8)+.05*b+.3*a; cav = np.clip((gf(H, 1.4*sc)-H)/.45, 0, 1); tar = np.clip(cav+K.smooth(.25, .8, a+.3*b)*.5, 0, 1)
-    col = np.array([.720, .455, .158])*(1+.06*b+.08*a)[..., None]; col = col*(1-.70*tar[..., None])+np.array([.105, .048, .016])*.70*tar[..., None]; put(paths, col, K.normal_map(H, sc*.62), K.orm(1-.5*cav, .20+.24*tar+.05*b, 1-.3*tar))
+    H = 1.5*gf(dome, 1.5)-.55*gf(e, .8)+.75*gf(d, 1.1)+.10*np.clip(ham, 0, .8)+.05*b+.3*a; cav = np.clip((gf(H, 1.4*sc)-H)/.45, 0, 1); ink = np.clip(gf(e, 1.6)*1.5+gf(np.maximum(d-gf(d, 3), 0), 1)*.4, 0, 1); tar = np.clip(cav+ink+K.smooth(.10, .75, a+.5*b)*.62, 0, 1)
+    col = np.array([.690, .405, .125])*(1+.10*b+.14*a+.16*(dome-.6))[..., None]; col = col*(1-.88*tar[..., None])+np.array([.085, .034, .011])*.88*tar[..., None]; put(paths, col, K.normal_map(H, sc*.62), K.orm(1-.5*cav, .24+.24*tar+.05*b, np.clip(.80-.20*tar, .2, 1)))      # 반사판은 무광으로 삭은 놋쇠: 촛불을 고르게 되비춘다
 
 
 CUSH = .825      # 방석 윗면이 차지하는 폭(table_props.CUSH 와 같다)

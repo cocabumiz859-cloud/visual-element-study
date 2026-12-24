@@ -9,7 +9,7 @@ import pavilion_dan as D
 TAU = 2*math.pi
 lin, srgb, hx = K.to_lin, K.to_srgb, K.hexc
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORK = '/tmp/claude-0/s/291361299020/scratchpad/work/pavilion'
+WORK = os.path.join(os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work'), 'pavilion')
 TEX = os.path.join(WORK, 'tex'); FONT = os.path.join(WORK, 'fonts')
 
 
@@ -140,7 +140,7 @@ def pav_column(w=1024, h=2048):
     # 물 흘러내린 자국
     drip = K.smooth(.10, .55, K.fbm(h, w, 2, 34, 4, .6, seed=66)); c = c*(1-.20*drip)[..., None]
     s, cx = gray_canvas(w, h, 2); D.src(cx, '#6e2a1d'); cx.paint(); cx.save(); cx.scale(1, top/600); paint_juui(cx, w, 600); cx.restore(); a = read_canvas(s, w, h, 2, True)
-    ca, na, oa = D.age(np.ones((64, 64, 3))*.5)[:3] if False else (None, None, None); al = lin(a); m = np.zeros(h); m[:top] = 1
+    al = lin(a); m = np.zeros(h); m[:top] = 1
     # 휘장 아래 자락은 톱니라서 몸통 석간주가 비친다: 그림에서 바탕색 화소를 가려낸다
     key = np.abs(a-np.array(hx('#6e2a1d'))).sum(-1) < .05; pm = m[:, None]*(~key); pm = np.where((y > top-1)[:, None], 0, pm)
     fib = K.fbm(h, w, 8, 200, 3, .6, seed=67); big = K.fbm(h, w, 5, 5, 5, seed=68); fl = K.fbm(h, w, 22, 80, 5, .62, seed=69)+.4*big; flake = K.smooth(.52, .62, fl)
@@ -303,7 +303,7 @@ def pav_snowdust(w=1024, h=512):
     # 난간 틈에서 비스듬히 뻗는 바람결
     st = np.zeros((h, w))
     for f, am, sd in ((9, 1., 5), (17, .6, 6), (31, .35, 7)):
-        n1 = K.fbm(1, w, 1, f, 3, .6, seed=sd)[0] if False else periodic1d(w, f, sd, 3, .6); u = ((X+.10*(1-V)+.030*warp) % 1)*w; i0 = u.astype(int) % w; fr = u-np.floor(u); st += am*(n1[i0]*(1-fr)+n1[(i0+1) % w]*fr)
+        n1 = periodic1d(w, f, sd, 3, .6); u = ((X+.10*(1-V)+.030*warp) % 1)*w; i0 = u.astype(int) % w; fr = u-np.floor(u); st += am*(n1[i0]*(1-fr)+n1[(i0+1) % w]*fr)
     d = V**1.25*1.55-.62+.42*big+.42*st*(.35+.65*(1-V)); cov = K.smooth(-.16, .92, d+.10*fine)
     # 알갱이로 끊는다: 반투명으로 섞어도, 알파 테스트(문턱 0.4 안팎)로 잘라도 같은 눈가루로 보인다
     rng = np.random.default_rng(4); g = K.blur(rng.random((h, w)), .75)+.45*K.blur(rng.random((h, w)), 2.2)*3; g = (np.argsort(np.argsort(g, axis=None))/(w*h)).reshape(h, w)
@@ -367,7 +367,6 @@ def pav_hanji(n=1024):
         core, halo = flame_field(U, V, .34, .46, .40); ed = np.minimum(U, 1-U); ev = np.minimum(V, 1-V); vign = K.smooth(0, .16, ed)*.55+.45; vign = vign*(K.smooth(0, .08, ev)*.55+.45); lum = (.045+.40*halo+1.02*core)*vign*(1+.26*cloud+.10*fine+.12*lay); trans = 1-.52*fib
         # 살대가 종이에 붙은 자리의 번진 그림자 (메시 살대와 같은 배치)
         sh = np.zeros((n, w))
-        for x_, y0, y1, half in lattice_lines(): pass
         for (x0, y0, x1, y1) in LATTICE:
             if abs(x1-x0) < 1e-6: d = np.abs(U-x0)*.23; e = np.clip(np.maximum(y0-V, V-y1), 0, 9)*.44
             else: d = np.abs(V-y0)*.44; e = np.clip(np.maximum(x0-U, U-x1), 0, 9)*.23
@@ -377,9 +376,6 @@ def pav_hanji(n=1024):
         # ramp 값은 선형 발광색으로 본다 → sRGB 로 저장
         base = mix(np.ones((n, w, 3))*L3('#d9c08f'), L3('#b08a52'), .5*K.smooth(-.2, .7, cloud)+.25*fib); base = base*(1-.35*sh)[..., None]; cols.append(srgb(base)); ems.append(srgb(em)); hs.append(.9*fib+.5*fine+.5*cloud); rs.append(.78+.06*cloud)
     H = np.hstack(hs); return dict(col=np.hstack(cols), emit=np.hstack(ems), nrm=K.normal_map(H, .7), orm=K.orm(1, np.hstack(rs), 0))
-
-
-def lattice_lines(): return []
 
 
 # 등 창살(卍자·정자살을 섞은 아자살). 단위 정사각 0..1 (x0,y0,x1,y1), 세로 또는 가로 줄
@@ -392,7 +388,7 @@ def pav_silk(w=1024, h=1024):
     """청사초롱 비단: 위 홍·아래 청, 가로 한 바퀴. 안의 촛불이 비친다."""
     U, V = np.meshgrid((np.arange(w)+.5)/w, 1-(np.arange(h)+.5)/h); X = U*w; Y = (1-V)*h; wp = np.sin(X*TAU/4.0); wf = np.sin(Y*TAU/4.0); weave = .5+.5*wp*wf; slub = K.fbm(h, w, 260, 6, 3, .6, seed=1); slub2 = K.fbm(h, w, 6, 220, 3, .6, seed=2); cloud = K.fbm(h, w, 5, 8, 5, .55, seed=3); fold = K.fbm(h, w, 2, 16, 3, .5, seed=4)
     # 불꽃 심: 여덟 살 사이마다 가운데가 밝다
-    d = np.where(V > .30, (V-.30)/.52, (V-.30)/.32); core = np.exp(-(d*1.5)**2); halo = np.exp(-(d*.80)**2); n = 8; rib = np.abs(((U*n+.5) % 1)-.5)*2; ribs = K.smooth(.0, .16, 1-rib if False else np.abs(((U*n) % 1)-.5)*-2+1); seam = np.abs(V-SILK_SPLIT); band = K.smooth(.020, .012, seam); ev = np.minimum(V, 1-V); hem = K.smooth(.045, .035, ev)
+    d = np.where(V > .30, (V-.30)/.52, (V-.30)/.32); core = np.exp(-(d*1.5)**2); halo = np.exp(-(d*.80)**2); n = 8; ribs = K.smooth(.0, .16, 1-2*np.abs(((U*n) % 1)-.5)); seam = np.abs(V-SILK_SPLIT); band = K.smooth(.020, .012, seam); ev = np.minimum(V, 1-V); hem = K.smooth(.045, .035, ev)
     # 문양(금박): 홍 위에는 둥근 수(壽)자와 스란단, 청 위에는 물결(청해파)
     s, c = gray_canvas(w, h, 2); c.set_source_rgb(1, 1, 1); c.set_line_cap(cairo.LINE_CAP_BUTT)
     def seg(x0, y0, x1, y1): c.move_to(x0, y0); c.line_to(x1, y1); c.stroke()
@@ -407,7 +403,7 @@ def pav_silk(w=1024, h=1024):
     for i in range(32): c.save(); c.translate((i+.5)*w/32, h*.101); c.scale(1, ASP); c.set_line_width(2.4); c.move_to(-12, 0); c.line_to(0, -12); c.line_to(12, 0); c.line_to(0, 12); c.close_path(); c.stroke(); c.arc(0, 0, 3.6, 0, TAU); c.fill(); c.restore()
     for row in range(3):
         for i in range(-1, 25):
-            c.save(); c.translate((i+.5*(row % 2))*w/24, h*(.862+.038*row)); c.scale(1, ASP); c.rectangle(-w/48, -23, w/24, 23.2 if row == 2 else 23-39/ASP*0); c.clip(); c.set_line_width(2.5)
+            c.save(); c.translate((i+.5*(row % 2))*w/24, h*(.862+.038*row)); c.scale(1, ASP); c.rectangle(-w/48, -23, w/24, 23.2 if row == 2 else 23); c.clip(); c.set_line_width(2.5)
             for r in (20, 13.4, 6.8): c.new_sub_path(); c.arc(0, 0, r, math.pi, TAU); c.stroke()
             c.restore()
     gold = read_canvas(s, w, h, 2); red = V > SILK_SPLIT
@@ -447,7 +443,7 @@ def draw_glyph(c, val, bb, x, y, w, h):
 
 def pav_plaque(w=2048, h=1024, rtl=None):
     """현판: 먹칠한 판에 새기고 금을 올린 글씨. 텍스처 전체가 판(틀 안쪽)과 틀 한 줄(아래 띠)을 담는다."""
-    rtl = PLAQUE_RTL if rtl is None else rtl; bh = 820; iw, ih = PLQ_W-2*PLQ_FR, PLQ_H-2*PLQ_FR; s, c = gray_canvas(w, h, 2); c.set_source_rgb(1, 1, 1); font = f'{FONT}/YujiBoku-Regular.ttf'; chars = '亭下月' if rtl else '月下亭'; ppm = bh/ih; W = iw*ppm; x0 = (w-W)/2 if W < w else 0
+    rtl = PLAQUE_RTL if rtl is None else rtl; bh = 820; iw, ih = PLQ_W-2*PLQ_FR, PLQ_H-2*PLQ_FR; s, c = gray_canvas(w, h, 2); c.set_source_rgb(1, 1, 1); font = font_file('yujiboku/YujiBoku-Regular.ttf'); chars = '亭下月' if rtl else '月下亭'; ppm = bh/ih; W = iw*ppm; x0 = (w-W)/2 if W < w else 0
     # 판의 실제 비율에 맞춰 글자를 찌그러지지 않게 놓는다: 가로 배율 보정
     fx = w/(iw*ppm); c.save(); c.scale(fx, 1); tw = w/fx; cell = tw/3.18
     for i, ch in enumerate(chars): v, b = text_outline(font, ch, 1000); draw_glyph(c, v, b, tw/2+(i-1)*cell*1.02-cell*.44, bh*.13, cell*.88, bh*.74)
@@ -476,8 +472,16 @@ def pav_dancheong():
 
 
 # ───────────────────────── 캐시 ─────────────────────────
-DEPS = {'pav_dancheong': ('D',), 'pav_snowdust': (periodic1d,), 'pav_silk': (ASP, SILK_SPLIT), 'pav_floor': (splits,), 'pav_column': ('D', painted, splits, paint_juui), 'pav_rail': ('D', painted, splits, G.ANSANG, G.GYEJA, G.HAYEOP, PREG), 'pav_maksae': (pav_giwa, MREG), 'pav_hanji': (flame_field, LATTICE), 'pav_plaque': ('D', draw_glyph, PLAQUE_RTL)}
+DEPS = {'pav_dancheong': ('D', G.IKG1, G.IKG2, G.HWABAN, G.NAKYANG, G.NAKYANG_H), 'pav_snowdust': (periodic1d,), 'pav_silk': (ASP, SILK_SPLIT), 'pav_floor': (splits,), 'pav_column': ('D', painted, splits, paint_juui), 'pav_rail': ('D', painted, splits, G.ANSANG, G.GYEJA, G.HAYEOP, PREG), 'pav_maksae': (pav_giwa, MREG), 'pav_hanji': (flame_field, LATTICE), 'pav_plaque': ('D', draw_glyph, PLAQUE_RTL)}
 ALL = ['pav_dancheong', 'pav_column', 'pav_rail', 'pav_floor', 'pav_granite', 'pav_giwa', 'pav_maksae', 'pav_snow', 'pav_snowdust', 'pav_brass', 'pav_lacquer', 'pav_tassel', 'pav_ice', 'pav_straw', 'pav_hanji', 'pav_silk', 'pav_plaque']
+
+
+def font_file(rel):
+    """OFL 글꼴(구글 폰트 저장소)을 처음 한 번만 내려받는다. 현판 글씨 = 유지 보쿠(Yuji Boku)."""
+    p = os.path.join(FONT, os.path.basename(rel))
+    if not os.path.exists(p):
+        import urllib.request; os.makedirs(FONT, exist_ok=True); urllib.request.urlretrieve('https://raw.githubusercontent.com/google/fonts/main/ofl/'+rel, p)
+    return p
 
 
 def _sig(name):

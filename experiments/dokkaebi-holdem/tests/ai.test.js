@@ -159,6 +159,16 @@ test('성깔 4: 큰 패를 쥔 각시는 엎드렸다가 되받아친다', () =>
   assert.ok(spring.bold > 30, `되받아치기 ${spring.bold}%`)
 })
 
+test('첫닭이 울 무렵이면 허생원은 올인 앞에서 더 움찔하고, 범 영감은 끄떡없다', () => {
+  const v = spot({ stacks: [2000, 2000], sb: 100, bb: 200, hole: { 0: 'Ac Kd', 1: 'Jh 7h' }, script: [[0, 'allin']] })
+  const at = (who, handsLeft) => ask({ ...v, handsLeft }, who, 300).fold
+  const [early, late] = [at('yangban', 12), at('yangban', 0)]
+  const calm = at('beom', 0) - at('beom', 12)
+  // 마지막 판의 조급함(nerve)은 뒤처졌을 때만 생긴다. 여기서는 둘의 밑천이 같아 겁만 남는다.
+  assert.ok(late > early + 12, `허생원 ${early.toFixed(0)}% → ${late.toFixed(0)}%`)
+  assert.ok(late - early > calm + 8, `범 ${calm.toFixed(0)}%p`)
+})
+
 test('성깔 5: 하룻밤들의 통계가 서로 뚜렷이 다르고, 낌새는 열에 여덟쯤 참말이다', (t) => {
   const { total, stats } = runArena({ nights: 300, guest: 'solid', seed: 3, samples: 120 })
   const row = stats.map((s) => ({

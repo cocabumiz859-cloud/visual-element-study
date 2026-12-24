@@ -34,7 +34,9 @@ async function boot(saved = {}) {
   // ── 화면 고리 ──
   let last = performance.now(), paused = false; const manual = Q.has('step'); let since = 0; const frame = dt => { stage.update(dt); hud.update(stage, dt); if ((since += dt) > .16) { since = 0; audio.setFlames([1, 2, 3].map(i => { const s = stage.spirits[i]; return s.alive ? s.fire.power * .62 : 0; })); } }; const loop = now => { const dt = Math.min(.1, (now - last) / 1000); last = now; if (!paused) { frame(dt); stage.render(dt); } requestAnimationFrame(loop); }; if (!manual) requestAnimationFrame(loop); else { frame(1 / 60); stage.render(0); }
   addEventListener('pointermove', e => { if (e.pointerType !== 'touch') stage.rig.pointer(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }); canvas.addEventListener('pointerdown', () => dir.tap()); addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm') toggleMute(); if (e.key.toLowerCase() === 'h' && !document.querySelector('.sheet')) hud.help(); if (e.key === ' ' && stage.playing) dir.tap(); });
-  document.addEventListener('visibilitychange', () => { paused = document.hidden; last = performance.now(); document.hidden ? audio.suspend() : audio.resume(); }); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('#load').classList.remove('off'); say('그래픽이 끊겼습니다. 새로고침해 주세요.'); });
+  document.addEventListener('visibilitychange', () => { if (paused === 'lost') return; paused = document.hidden; last = performance.now(); document.hidden ? audio.suspend() : audio.resume(); }); canvas.addEventListener('webglcontextlost', e => { // 그래픽 메모리가 모자란 기기: 화질을 낮춰 다시 연다
+    e.preventDefault(); if (paused === 'lost') return; paused = 'lost'; audio.suspend(); cfg.tier = 'low'; save(); const l = $('#load'); l.classList.remove('off'); l.innerHTML = '<p class="err">그래픽 메모리가 모자라 등불이 꺼졌습니다.<br>화질을 낮춰 다시 켜 드리겠습니다.</p><button class="big">다시 불 켜기</button>'; l.querySelector('button').addEventListener('click', () => location.reload());
+  });
 
   function toggleMute(v = !cfg.mute) { cfg.mute = v; audio.setMuted(v); hud.mute(v); save(); }
   function settings() {

@@ -99,7 +99,7 @@ export function runArena({ nights = 200, guest = 'solid', seed = 1, samples = 14
   const play = GUESTS[guest]
   for (let g = 0; g < nights; g++) {
     const rng = mulberry32(seed * 100003 + g)
-    const night = new Night({ seats: SEATS, levels: LEVELS, handsPerLevel: 3, rng: mulberry32(seed * 7 + g * 13 + 5) })
+    const night = new Night({ seats: SEATS, levels: LEVELS, handsPerLevel: 3, rng: mulberry32(seed * 7 + g * 13 + 5), samples: 200 })
     const it = night.run()
     let tells = {}, sawFlop = false, vp = new Set(), pf = new Set(), checked = new Set(), live = new Set()
     let reply

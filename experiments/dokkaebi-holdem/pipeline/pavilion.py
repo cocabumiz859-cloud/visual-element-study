@@ -27,7 +27,7 @@ def materials():
         granite=M('pav_granite', **t('pav_granite'), vc=True), giwa=M('pav_giwa', **t('pav_giwa'), vc=True), maksae=M('pav_maksae', **t('pav_maksae'), vc=True), snow=M('pav_snow', **t('pav_snow'), vc=True), dust=M('pav_snowdust', **t('pav_snowdust'), alpha=True),
         brass=M('pav_brass', **t('pav_brass'), vc=True), lacquer=M('pav_lacquer', **t('pav_lacquer'), vc=True, coat=.3, coat_rough=.25), tassel=M('pav_tassel', **t('pav_tassel'), vc=True, sheen=.3), ice=M('pav_ice', **t('pav_ice'), vc=True, alpha=True),
         straw=M('pav_straw', **t('pav_straw'), vc=True), plaque=emit_image(M('pav_plaque', **t('pav_plaque'), vc=True), f'{T.TEX}/pav_plaque_emit.png', .22))
-    m['hanji'] = emit_image(M('pav_hanji', **t('pav_hanji'), vc=False), f'{T.TEX}/pav_hanji_emit.png', 2.4); m['silk'] = emit_image(M('pav_silk', **t('pav_silk'), vc=False), f'{T.TEX}/pav_silk_emit.png', 1.45); return m
+    m['hanji'] = emit_image(M('pav_hanji', **t('pav_hanji'), vc=False), f'{T.TEX}/pav_hanji_emit.png', 1.5); m['silk'] = emit_image(M('pav_silk', **t('pav_silk'), vc=False), f'{T.TEX}/pav_silk_emit.png', 1.45); return m
 
 
 def build(parts=('wood', 'base', 'roof', 'lamp')):
@@ -79,6 +79,7 @@ SHOTS = {   # 이름: (위치, 목표, 화각, 비율)
     'coltop': ((-1.2, .9, 1.5), (-2.2, 2.2, 2.30), 36, 16/9),
     'rail': ((-.2, .9, .95), (-1.0, 2.45, .28), 36, 16/9),
     'railout': ((-4.6, -.6, .55), (-2.5, .4, .25), 36, 16/9),
+    'colmid': ((-1.15, .55, 1.25), (-2.1, 2.2, 1.12), 34, 16/9),
     'railend': ((-3.6, -3.9, .75), (-2.45, -2.35, .25), 30, 16/9),
     'ridge': ((-5.6, -7.2, 3.1), (-3.3, -3.3, 3.2), 24, 16/9),
     'floor': ((-.2, .6, .9), (-1.25, 1.85, .0), 40, 16/9),

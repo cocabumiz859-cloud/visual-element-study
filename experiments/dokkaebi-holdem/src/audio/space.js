@@ -47,7 +47,7 @@ export function* pavilionIR(sr) {
 
 /** 눈 덮인 골짜기 잔향(스테레오). 산등성이 메아리가 늦게 온다 */
 export function* valleyIR(sr) {
-  const n = Math.round(3.9 * sr), ch = [];
+  const n = Math.round(3.2 * sr), ch = [];
   for (let c = 0; c < 2; c++) {
     const t = yield* tail(sr, n, 271 + c * 6151, [[150, 3.4, 0.8], [330, 3.2, 1.0], [720, 2.7, 0.85], [1500, 1.9, 0.5], [2900, 1.1, 0.18], [5600, 0.6, 0.04]], [0.045, 0.24]);
     scale(t, 1 / energy(t));
@@ -64,7 +64,7 @@ export function* valleyIR(sr) {
     ch.push(t);
   }
   const e = (energy(ch[0]) + energy(ch[1])) / 2;
-  for (const x of ch) { scale(x, 1 / e); for (let i = 0, m = Math.round(0.4 * sr); i < m; i++) x[n - 1 - i] *= i / m; }
+  for (const x of ch) { scale(x, 1 / e); for (let i = 0, m = Math.round(0.8 * sr); i < m; i++) x[n - 1 - i] *= (i / m) * (i / m) * (3 - 2 * i / m); }
   return ch;
 }
 
@@ -86,7 +86,7 @@ function* body(sr, len, list, direct, plate, seed) {
 
 /** 산조 가야금: 오동나무 통 + 나머지 열두 줄의 공명 */
 export function* gayageumIR(sr, tuning) {
-  const x = yield* body(sr, 3.2, [
+  const x = yield* body(sr, 2.3, [
     [96, 0.8, 11], [143, 0.75, 17], [189, 0.8, 20], [236, 0.9, 22], [281, 0.8, 24], [337, 0.85, 26], [404, 0.9, 27], [486, 1.15, 26], [552, 0.9, 28], [640, 0.8, 30],
     [748, 0.75, 30], [841, 1.0, 30], [972, 1.05, 30], [1108, 0.9, 28], [1251, 1.1, 27], [1423, 0.8, 27], [1617, 0.75, 26], [1838, 0.8, 25], [2076, 1.0, 24], [2341, 0.95, 22],
     [2640, 0.7, 20], [2985, 0.6, 18], [3390, 0.5, 16], [3890, 0.4, 14], [4500, 0.3, 12], [5400, 0.22, 10], [6600, 0.15, 9]], 0.6, 0.10, 72);
@@ -99,7 +99,7 @@ export function* gayageumIR(sr, tuning) {
   yield* modes(x, sr, L);
   const e = energy(x.subarray(0, Math.round(0.2 * sr)));
   scale(x, 1 / e);
-  for (let i = 0, m = Math.round(0.5 * sr); i < m; i++) x[x.length - 1 - i] *= i / m;
+  for (let i = 0, m = Math.round(0.9 * sr); i < m; i++) x[x.length - 1 - i] *= (i / m) * (i / m) * (3 - 2 * i / m);
   return [x];
 }
 

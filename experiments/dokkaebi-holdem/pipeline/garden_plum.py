@@ -118,7 +118,7 @@ def snow_strip(buf, b, seed, rg, st=None, k=None):
         else: i += 1
     for i0, i1 in run:
         q = slice(i0, i1+1); m = i1-i0+1; ph = a[None]*wd[q, None]+sk[q, None]; t = th[q].copy(); t[0] = t[-1] = 0; prof = np.sqrt(np.clip(1-np.abs(a)**2.3, 0, 1))[None]; R = r[q, None]*.93+t[:, None]*prof; ov = t[:, None]*.24*np.sin(np.pi*np.abs(a))[None]*np.sign(a)[None]     # 옆으로 살짝 불룩
-        P = p[q, None]+up[q, None]*(np.cos(ph)*R)[..., None]+sd[q, None]*(np.sin(ph)*R+ov)[..., None]; s = d[q]; uv = np.stack(np.broadcast_arrays(a[None]*.06+seed*.13, s[:, None]*1.1), -1); w = b.wat(np.repeat(s/Ln, k)); buf.add(P.reshape(-1, 3), quads(m, k, flip=True), uv, (1, 1, 1), np.c_[w, np.full(len(w), b.ph)])
+        P = p[q, None]+up[q, None]*(np.cos(ph)*R)[..., None]+sd[q, None]*(np.sin(ph)*R+ov)[..., None]; s = d[q]; uv = np.stack(np.broadcast_arrays(a[None]*.06+seed*.13, s[:, None]*1.1), -1); w = b.wat(np.repeat(s/Ln, k)); buf.add(P.reshape(-1, 3), quads(m, k), uv, (1, 1, 1), np.c_[w, np.full(len(w), b.ph)])
 
 # ───────── 꽃 ─────────
 PINK = [to_lin(np.array(hexc(h))) for h in ('#93102f', '#dc2f58', '#f47390', '#b01c40')]     # 안쪽, 가운데, 가장자리, 뒷면

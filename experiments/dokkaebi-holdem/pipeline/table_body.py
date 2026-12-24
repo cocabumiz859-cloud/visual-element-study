@@ -64,7 +64,8 @@ def carve_apron():
     H_ = 3.1*pillow(m, 2.7)-.8*gf(e, .5)*(m > .5); roll = np.clip((d-1.2)/6.0, 0, 1); H_ = np.where(ins & (d < 7.6), 2.9*np.sqrt(np.clip(1-(2*roll-1)**2, 0, 1)), H_); H_ = np.where(ins & (d < 1.2), .2, H_)
     top = np.clip((7.6-y)/2.6, 0, 1); H_ = np.maximum(H_, np.where(ins & (d > 7), 2.2*np.sqrt(np.clip(1-(1-top)**2, 0, 1)), 0)); H_[~ins] = 0
     ground = (gf(fieldm.astype(np.float32), 1.2)*(1-gf((m > .5).astype(np.float32), .8))); edge = np.exp(-(np.where(ins, d, out)/1.5)**2)
-    return H_.astype(np.float32), ground, edge
+    gild = np.clip(m*1.15-.10, 0, 1)*fieldm+np.exp(-((d-8.35)/.62)**4)*ins*(y > 9.0)*(s < 548)      # 도드라진 덩굴의 묵은 금칠, 테두리 안쪽의 가는 금선
+    return H_.astype(np.float32), ground, edge, np.clip(gild, 0, 1).astype(np.float32)
 
 
 # ───────────────────────── 범다리 ─────────────────────────
@@ -103,7 +104,7 @@ def carve_leg():
     rl = np.clip((E-1.)/5.4, 0, 1); on = (E > 1.) & (E < 6.4); H_ = np.where(on, 2.1*np.sqrt(np.clip(1-(2*rl-1)**2, 0, 1)), H_)
     # 발가락 골과 발톱
     tt = np.interp(s[0], LEG_S, _tt); ww = np.interp(s[0], LEG_S, _W); ft = K.smooth(.76, .90, tt)[None]; yn = y/ww[None]; H_ = H_-ft*2.6*np.exp(-((yn-.37)/.045)**2); H_ = np.where((ft > .02) & (E < 7), H_*(1-ft), H_)
-    ground = gf((fm & (m < .5) & (s < 252)).astype(np.float32), 1.0)*(1-K.smooth(205, 252, s)); ed = np.exp(-(E/1.8)**2)+np.exp(-(y/1.6)**2)*(1-gf((m > .5).astype(np.float32), 2))*.8; return H_.astype(np.float32), ground, ed
+    ground = gf((fm & (m < .5) & (s < 252)).astype(np.float32), 1.0)*(1-K.smooth(205, 252, s)); ed = np.exp(-(E/1.8)**2)+np.exp(-(y/1.6)**2)*(1-gf((m > .5).astype(np.float32), 2))*.8; gild = np.clip(m*1.15-.10, 0, 1)*fm+np.exp(-((E-7.15)/.6)**4)*(s > 8)*(1-K.smooth(262, 300, s)); return H_.astype(np.float32), ground, ed, np.clip(gild, 0, 1).astype(np.float32)
 
 
 # ───────────────────────── 족대 · 몰딩 ─────────────────────────
@@ -118,30 +119,33 @@ def carve_ring():
     H_ = np.zeros_like(s); g = lambda c, wd, a: a*np.exp(-((y-c)/wd)**2); mid = (f(10)+f(11))/2; H_ -= g(f(11)-2.6, .55, .5); H_ -= g(f(4)-1, .5, .45)
     ed = np.zeros_like(s)
     for i, k in ((2, .7), (3, .5), (6, 1.), (7, .8), (9, .9), (10, 1.), (12, 1.2)): ed += k*np.exp(-((y-f(i))/1.7)**2)
-    ed += .5*np.exp(-((np.abs(s)-w/2+3)/3.)**2)*(y > f(5)); return H_.astype(np.float32), np.zeros_like(s), ed
+    ed += .5*np.exp(-((np.abs(s)-w/2+3)/3.)**2)*(y > f(5)); gild = np.exp(-((y-f(11)+2.6)/.62)**4); return H_.astype(np.float32), np.zeros_like(s), ed, gild.astype(np.float32)
 
 
 def carve_sof():
     x0, y0, w, h = REG['sof']; W, H = int(round(w*PX)), int(round(h*PX)); Y, X = np.mgrid[0:H, 0:W].astype(np.float32); s, y = (X+.5)/PX-w/2, (Y+.5)/PX; f = lambda i: SOF_S[i]
     c0, c1 = f(6), f(9); n = 64; pit = (w-8.)/n; u = ((s/pit)+.5) % 1-.5; yc = (c0+c1)/2; r = np.hypot(u*pit, (y-yc)*1.0)/(pit*.47); H_ = np.where((y > c0-1) & (y < c1+1), 2.2*np.sqrt(np.clip(1-r*r, 0, 1))-1.1, 0)      # 구슬띠
-    ed = .8*np.exp(-((y-f(3))/2)**2)+.7*np.clip(1-r, 0, 1)*(np.abs(y-yc) < 4)*1.6; return H_.astype(np.float32), np.exp(-((y-f(5))/3.2)**2)*.8, ed
+    ed = .8*np.exp(-((y-f(3))/2)**2)+.7*np.clip(1-r, 0, 1)*(np.abs(y-yc) < 4)*1.6; gild = np.clip((1-r)*5, 0, 1)*(np.abs(y-yc) < 4); return H_.astype(np.float32), np.exp(-((y-f(5))/3.2)**2)*.8, ed, gild.astype(np.float32)
 
 
 def make_body(*paths):
     """[col, nrm, orm] 아틀라스."""
-    Hh = np.zeros((ATL, ATL), np.float32); G = Hh.copy(); E = Hh.copy(); M = np.zeros((ATL, ATL), bool)
+    Hh = np.zeros((ATL, ATL), np.float32); G = Hh.copy(); E = Hh.copy(); GD = Hh.copy(); M = np.zeros((ATL, ATL), bool)
     for k, fn in (('apron', carve_apron), ('leg', carve_leg), ('ring', carve_ring), ('sof', carve_sof)):
-        h, g, e = fn(); x0, y0 = REG[k][:2]; a, b = h.shape; b = min(b, ATL-x0); a = min(a, ATL-y0); sl = (slice(y0, y0+a), slice(x0, x0+b)); Hh[sl], G[sl], E[sl], M[sl] = h[:a, :b], g[:a, :b], e[:a, :b], True
+        h, g, e, gd = fn(); x0, y0 = REG[k][:2]; a, b = h.shape; b = min(b, ATL-x0); a = min(a, ATL-y0); sl = (slice(y0, y0+a), slice(x0, x0+b)); Hh[sl], G[sl], E[sl], GD[sl], M[sl] = h[:a, :b], g[:a, :b], e[:a, :b], gd[:a, :b], True
     n1 = K.fbm(ATL, ATL, 9, 9, 6, seed=31).astype(np.float32); n2 = K.fbm(ATL, ATL, 60, 60, 4, seed=32).astype(np.float32); n3 = K.fbm(ATL, ATL, 5, 90, 4, seed=33).astype(np.float32)
     f1, f2, idc = K.worley(ATL, ATL, 230, 230, 9); st = K.smooth(.55, .15, f1).astype(np.float32)                                  # 바탕의 어자문(점 새김)
     Hh += G*(-.35*st); h = Hh+.05*n2+.10*n1
     cav = np.clip((gf(Hh, 2.4*PX)-Hh)/1.5, 0, 1); con = np.clip((Hh-gf(Hh, 1.5*PX))/.85, 0, 1); ao = np.clip(1-.62*cav-.22*np.clip((gf(Hh, 7*PX)-Hh)/2.2, 0, 1), .2, 1)
     wn = np.clip(.5+.75*n1+.45*n2, 0, 1); pt = np.clip(.5+1.5*K.fbm(ATL, ATL, 13, 13, 3, seed=35).astype(np.float32)+.35*n2, 0, 1); wear = np.clip(K.smooth(.72, 1.18, con*.60+wn*.62)*.9+K.smooth(.74, 1.20, np.clip(E, 0, 1.2)*.60+pt*.62), 0, 1)*(1-.8*G)
-    lac = np.array([.0185, .0118, .0090], np.float32)*(1+.32*n1+.16*n3)[..., None]; cin = np.array([.205, .0285, .0135], np.float32)*(1+.25*n2+.2*n1)[..., None]; deep = np.array([.300, .060, .026], np.float32)
+    lac = np.array([.0300, .0165, .0110], np.float32)*(1+.32*n1+.16*n3)[..., None]; cin = np.array([.205, .0285, .0135], np.float32)*(1+.25*n2+.2*n1)[..., None]; deep = np.array([.300, .060, .026], np.float32)
     soot = np.clip(gf(np.clip(Hh, 0, 3), 1.6*PX)/1.5, 0, 1)[..., None]; c = lac*(1-.92*G[..., None])+cin*(.80-.46*soot)*(.92*G[..., None]); w1 = K.smooth(.10, .62, wear)[..., None]; c = c*(1-w1*.62)+cin*w1*.62; w2 = K.smooth(.80, 1.0, wear)[..., None]*K.smooth(-.05, .35, n2)[..., None]; c = c*(1-.35*w2)+deep*.35*w2
     dust = np.clip(cav*1.2, 0, 1)*.5; c = c*(1-dust[..., None]*.75)+np.array([.030, .021, .014], np.float32)*dust[..., None]*.35
     ro = .20+.07*np.clip(n1+.3, 0, 1)+.05*n2; ro = ro*(1-G*.85)+.52*G*.85; ro = ro+(.42-ro)*w1[..., 0]*.8+.16*dust
-    K.save_png(paths[0], K.to_srgb(c)); K.save_png(paths[1], K.normal_map(h, PX, wrap=False)); K.save_png(paths[2], K.orm(ao, ro, 0))
+    # 금칠: 손이 자주 닿는 볼록한 곳부터 벗겨져 옻과 주칠이 비치고, 골에는 때가 남는다
+    n4 = K.fbm(ATL, ATL, 26, 26, 5, seed=36).astype(np.float32); rub = K.smooth(.30, .62, .5+.95*n4+.35*n2-.20*con); gc = GD*(1-.88*rub); gold = np.array([.86, .555, .200], np.float32)*(1+.16*n2+.14*n4)[..., None]*(1-.50*np.clip(cav*1.3, 0, 1))[..., None]
+    c = c*(1-gc[..., None])+gold*gc[..., None]; ro = ro*(1-gc)+(.33+.10*n2+.08*np.clip(n4, 0, 1)+.12*cav)*gc
+    K.save_png(paths[0], K.to_srgb(c)); K.save_png(paths[1], K.normal_map(h, PX, wrap=False)); K.save_png(paths[2], K.orm(ao, ro, gc))
 
 
 # ───────────────────────── 메시 ─────────────────────────
@@ -182,7 +186,7 @@ def build_body(mat):
             tk = t; ak = np.arctan(tk*T15); lf = 7.5*K.smooth(.60, .44, np.abs(tk))+2.*K.smooth(.34, .0, np.abs(tk)); Pp, U = [], []
             for (A_, z_), sv in zip(PR, S): z = z_+(lf*(1-z_/14.) if arch and z_ < 14 else 0*tk); Pp.append(P12(ak+k*HR(30), A_, z, rho)); U.append(uv_of(reg, w/2+tk*T15*A_*.985, np.full(len(tk), sv)))
             parts.append(K.grid_surface(name, np.array(Pp), np.array(U), mat=mat, flip=fl))
-    twelve('ring', RING, RING_S, 'ring', REG['ring'][2], True); twelve('sof', SOF[:], SOF_S, 'sof', REG['sof'][2], rho=16., fl=True)
+    twelve('ring', RING, RING_S, 'ring', REG['ring'][2], True, fl=True); twelve('sof', SOF[:], SOF_S, 'sof', REG['sof'][2], rho=16., fl=True)
     # 상판 밑면
     v = [tuple(P12(np.array([HR(15+30*k)]), 712., 321.)[0]) for k in range(12)]; und = K.mesh('und', v, [list(range(12))[::-1]], np.tile(uv_of('sof', [20.], [30.]), (12, 1))+np.random.default_rng(0).random((12, 2))*.02, mat, smooth=False); parts.append(und)
     o = K.join(parts, 'tab_body'); weld(o, 1e-5); K.shade(o, 42); return o
