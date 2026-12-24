@@ -49,9 +49,9 @@ async function boot() {
   if (!manual) requestAnimationFrame(loop); else { frame(1 / 60); stage.render(0); }
   const onStage = () => { if (hud.raising) hud._raise(false); else if (stage.walking) stage.rig.go('table', 1.2); else dir.tap(); };
   addEventListener('pointermove', e => { if (e.pointerType !== 'touch') stage.rig.pointer(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }); canvas.addEventListener('pointerdown', onStage);
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; if (e.code === 'KeyM') toggleMute(); if (e.code === 'KeyH' && !held) hud.help(); if (e.code === 'Space' && !held && !e.target.closest?.('button,input') && (stage.playing || stage.walking) && !hud.req) { e.preventDefault(); onStage(); } });
+  addEventListener('keydown', e => { if (paused === 'lost' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; if (e.code === 'KeyM') toggleMute(); if (e.code === 'KeyH' && !held) hud.help(); if (e.code === 'Space' && !held && !e.target.closest?.('button,input') && (stage.playing || stage.walking) && !hud.req) { e.preventDefault(); onStage(); } });
   document.addEventListener('visibilitychange', () => { if (paused === 'lost') return; paused = document.hidden; last = performance.now(); document.hidden ? audio.suspend() : audio.resume(); if (!document.hidden) { stage.eng.probe(); if (stage.playing) awake(); } });
-  let lock = null; const awake = async () => { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* 허락되지 않은 곳에서는 그냥 둔다 */ } };
+  let lock = null; const awake = async () => { try { if (document.featurePolicy?.allowsFeature('screen-wake-lock') === false) return; if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* 허락되지 않은 곳에서는 그냥 둔다 */ } };
 
   function toggleMute(v = !cfg.mute) { cfg.mute = v; audio.setMuted(v); hud.mute(v); save(); }
   function settings() {

@@ -68,7 +68,7 @@ export class Stage {
   chestAt(i) { return this.spirits[i].anchor(.62); }
   /** 탈의 한가운데(d: 위로 더한 높이) */
   faceAt(i, d = 0) { const h = this.spirits[i].head.position; return this.spirits[i].anchor(h.y + .22 + d); }
-  betLabelAt(i) { const L = this.layout, p = L.bet(i).clone(); p.y += .012; if (L.port) return i === 0 ? p.add(V(.125, 0, .0)) : p.add(V(0, 0, -.095)); return p.add([V(.135, 0, .012), V(-.13, 0, -.02), V(.13, 0, -.01), V(.13, 0, -.02)][i]); }
+  betLabelAt(i) { const L = this.layout, p = L.bet(i).clone(); p.y += .012; if (L.port) return i === 0 ? p.add(V(.15, 0, .0)) : p.add(V([0, -.135, 0, .135][i], 0, i === 2 ? -.125 : -.075)); return p.add([V(.135, 0, .012), V(-.185, 0, -.02), V(.13, .065, -.01), V(.17, 0, -.02)][i]); }
   /** 판돈: 엽전이 모이기 전에는 상 한가운데(가로 화면), 모인 뒤에는 더미 옆 */
   potLabelAt() { const L = this.layout, p = L.pot.clone().add(L.port ? V(.185, 0, -.035) : V(-.215, .0, -.01)); return p.lerp(L.port ? V(0, TABLE_Y, .06) : V(0, TABLE_Y, .01), 1 - this._pa); }
 
