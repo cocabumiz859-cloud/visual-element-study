@@ -58,8 +58,9 @@ def half():
         J.append((n, p, .71 if n.startswith('sheet_') and not n.endswith('foil') else .5))
     def one(j): n, p, k = j; im = Image.open(p); b = io.BytesIO(); im.resize((round(im.size[0]*k), round(im.size[1]*k)), Image.LANCZOS).save(b, 'WEBP', quality=88 if n.endswith(('_nr', '_nrm', '_orm')) or k > .5 else 84, method=5, alpha_quality=88, exact=True); return n, b.getvalue(), k
     with ThreadPoolExecutor(3) as ex: R = list(ex.map(one, J))
-    at, m = 0, {}
+    head = b'DKHALF1\0'.ljust(16, b'\0'); at, m = len(head), {}   # 머리표: 첫 그림의 표식 때문에 묶음 전체가 그림 파일로 오인되지 않게 한다
     with open(OUT+'half.bin', 'wb') as f:
+        f.write(head)
         for n, b, k in R: f.write(b); m[n] = [at, len(b), k]; at += len(b)
     part('half', m); print('half', len(m), '장', round(at/1e6, 2), 'MB')
 
