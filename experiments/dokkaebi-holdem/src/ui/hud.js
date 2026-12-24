@@ -30,8 +30,8 @@ export class Hud {
     root.innerHTML = `
       <div class="tag watch" aria-live="polite"><i class="seal"></i><div class="w1"><b></b><span class="hr"></span></div><em class="dots" aria-hidden="true"></em><div class="w2"><small></small><span class="left"></span></div></div>
       <nav class="tools"><button data-t="help" aria-label="족보와 규칙">${icon('help')}</button><button data-t="sound" aria-label="소리 켜고 끄기">${icon('sound')}</button><button data-t="gear" aria-label="설정">${icon('gear')}</button></nav>
-      <div class="world"></div>
       <div class="me"><div class="mine" aria-live="polite"><b></b><span></span></div><div class="purse"><small>내 밑천</small>${COIN}<b>0</b><span>냥</span><u class="btn">딜러</u></div><div class="odds"><div class="bar"><i></i><s></s></div><span></span><small></small></div><p class="split"></p></div>
+      <div class="world"></div>
       <div class="acts" role="group" aria-label="내 차례"><div class="raise lacq"><div class="peek"></div><div class="amt"><output></output><p class="cost"></p><button class="x" data-x="1" aria-label="그만두기">${icon('close')}</button></div><div class="slide"><button data-s="-1" aria-label="줄이기">${MINUS}</button><input type="range" min="0" max="1000" step="1" aria-label="걸 액수"><button data-s="1" aria-label="늘리기">${PLUS}</button></div><div class="pre"></div></div><div class="row"><button class="b fold" data-a="fold"><b>접기</b><kbd>F</kbd></button><button class="b call" data-a="call"><b>콜</b><kbd>C</kbd></button><button class="b up" data-a="raise"><b>올리기</b><kbd>R</kbd></button></div></div>
       <button class="skip" data-skip="1">${icon('skip')}<span>이 판 넘기기</span></button>
       <div class="says"></div><div class="banner" aria-live="assertive"></div><div class="toast" role="status"></div><p class="sr" aria-live="polite"></p>`;
@@ -134,8 +134,8 @@ export class Hud {
 
   // ── 매 프레임: 장면의 자리를 화면 좌표로 ──
   /** 큰 글씨가 차지한 자리: 말은 그 자리를 비켜 앉는다 */
-  _banner() { const b = this.$.banner; if (!b.classList.contains('on') || b.classList.contains('bye')) return null; if (this.bnBox && this.frame % 20) return this.bnBox; const o = this.root.getBoundingClientRect(); let l = 1e5, t = 1e5, r = 0, m = 0; for (const c of b.children) { const q = c.getBoundingClientRect(); l = Math.min(l, q.left - o.left); t = Math.min(t, q.top - o.top); r = Math.max(r, q.right - o.left); m = Math.max(m, q.bottom - o.top); } return this.bnBox = [l - 14, t, r + 14, m + 14]; }
-  _edges(W, H) { if (this._eW === W && this._eH === H && this.frame++ % 90) return; this._eW = W; this._eH = H; this.frame = 1; const o = this.root.getBoundingClientRect(), a = this.$.watch.getBoundingClientRect(), b = this.$.tools.getBoundingClientRect(); const css = getComputedStyle(document.documentElement), px = k => parseFloat(css.getPropertyValue(k)) || 0; this.edge = { l: a.right - o.left + 12, r: b.left - o.left - 12, y: Math.max(a.bottom, b.bottom) - o.top + 6, L: 8 + px('--sl'), R: W - 8 - px('--sr'), T: 8 + px('--st') }; }
+  _banner() { const b = this.$.banner; if (!b.classList.contains('on') || b.classList.contains('bye')) return null; if (this.bnBox && this.frame % 20) return this.bnBox; const o = this.root.getBoundingClientRect(); let l = 1e5, t = 1e5, r = 0, m = 0; for (const c of b.children) { const q = c.getBoundingClientRect(); if (!q.width) continue; l = Math.min(l, q.left - o.left); t = Math.min(t, q.top - o.top); r = Math.max(r, q.right - o.left); m = Math.max(m, q.bottom - o.top); } return this.bnBox = [l - 14, t, r + 14, m + 14]; }
+  _edges(W, H) { if (this._eW === W && this._eH === H && this.frame++ % 90) return; this._eW = W; this._eH = H; this.frame = 1; const o = this.root.getBoundingClientRect(), a = this.$.watch.getBoundingClientRect(), b = this.$.tools.getBoundingClientRect(); const css = getComputedStyle(document.documentElement), px = k => parseFloat(css.getPropertyValue(k)) || 0, m = clamp(W * .0125, 8, 24); this.edge = { l: a.right - o.left + 12, r: b.left - o.left - 12, y: Math.max(a.bottom, b.bottom) - o.top + 6, L: m + px('--sl'), R: W - m - px('--sr'), T: 8 + px('--st') }; }
   /** 화면이 그려지는 동안만 흐르는 시계. 창을 열어 두거나 다른 탭에 다녀와도 읽던 글이 그대로 남는다 */
   later(s, fn) { const j = { at: this.now + s, fn }; this.jobs.add(j); return j; }
   update(stage, dt) {
@@ -152,12 +152,13 @@ export class Hud {
       // 세로 화면: 연 패를 가리지 않게 그 위로 올라앉는다
       { const s = this.seats[i], open = !wide && a.side && (s.hand || s.equity != null), up = open ? Math.min(0, Math.min(...stage.showTopAt(i).map(p => proj(p)[1])) - h + 3 - py) : 0; t.up = (t.up || 0) + (up - (t.up || 0)) * Math.min(1, dt * 9); py += t.up; } put(t, px, py); t.box = [px, py, w, h]; t.classList.toggle('left', a.side < 0); t.classList.toggle('mid', a.side === 0);
       const s = this.says[i]; if (s) {
-        const [sx, sy] = proj(stage.sayAt(i)), sw = s.el.offsetWidth, sh = s.el.offsetHeight; let Y = clamp(sy - sh, E.T, H - sh - 8); const top = Y < E.y, lo = top ? E.l : E.L, hi = top ? E.r : E.R; let X = clamp(sx - sw / 2, lo, Math.max(lo, hi - sw));
+        const [sx, sy] = proj(stage.sayAt(i)); let sw = s.el.offsetWidth, sh = s.el.offsetHeight, Y = clamp(sy - sh, E.T, H - sh - 8); const top = Y < E.y, lo = top ? E.l : E.L, hi = top ? E.r : E.R; let X = clamp(sx - sw / 2, lo, Math.max(lo, hi - sw));
         // 모서리 창을 피하느라 제 주인에게서 너무 멀어지면, 한 줄 내려 주인 위에 앉는다
         if (top && (hi - lo < sw || Math.abs(X + sw / 2 - sx) > sw * .4)) { Y = E.y; X = clamp(sx - sw / 2, E.L, E.R - sw); }
         // 그 자리가 탈을 가리면(좁은 화면) 가슴 앞으로 내린다
         { const [, my] = proj(stage.faceAt(i)), [, ty] = proj(stage.faceAt(i, .15)); if (s.low ||= this.cineOn || Y + sh > ty + (my - ty) * .55 && Y < my) { const [cx, cy] = proj(stage.chestAt(i)); X = clamp(cx - sw / 2, E.L, E.R - sw); Y = Math.min(cy - sh * .2, H - sh - 8); } }
-        if (B && X < B[2] && X + sw > B[0] && Y < B[3]) { if (wide && i !== 1 && B[2] + sw < E.r) X = Math.max(B[2], X); else if (wide && i === 1) { const [cx, cy] = proj(stage.chestAt(i)); X = clamp(cx - sw / 2, E.L, Math.max(E.L, B[0] - sw)); Y = cy - sh / 2; } else Y = B[3]; }
+        // 큰 글씨와 부딪치면 옆이나 아래로 비킨다. 허생원은 왼쪽 자리가 좁으면 줄을 바꿔 앉힌다
+        if (B && X < B[2] && X + sw > B[0] && Y < B[3]) { if (wide && i !== 1 && B[2] + sw < E.r) X = Math.max(B[2], X); else if (wide && i === 1) { const [cx, cy] = proj(stage.chestAt(i)), room = Math.max(110, B[0] - E.L); if (sw > room && !s.fit) { s.fit = true; s.el.style.maxWidth = room + 'px'; sw = s.el.offsetWidth; sh = s.el.offsetHeight; } X = clamp(cx - sw / 2, E.L, Math.max(E.L, B[0] - sw)); Y = cy - sh / 2; } else Y = B[3]; }
         // 먼저 한 말과 겹치면 그 위(자리가 없으면 아래)에 앉힌다
         if (s.lift == null) { s.lift = 0; for (const k in this.says) { const o = this.says[k].box; if (this.says[k] !== s && o && X < o[0] + o[2] + 10 && o[0] < X + sw + 10 && Y < o[1] + o[3] + 6 && o[1] < Y + sh + 6) s.lift = Math.min(s.lift, o[1] - sh - 6 - Y); } if (Y + s.lift < E.T) s.lift = -s.lift; }
         // 큰 글씨 아래로 비켜 앉은 말은 다시 올라가지 않는다
@@ -168,9 +169,15 @@ export class Hud {
     for (let i = 1; i < 4; i++) { const t = this.tags[i], live = !!t.querySelector('.ac').textContent; let hid = hit(t.box, Bx, -6); for (const k in this.says) if (hit(t.box, this.says[k].box, live ? -14 : 0)) hid = true; if (t.hid !== hid) t.classList.toggle('under', t.hid = hid); }
     if (W > H && this.$.banner.classList.contains('on')) { const [a] = proj(stage.headSide(1, .37)), [b] = proj(stage.headSide(2, -.19)), x = clamp((a + b) / 2 / W, .25, .5); this.bx = this.bx ? this.bx + (x - this.bx) * Math.min(1, dt * 4) : x; this.$.banner.style.setProperty('--bx', `${(this.bx * 100).toFixed(2)}%`); } else this.bx = 0;
     // 액수 창이 열려 있으면 그 밑에 깔리는 액수는 숨긴다
-    let P = null; if (this.raising) { if (!this.pn || this.frame % 12 === 0) { const o = this.root.getBoundingClientRect(), r = this.$.raise.getBoundingClientRect(); this.pn = [r.left - o.left, r.top - o.top, r.width, r.height]; } P = this.pn; } const pill = (n, x, y) => { put(n, x, y); const q = n.firstElementChild, w = n.offsetWidth ? q.offsetWidth : 0; const c = !!P && hit([x - w / 2, y - 16, w, 32], P); if (n.cov !== c) n.classList.toggle('cov', n.cov = c); };
+    let P = null; if (this.raising) { if (!this.pn || this.frame % 12 === 0) { const o = this.root.getBoundingClientRect(), r = this.$.raise.getBoundingClientRect(); this.pn = [r.left - o.left, r.top - o.top, r.width, r.height]; } P = this.pn; } const pill = (n, x, y, hide = false) => { put(n, x, y); const q = n.firstElementChild, w = n.offsetWidth ? q.offsetWidth : 0; const c = hide || !!P && hit([x - w / 2, y - 16, w, 32], P); if (n.cov !== c) n.classList.toggle('cov', n.cov = c); };
     for (let i = 0; i < 4; i++) if (this.bets[i] > 0) { const [x, y] = proj(stage.betLabelAt(i)); pill(this.betEl[i], x, y); } { // 모인 판돈의 이름표는 더미 바로 옆에 붙고, 세로 화면에서는 들고 있는 내 패를 가리지 않는다
-      const q = this.potEl.firstElementChild, a = stage._pa; let [x, y] = proj(stage.potLabelAt()); this.potEl.classList.toggle('near', (!wide || innerHeight <= 460) && a > .5); x += (wide ? -1 : 1) * a * (q.offsetWidth / 2 + 6); if (!wide && a > .02) { const tops = stage.handTops().map(p => proj(p)[1]); if (tops.length) y = Math.min(y, Math.min(...tops) - q.offsetHeight / 2 - 3); } pill(this.potEl, x, y); }
+      const q = this.potEl.firstElementChild, list = q.nextElementSibling, a = stage._pa; let [x, y] = proj(stage.potLabelAt()); this.potEl.classList.toggle('near', (!wide || innerHeight <= 460) && a > .5); x += (wide ? -1 : 1) * a * (q.offsetWidth / 2 + 6); if (!wide && a > .02) { const tops = stage.handTops().map(p => proj(p)[1]); if (tops.length) y = Math.min(y, Math.min(...tops) - q.offsetHeight / 2 - 3); }
+      // 가로 화면: (곁돈 내역까지 한 덩어리로 보아) 왼쪽 아래의 내 족보 글씨와 부딪치면 살짝 옆으로, 많이 겹치면 그 위로 올라앉는다. 족보 위에 곁돈 목록이 따로 있으면 같은 돈을 두 번 적지 않는다
+      let up = 0, dx = 0, hide = false; if (wide && a > .5 && this.$.mine.classList.contains('on')) {
+        if (!this.mb || !(this.frame % 10)) { const o = this.root.getBoundingClientRect(), R = document.createRange(); this.mb = [...this.$.mine.children].map(e => { R.selectNodeContents(e); const r = R.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.width, r.height]; }); }
+        const h = q.offsetHeight, more = list.offsetHeight ? list.offsetHeight + 6 : 0, w = Math.max(q.offsetWidth, more && list.offsetWidth), l = x + q.offsetWidth / 2 - w, m = this.mb.filter(b => hit([l, y - h / 2, w, h + more], b, 3)); if (m.length) { const need = Math.max(...m.map(b => b[0] + b[2])) + 8 - l; if (need <= 14) dx = need; else if (this.$.split.offsetHeight) hide = true; else up = this.mb[0][1] - 5 - more - h / 2 - y; }
+      }
+      const k = Math.min(1, dt * 9); this.potUp = (this.potUp || 0) + (up - (this.potUp || 0)) * k; this.potDx = (this.potDx || 0) + (dx - (this.potDx || 0)) * k; pill(this.potEl, x + this.potDx, y + this.potUp, hide); }
   }
 
   // ── 겹창 ──
