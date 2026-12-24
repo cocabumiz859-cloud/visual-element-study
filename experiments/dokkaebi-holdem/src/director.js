@@ -2,7 +2,7 @@
 import { Vector3, Quaternion } from '../vendor/three.js';
 import { Night, LEVELS, chipsFor } from './game/holdem.js';
 import { decide } from './game/ai.js';
-import { describe, HAND_NAMES } from './game/evaluator.js';
+import { describe, HAND_NAMES, RANK_WORDS, SUIT_WORDS } from './game/evaluator.js';
 import { mulberry32 } from './game/cards.js';
 import { pick, NARRATION } from './game/lines.js';
 import { Ease, clamp, lerp } from './core/time.js';
@@ -27,9 +27,11 @@ const CENTER = new Vector3(0, .5, 0);
 const HOUR = { 戌: 10, 亥: 11, 子: 0, 丑: 1, 寅: 2, 卯: 3 };
 const FLIP = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI), Y = new Vector3(0, 1, 0), v3 = (x, y, z) => new Vector3(x, y, z);
 const won = n => n.toLocaleString('ko-KR');
+/** 화면을 읽어 주는 이에게 들려줄 카드 이름 */
+const spoken = cs => cs.filter(c => c != null).map(c => `${SUIT_WORDS[c & 3]} ${RANK_WORDS[c >> 2]}`).join(', ');
 
 export class Director {
-  constructor({ stage, hud, audio }) { Object.assign(this, { stage, hud, audio, clock: stage.clock, gz: [0, 0, 0, 0] }); this.reset(); this.fast = false; hud.onRaising = on => { if (this.waiting) this.look(on ? this.L.bank(0) : this.eye); }; }
+  constructor({ stage, hud, audio }) { Object.assign(this, { stage, hud, audio, clock: stage.clock, gz: [0, 0, 0, 0] }); this.reset(); this.fast = false; hud.onRaising = on => { stage.rig.sideTo = on && innerHeight <= 460 && innerWidth > innerHeight ? .20 : 0; if (this.waiting) this.look(on ? this.L.bank(0) : this.eye); }; }
   reset() { this.hole = [[], [], [], []]; this.board = []; this.stage.piles = this.piles = {}; this.stacks = SEATS.map(s => s.stack); this.bets = [0, 0, 0, 0]; this.pot = 0; this.folded = [false, false, false, false]; this.out = [false, false, false, false]; this.ev = null; this.level = -1; this.drama = 0; this.stats = { hands: 0, won: 0, best: null, biggest: 0 }; this.tells = []; this.bold = []; this.eq = {}; this.potN = 1; this.lastFold = 0; this.rush = false; this.fast = false; this._stale = 0; }
   get L() { return this.stage.layout; }
   /** 나그네의 눈: 도깨비가 이쪽을 볼 때는 화면 밖의 사람과 눈이 마주친다 */
@@ -93,11 +95,11 @@ export class Director {
   deckTop() { const d = this.L.deck; return { pos: d.pos.clone().add(v3(0, .019, 0)), q: d.q.clone() }; }
   fromDeck(card = null) { const c = this.stage.cards.spawn(card), t = this.deckTop(); c.mesh.position.copy(t.pos); c.mesh.quaternion.copy(t.q); return c; }
   async on_hole(e) {
-    const jobs = []; let i = 0; for (const [seat, k] of e.order) { const delay = i++ * .145, mine = seat === 0, card = mine ? e.cards[0][k] : null; jobs.push((async () => { await this.clock.wait(delay); const c = this.fromDeck(null); c.owner = seat; c.role = 'hole'; this.hole[seat][k] = c; c.wisp = this.stage.carry(c, seat ? FIRE_COLORS[seat] : [1.5, .80, .30], mine ? .036 : .044); this.audio.play('cardDeal', { pan: this.pan(seat), gain: .55, rate: .95 + this.rng() * .12 }); const at = () => mine ? this.L.hand(k) : this.L.hole(seat, k); await this.move(c, { ...at(), down: mine }, mine ? .52 : .44, { arc: mine ? .16 : .10, bend: 2.2, ease: Ease.io }); c.u.uFloat.value = 1; if (mine) await this.flip(c, card, at(), .46, { lift: .03, delay: k ? .02 : .10 }); })()); } await Promise.all(jobs); this.mine = e.cards[0] || null; this.showMine(); await this.clock.wait(.15);
+    const jobs = []; let i = 0; for (const [seat, k] of e.order) { const delay = i++ * .145, mine = seat === 0, card = mine ? e.cards[0][k] : null; jobs.push((async () => { await this.clock.wait(delay); const c = this.fromDeck(null); c.owner = seat; c.role = 'hole'; this.hole[seat][k] = c; c.wisp = this.stage.carry(c, seat ? FIRE_COLORS[seat] : [1.5, .80, .30], mine ? .036 : .044); this.audio.play('cardDeal', { pan: this.pan(seat), gain: .55, rate: .95 + this.rng() * .12 }); const at = () => mine ? this.L.hand(k) : this.L.hole(seat, k); await this.move(c, { ...at(), down: mine }, mine ? .52 : .44, { arc: mine ? .16 : .10, bend: 2.2, ease: Ease.io }); c.u.uFloat.value = 1; if (mine) await this.flip(c, card, at(), .46, { lift: .03, delay: k ? .02 : .10 }); })()); } await Promise.all(jobs); this.mine = e.cards[0] || null; if (this.mine) this.hud.tell(`내 패, ${spoken(this.mine)}`); this.showMine(); await this.clock.wait(.15);
   }
   showMine() { if (!this.mine || this.folded[0]) return this.hud.mine(null); const b = this.boardCards || [], d = describe(this.mine, b); this.hud.mine({ ...d, shared: onBoard(d, b) }); }
   async on_street(e) {
-    this.hud.clearActs(this.folded[0]); this.boardCards = e.board; const jobs = [], start = e.board.length - e.cards.length; this.look(this.L.board(2).pos); this.stage.table.stars(e.board.length, this.clock); if ((e.name !== 'flop' || this.drama) && !this.rush) this.stage.rig.go(this.drama >= 1 ? 'allin' : 'board', .8);
+    this.hud.tell(`${{ flop: '플롭', turn: '턴', river: '리버' }[e.name]}, ${spoken(e.cards)}`); this.hud.clearActs(this.folded[0]); this.boardCards = e.board; const jobs = [], start = e.board.length - e.cards.length; this.look(this.L.board(2).pos); this.stage.table.stars(e.board.length, this.clock); if ((e.name !== 'flop' || this.drama) && !this.rush) this.stage.rig.go(this.drama >= 1 ? 'allin' : 'board', .8);
     if (this.drama && e.name !== 'flop') { this.audio.play('heartbeat', { gain: .9 }); await this.clock.wait(e.name === 'river' ? .95 : .55); }
     e.cards.forEach((card, j) => { const k = start + j, c = this.fromDeck(null); c.role = 'board'; this.board[k] = c; const d = j * .13; jobs.push((async () => { await this.clock.wait(d); this.audio.play('cardSlide', { gain: .5 }); await this.move(c, { ...this.L.board(k), down: true }, .46, { arc: .07, bend: 1.6 }); await this.flip(c, card, this.L.board(k), this.drama ? .75 : .5, { lift: .07 }); c.u.uFloat.value = .8; this.stage.sparkle(this.L.board(k).pos, [1, .74, .34], 10); this.stage.table.pulse(.35); })()); }); await Promise.all(jobs); this.showMine(); await this.clock.wait(this.drama ? .7 : .28); if (!this.drama) this.stage.rig.go('table', 1.1);
   }
@@ -118,7 +120,7 @@ export class Director {
     await this.clock.wait(Math.max(.55, all - a)); s.want.leanZ = 0; return d.action;
   }
   async myTurn(e) {
-    this.fast = false; this.calm(); this.waiting = true; this.audio.play('uiHover', { gain: .4 }); this.stage.focusHand(1); const view = this.N.view(0), T = e.legal.toCall, cs = this.hole[0].filter(Boolean); this.onAsk?.(view, T ? T / (view.winnable + T) : null); this.fidget();
+    this.hud.tell(`내 차례. ${e.legal.toCall ? `콜하려면 ${won(e.legal.toCall)}냥` : '체크할 수 있습니다'}. 판돈 ${won(this.pot || 0)}냥`); this.fast = false; this.calm(); this.waiting = true; this.audio.play('uiHover', { gain: .4 }); this.stage.focusHand(1); const view = this.N.view(0), T = e.legal.toCall, cs = this.hole[0].filter(Boolean); this.onAsk?.(view, T ? T / (view.winnable + T) : null); this.fidget();
     if (!this.hinted && !this.autoplay) { this.hinted = 1; this.hud.toast('불꽃과 고갯짓에 도깨비의 속마음이 비칩니다', 5.5, true); } cs.forEach(c => this.clock.to(.35, k => { c.u.uGlow.value = .24 * k; }));
     const r = this.autoplay ? (await this.clock.wait(.35), this.autoplay(view)) : await this.hud.ask(e, { bb: this.hand.bb, hole: this.mine, board: e.board });
     this.hud.odds(null); cs.forEach(c => this.clock.to(.25, k => { c.u.uGlow.value *= 1 - k; })); this.waiting = false; this.stage.focusHand(0); return r;
@@ -136,7 +138,7 @@ export class Director {
     else { w.lift = .016; w.roll = -.06; this.audio.play('maskCreak', { pan: this.pan(1), gain: .16 }); end(1.0); }                     // 갓을 고쳐 쓴다
   }
   async on_action(e) {
-    const i = e.seat, s = i ? this.sp(i) : null, pan = this.pan(i), label = { fold: '접음', check: '체크', call: '콜', bet: `걸기 ${won(e.to)}`, raise: `${won(e.to)}으로 올림` }[e.kind]; this.stacks[i] = e.stack; this.hud.turn(-1); this.hud.seat(i, { stack: e.stack, act: e.allIn ? '올인!' : label, kind: e.allIn ? 'allin' : e.kind });
+    const i = e.seat, s = i ? this.sp(i) : null, pan = this.pan(i), label = { fold: '접음', check: '체크', call: '콜', bet: `걸기 ${won(e.to)}`, raise: `${won(e.to)}으로 올림` }[e.kind]; this.stacks[i] = e.stack; this.hud.turn(-1); if (i) this.hud.tell(`${SEATS[i].name}, ${e.allIn ? '올인' : label}`); this.hud.seat(i, { stack: e.stack, act: e.allIn ? '올인!' : label, kind: e.allIn ? 'allin' : e.kind });
     if (e.kind === 'fold') {
       this.folded[i] = true; this.hud.seat(i, { folded: true }); if (s) { this.lastFold = i; s.want.arm = 0; this.gazeAt(i, this.L.hole(i, 0).pos, .8); s.setTell({ pitch: -.20, flare: 0, calm: .6, power: .45, lean: -.06, eye: .35 }); this.audio.play('foldSigh', { pan, gain: .8 }); if (this.rng() < .30) this.say(i, 'fold'); }
       await this.burnHand(i); if (!i) { this.hud.mine(null); this.fast = true; this.calm(); if ([1, 2, 3].filter(k => !this.folded[k] && !this.out[k]).length > 1) this.hud.skippable(true); if (this.rng() < .30) this.say(this.lively(true), 'playerFold'); } return;

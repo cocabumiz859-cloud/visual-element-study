@@ -74,7 +74,7 @@ export class Hud {
   /** 하룻밤의 판: 세로 한 줄이 한 경. n: 몇 번째 판, total: 하룻밤의 판 수, place: 지금 순위 */
   hand({ n, total, per, place }) { const left = total - n + 1, w = this.$.watch, dot = (r, c) => { const k = c * per + r; return `<i class="${k < n - 1 ? 'done' : k === n - 1 ? 'now' : ''}"></i>`; }; w.querySelector('.dots').innerHTML = Array.from({ length: total }, (_, k) => dot((k / (total / per)) | 0, k % (total / per))).join(''); w.querySelector('.left').innerHTML = `${left > 1 ? `첫닭까지 ${left}판` : '마지막 판'}${place ? ` <b>${place}등</b>` : ''}`; }
   /** d.shared: 바닥 패만으로 된 족보(모두의 것) */
-  mine(d) { const m = this.$.mine; m.classList.toggle('on', !!d); this.curCat = d ? d.cat ?? -1 : -1; if (d) { m.classList.toggle('shared', !!d.shared); m.querySelector('b').textContent = d.name; m.querySelector('span').textContent = [d.shared ? '바닥 패라 모두의 것' : brief(d.detail), d.draw].filter(Boolean).join(' · '); this.d = d; } else this.odds(null); }
+  mine(d) { const m = this.$.mine; m.classList.toggle('on', !!d); this.curCat = d ? d.cat ?? -1 : -1; if (d) { m.classList.toggle('shared', !!d.shared); m.querySelector('b').textContent = d.name; m.querySelector('span').innerHTML = [d.shared ? '바닥 패라 모두의 것' : brief(d.detail), d.draw].filter(Boolean).join(' · ').split(' · ').map(t => `<i>${t}</i>`).join('<u> · </u>'); this.d = d; } else this.odds(null); }
   /** 승산(0..1)과 본전: 콜하려면 넘어야 하는 확률 */
   odds(p, need = null) { const o = this.$.odds; this.p = p; o.classList.toggle('on', p != null); if (p == null) return; o.style.setProperty('--p', p); o.classList.toggle('need', need != null); o.classList.toggle('good', need != null && p >= need); if (need != null) o.style.setProperty('--b', need); o.querySelector('span').innerHTML = `승산 <b>${Math.round(p * 100)}</b>%`; o.querySelector('small').textContent = need != null ? `본전 ${Math.round(need * 100)}%` : ''; }
   /** 모두 올인한 뒤 바닥만 까는 동안: 세 사람의 승산을 크게 */
@@ -87,7 +87,7 @@ export class Hud {
     up.style.display = L.canRaise ? '' : 'none'; this.word = L.currentBet > 0 ? '올리기' : '걸기'; up.querySelector('b').textContent = this.word; fold.classList.toggle('dim', !!L.canCheck); this.bb = ctx.bb;
     if (L.canRaise) { const base = L.currentBet, p = L.pot + L.toCall, c = v => clamp(Math.round(v / 10) * 10, L.minRaiseTo, L.maxRaiseTo), list = [['최소', L.minRaiseTo], ['판돈 ½', c(base + p * .5)], ['판돈 ¾', c(base + p * .75)], ['판돈만큼', c(base + p)], ['올인', L.maxRaiseTo]].filter(([, v], i, a) => i === 0 || i === 4 || (v > L.minRaiseTo && v < L.maxRaiseTo && v !== a[i - 1][1])); this.$.pre.innerHTML = list.map(([n, v]) => `<button data-v="${v}">${n}<small>${won(v)}</small></button>`).join(''); this._amount(c(base + p * .6)); }
     this.$.peek.innerHTML = `${(ctx.hole || []).map(c => this.card(c)).join('')}${ctx.board?.length ? `<s></s>${ctx.board.map(c => this.card(c)).join('')}` : ''}<span><b>${this.d?.name || ''}</b><small></small></span>`;
-    this.$.acts.classList.add('on'); this.root.classList.add('myturn'); return new Promise(res => { this.req = r => { this.req = null; this.raising = false; this.$.acts.classList.remove('on', 'raising'); this.root.classList.remove('myturn', 'raisingnow'); if (this.$.acts.contains(document.activeElement)) document.activeElement.blur(); res(r); }; });
+    this.$.acts.classList.add('on'); this.root.classList.add('myturn'); return new Promise(res => { this.req = r => { this.req = null; if (this.raising) this.onRaising?.(false); this.raising = false; this.$.acts.classList.remove('on', 'raising'); this.root.classList.remove('myturn', 'raisingnow'); if (this.$.acts.contains(document.activeElement)) document.activeElement.blur(); res(r); }; });
   }
   /** 되돌릴 수 없는 일은 한 번 더 누르게 한다 */
   _confirm(key, sel, text, note) { if (this._sure === key) { this._sure = ''; return true; } this._sure = key; const b = this.$.row.querySelector(sel), t = b.querySelector('b'), old = t.innerHTML; t.textContent = text; b.classList.add('sure'); this.toast(note, 2.8, false, true); clearTimeout(this._st); this._st = setTimeout(() => { if (this._sure === key) this._sure = ''; if (t.textContent === text) t.innerHTML = old; b.classList.remove('sure'); }, 2800); return false; }
@@ -121,7 +121,7 @@ export class Hud {
     this._tEnd = ms => { clearTimeout(this._tt); this._tt = setTimeout(() => { n.classList.remove('on'); this._tt = setTimeout(() => this._toast(), 240); }, ms); }; this._tEnd(this._tq.length ? Math.min(x.dur * 1000, 1600) : x.dur * 1000);
   }
   /** 화면을 읽어 주는 이에게: 바닥 패와 도깨비의 행동 */
-  tell(t) { this.$.sr.textContent = t; }
+  tell(t) { const n = this.$.sr, s = document.createElement('span'); s.textContent = t + '. '; n.append(s); while (n.children.length > 5) n.firstChild.remove(); }
 
   // ── 매 프레임: 장면의 자리를 화면 좌표로 ──
   /** 큰 글씨가 차지한 자리: 말은 그 자리를 비켜 앉는다 */

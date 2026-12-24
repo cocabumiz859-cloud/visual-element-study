@@ -41,9 +41,9 @@ float dens(vec3 p,out float core,out float fil,out float she){
   vec4 n=texture(tNoise,np); vec4 n2=texture(tNoise,np*2.13+vec3(n.r*.22,-t*.25,n.g*.2)); 
   float w; if(uKind<.5){ w=mix(.050,.150,smoothstep(0.,.27,h)); w*=1.-smoothstep(.40,1.02,h)*.98; w*=1.+.16*uFlare; } else { w=.115*(1.-pow(h,.75))+.004; }
   float r=length(q.xz*vec2(1.,uKind<.5?1.18:1.)); float amp=mix(.030,.165,smoothstep(.12,.85,h))*(1.+.5*uFlare)*(1.-.35*uCalm); if(uKind>.5)amp*=.62;
-  float e=w-r+(n.r-.5)*amp*1.5+(n2.g-.5)*amp*.75-(.5-abs(n2.b-.5))*amp*.10*h; 
+  float e=w-r-1.7*max(r-.150,0.)+(n.r-.5)*amp*1.5+(texture(tNoise,vec3(q.x*3.1+uSeed,q.y*4.6-t*1.9,q.z*3.1)).g-.5)*.17*smoothstep(.05,.17,r)*smoothstep(.10,.30,h)+(n2.g-.5)*amp*.75-(.5-abs(n2.b-.5))*amp*.10*h; 
   vec2 dq=q.xz/(r+.03); float s3=texture(tNoise,vec3(dq.x*.55+n.r*.35,q.y*.75-t-r*1.2,dq.y*.55+n.g*.35)+uSeed*.37).r; fil=sat(1.-abs(s3-.5)*4.); fil*=fil; she=exp(-sq((e-.012)*83.));
-  core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h))*(1.-smoothstep(.70,.96,length(p.xz)/uHalf.x)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); if(uKind<.5)d*=1.-smoothstep(.015,.075,dot(p.xz,uFace)+(n.g-.5)*.05)*smoothstep(.10,.20,h)*(1.-smoothstep(FACE_TOP,FACE_TOP+.14,h)); /* 불은 탈과 관모의 뒤에서만 탄다 */ return d; }
+  core=sat(e/(w+.02)); float d=smoothstep(0.,.055,e); d*=smoothstep(0.,.045,h)*(1.-smoothstep(.86,1.,h))*(1.-smoothstep(.84,.99,length(p.xz)/uHalf.x)); d*=mix(1.,.45+1.1*n2.r,smoothstep(.2,.8,h)); if(uKind<.5)d*=1.-smoothstep(.015,.075,dot(p.xz,uFace)+(n.g-.5)*.05)*smoothstep(.10,.20,h)*(1.-smoothstep(FACE_TOP,FACE_TOP+.14,h)); /* 불은 탈과 관모의 뒤에서만 탄다 */ return d; }
 void main(){
   vec3 rd=normalize(vW-cameraPosition); vec3 lo=(uInv*vec4(cameraPosition,1.)).xyz, ld=(uInv*vec4(rd,0.)).xyz; vec3 iv=1./ld, a=(-uHalf-lo)*iv, b=(uHalf-lo)*iv, mn=min(a,b), mx=max(a,b); float t0=max(max(max(mn.x,mn.y),mn.z),.02), t1=min(min(mx.x,mx.y),mx.z);
   float cosv=-(viewMatrix*vec4(rd,0.)).z; float zS=sceneZ()/cosv;

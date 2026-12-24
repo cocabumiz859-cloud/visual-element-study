@@ -3,7 +3,7 @@
 `python bake.py [표본수] [그룹,…]` · `python bake.py env` 반사용 환경 파노라마"""
 from kit import *
 import layout as L, pack
-WORK = os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work'); OUT = WORK+'/scene/'
+WORK = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work')); OUT = WORK+'/scene/'
 SUN_AZEL = (46, 9)                                  # 새벽해 방위·고도 (config.js uSunDir 와 같아야 한다)
 EDGE = dict(inner=.085, upper=.13, yard=.30, table=.030); MAXR = 26.
 

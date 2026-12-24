@@ -54,17 +54,21 @@ vec3 lightSpec(Surf s,vec3 L,float srcA){vec3 H=normalize(L+s.V);float nl=sat(do
   if(s.coat>0.){float ac=max(sq(s.coatRough),.0012);float a2=sat(ac+srcA);float fc=(.04+.96*pow(1.-vh,5.))*s.coat;float nl2=sat(dot(s.Ng,L)),nh2=sat(dot(s.Ng,H)),nv2=abs(dot(s.Ng,s.V))+1e-4;r=r*(1.-fc)+dGGX(nh2,a2)*sq(ac/a2)*vSmith(nl2,nv2,ac)*fc*nl2;}
   return r;}
 /* 등불 그림자: 반그림자가 거리에 따라 퍼지는 PCSS */
-const vec2 PD[16]=vec2[16](vec2(-.942,-.399),vec2(.945,-.769),vec2(-.094,-.929),vec2(.345,.294),vec2(-.916,.458),vec2(-.815,-.879),vec2(-.383,.277),vec2(.975,.756),vec2(.443,-.975),vec2(.537,-.474),vec2(-.265,-.418),vec2(.792,.191),vec2(-.242,.997),vec2(-.814,.914),vec2(.199,.786),vec2(.143,-.141));
+const vec2 VD[32]=vec2[32](vec2(.1250,.0000),vec2(-.1596,.1462),vec2(.0244,-.2784),vec2(.2012,.2625),vec2(-.3693,-.0653),vec2(.3498,-.2225),vec2(-.1170,.4352),vec2(-.2231,-.4296),vec2(.4841,.1768),vec2(-.5036,.2079),vec2(.2428,-.5188),vec2(.1794,.5720),vec2(-.5408,-.3134),vec2(.6344,-.1395),vec2(-.3871,.5507),vec2(-.0894,-.6902),vec2(.5491,.4628),vec2(-.7389,.0306),vec2(.5390,-.5363),vec2(-.0361,.7798),vec2(-.5128,-.6145),vec2(.8124,.1093),vec2(-.6883,.4789),vec2(.1881,-.8361),vec2(.4350,.7592),vec2(-.8504,-.2713),vec2(.8261,-.3817),vec2(-.3579,.8552),vec2(-.3194,-.8880),vec2(.8499,.4467),vec2(-.9440,.2488),vec2(.5366,-.8345));
 float lantShadow(vec3 P,vec3 N,float bias){
 #ifdef NO_SHADOW
   return 1.;
 #else
-  if(uShadowOn<.5)return 1.;vec3 L=uLantPos-P;float d=length(L);vec4 q=uShadowM*vec4(P+N*(.0025+bias)+L/d*.002,1.);vec3 c=q.xyz/q.w;if(q.w<0.||abs(c.x-.5)>.498||abs(c.y-.5)>.498)return 1.;
-  float a=ign(gl_FragCoord.xy)*6.2831853;mat2 R=rot(a);float zR=c.z-.00012;float n=0.,f=3.6;float lin=n+0.;
-  float near_=.14,far_=3.6;float zl=(near_*far_)/(far_-zR*(far_-near_));float blk=0.,cnt=0.;
-  float sr=.085/zl;for(int i=0;i<8;i++){float z=textureLod(tShadow,c.xy+R*PD[i*2]*sr*.5,0.).r;if(z<zR){blk+=(near_*far_)/(far_-z*(far_-near_));cnt+=1.;}}
-  if(cnt<.5)return 1.;blk/=cnt;float pen=clamp((zl-blk)/blk*.16,.0012,.12)/zl*.62;pen=max(pen,uShadowTexel*1.2);float s=0.;
-  for(int i=0;i<uShadowTaps;i++){float z=textureLod(tShadow,c.xy+R*PD[i]*pen,0.).r;s+=step(zR,z);}return s/float(uShadowTaps);
+  if(uShadowOn<.5)return 1.;vec3 L=uLantPos-P;float d=length(L);vec4 q=uShadowM*vec4(P+N*(.0025+bias)+L/d*.002,1.);vec3 c=q.xyz/q.w;bool in_=q.w>0.&&abs(c.x-.5)<.498&&abs(c.y-.5)<.498;
+  /* 이웃한 네 화소가 나선 표본 하나를 나눠 뽑고 서로 평균한다: 같은 값으로 두 배 고운 반그림자. 짝수 번째 표본은 가로 이웃끼리, 홀수 번째는 세로 이웃끼리만 달라서
+     미분을 네 화소에 하나만 셈하는 기기에서도 점무늬가 남지 않는다 */
+  vec2 fq=floor(gl_FragCoord.xy),qd=mod(fq,2.),h=qd-.5;int ex=int(qd.x),ey=int(qd.y);float zR=c.z-.00012;
+  float near_=.14,far_=3.6;float zl=(near_*far_)/(far_-zR*(far_-near_));float v=1.,sr=.060/zl;vec2 b=vec2(0.);
+  if(in_)for(int i=0;i<8;i++){float z=textureLod(tShadow,c.xy+VD[2*i+((i&1)==0?ex:ey)]*sr,0.).r;if(z<zR)b+=vec2((near_*far_)/(far_-z*(far_-near_)),1.);}
+  b-=dFdx(b)*h.x;b-=dFdy(b)*h.y;
+  if(b.y>.3){float blk=b.x/b.y;float pen=clamp((zl-blk)/blk*.16,.0012,.12)/zl*.62;pen=max(pen,uShadowTexel*1.2)*sqrt(16./float(uShadowTaps));float s=0.;
+  for(int i=0;i<uShadowTaps;i++){float z=textureLod(tShadow,c.xy+VD[2*i+((i&1)==0?ex:ey)]*pen,0.).r;s+=step(zR,z);}v=s/float(uShadowTaps);}
+  v-=dFdx(v)*h.x;v-=dFdy(v)*h.y;return clamp(v,0.,1.);
 #endif
 }
 /* 달빛은 처마 밑으로 비스듬히 들어온다: 처마선보다 위로 지나가는 광선은 지붕에 막힌다 */
@@ -78,7 +82,7 @@ void shadeDynamic(Surf s,float sh,inout vec3 dif,inout vec3 spe){
   0.;
 #endif
   vec3 L=uLantPos-s.P;float d2=dot(L,L),d=sqrt(d2);L/=d;addLight(s,L,uLantCol*uWarm/d2*sh,.16/d*.5,wrap,dif,spe);
-  float mv=moonVis(s.P);if(mv>0.)addLight(s,uMoonDir,uMoonCol*mv,.02,wrap,dif,spe);
+  float mv=moonVis(s.P)*smoothstep(.10,.55,s.ao);if(mv>0.)addLight(s,uMoonDir,uMoonCol*mv,.02,wrap,dif,spe);
   if(uDawn>0.){float sv=smoothstep(2.62,2.2,s.P.y+uSunDir.y/max(abs(uSunDir.x),.05)*(3.55-s.P.x*sign(uSunDir.x)));addLight(s,uSunDir,uSunCol*uDawn*sv,.02,wrap,dif,spe);}
   for(int i=0;i<4;i++){vec3 F=uFirePos[i]-s.P;float f2=dot(F,F)+.012;float f=sqrt(f2);addLight(s,F/f,uFireCol[i]/f2*smoothstep(3.2,.6,f)*FIRE_W(i),.09/f*.5,FIRE_WRAP,dif,spe);}
   { /* 상이 아래에서 얼굴을 비춘다: 평소에는 등불을 받은 비단이 따뜻하게, 올인에는 빛나는 별자리가 푸르게. 상 위의 가장 가까운 자리를 광원으로 삼는다 */

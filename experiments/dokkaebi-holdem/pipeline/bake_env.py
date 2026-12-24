@@ -2,7 +2,7 @@
 from kit import *
 import layout as L
 from PIL import Image
-WORK = os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work'); W, H = 512, 256; POS = (0, -.05, .80)
+WORK = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work')); W, H = 512, 256; POS = (0, -.05, .80)
 SKY = np.array([.030, .055, .125])*.75; MOON = np.array([.56, .72, 1.])
 
 def shoot(kind, spp):

@@ -52,7 +52,7 @@ def stand_ins(cards=True, spirits=True, roof=True, base=True):
             for j in range(n): cyl(.028, .0056, (x+r.normal(0, .0008), y+r.normal(0, .0008), L.TABLE_Z+.0062*j), gold, 28)
 
 
-WORK = '/tmp/claude-0/s/291361299020/scratchpad/work/'
+WORK = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work'))+'/'
 def real_context(spirits=True, cards=True):
     """다른 담당이 이미 만든 정자와 도깨비를 읽기 전용으로 불러와 배경 대역으로 쓴다(저장하지 않는다)."""
     keep = ('pav_floor', 'pav_column', 'pav_railing', 'pav_frame', 'pav_eaveboard', 'pav_lantern_main', 'pav_lantern_eave')

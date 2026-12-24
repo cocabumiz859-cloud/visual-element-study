@@ -3,7 +3,7 @@ C 소스는 이 파일 안에 문자열로 두고 실행할 때 gcc 로 컴파�
 import os, sys, ctypes as C, hashlib, subprocess, struct, zlib, time, inspect
 import numpy as np
 
-OUT = '/tmp/claude-0/s/291361299020/scratchpad/work/matte'
+OUT = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work'))+'/matte'
 CACHE = OUT+'/cache'; TEX = OUT+'/tex'; PREV = OUT+'/preview'; EXR = OUT+'/exr'
 for _d in (OUT, CACHE, TEX, PREV, EXR): os.makedirs(_d, exist_ok=True)
 THREADS = 2

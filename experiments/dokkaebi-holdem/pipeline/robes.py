@@ -2,7 +2,7 @@
 로컬 좌표: 원점 = 방석 밑 마루, 얼굴 방향 = -Y. `python robes.py sim <이름>` → sim/<이름>.npz (몸판·소매 격자)"""
 from kit import *
 from skimage import measure
-OUT = os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work')+'/robes/'
+OUT = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work'))+'/robes/'
 
 def smin(a, b, k): h = np.clip(.5+.5*(b-a)/k, 0, 1); return b*(1-h)+a*h-k*h*(1-h)
 def capsule(P, a, b, ra, rb=None):
@@ -90,25 +90,162 @@ def hug(P, key, w, off=.012, it=10):
         d = body_sdf(P, p)-off; g = np.stack([body_sdf(P+X[i], p)-body_sdf(P-X[i], p) for i in range(3)], -1); g /= np.linalg.norm(g, axis=-1, keepdims=True)+1e-9; P = P+g*(np.clip(-d, 0, .05)*w*.8)[..., None]; P = relax(P, w*.55, 3) if k < it-2 else P
     return P
 
+def cling(P, key, w, off, it=9):
+    """표면을 몸(SDF)에서 정확히 off 만큼 떨어지게 양쪽에서 당긴다 → 몸판과 소매가 한 살갗처럼 이어진다."""
+    p = POSE[key]; X = np.eye(3)*.004
+    for _ in range(it): g = np.stack([body_sdf(P+X[i], p)-body_sdf(P-X[i], p) for i in range(3)], -1); g /= np.linalg.norm(g, axis=-1, keepdims=True)+1e-9; P = P-g*(np.clip(body_sdf(P, p)-off, -.04, .04)*w*.7)[..., None]
+    return P
+def sew(T, P, side):
+    """소매의 첫 부분을 몸판 표면에 꿰맨다: 진동선에서 2mm 올라서고 그 안쪽은 몸판 밑으로 들어간다. 돌려주는 q 는 진동선에서 잰 소매 길이(0..1)"""
+    from mathutils.bvhtree import BVHTree; nv, nu, _ = T.shape; I = np.arange(nv*nu).reshape(nv, nu); tr = BVHTree.FromPolygons(T.reshape(-1, 3).tolist(), np.stack([I[:-1], np.roll(I, -1, 1)[:-1], np.roll(I, -1, 1)[1:], I[1:]], -1).reshape(-1, 4).tolist()); nv, nu, _ = P.shape; t = np.linspace(0, 1, nv)[:, None]*np.ones((1, nu)); a = (np.arange(nu)/nu if side > 0 else 1-np.arange(nu)/nu)[None]*np.ones((nv, 1)); q = t-.050*(.5-.5*np.cos(2*np.pi*a)); w = smooth(1., 0., (q-.085)/(.175-.095*(.5-.5*np.cos(2*np.pi*a)))); off = np.interp(q, [0, .045, .070, .090, .115, .26], [-.016, -.010, -.0035, .0010, .0024, .0060]); P = P.copy()
+    for i, k in np.argwhere(w > .001): h = tr.find_nearest(Vector(P[i, k])); n = np.array(h[1]); c = np.array(h[0]); n = n if n@(c-np.array([0, .03, c[2]*.4+.40])) > 0 else -n; P[i, k] = lerp(P[i, k], c+n*off[i, k], w[i, k])
+    return relax(P, smooth(.110, .15, q)*smooth(.40, .24, q)*.9, 26), q
+def press(T, R, m=.010, lo=.50):
+    """소매 속으로 들어온 몸판을 가까운 쪽으로 밀어낸다: 무릎 옷감은 소매 밑으로, 배 앞은 소매 뒤로. 소매가 무릎에 얹히고, 부리 안쪽이 비어 보인다"""
+    from mathutils.bvhtree import BVHTree; dz, dy = np.zeros(T.shape[:2]), np.zeros(T.shape[:2]); up, dn, bk = Vector((0, 0, 1)), Vector((0, 0, -1)), Vector((0, 1, 0))
+    for s in (-1, 1):
+        P = R[f'sl{s}']; P = P[int(P.shape[0]*lo):]; e = P[-1]-P[-6]; P = np.concatenate([P, (P[-1]+e/(np.linalg.norm(e, axis=-1, keepdims=True)+1e-9)*.030)[None]]); nv, nu, _ = P.shape; I = np.arange(nv*nu).reshape(nv, nu); tr = BVHTree.FromPolygons(P.reshape(-1, 3).tolist(), np.stack([I[:-1], np.roll(I, -1, 1)[:-1], np.roll(I, -1, 1)[1:], I[1:]], -1).reshape(-1, 4).tolist()); l_, h_ = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
+        for i, k in np.argwhere(np.all((T > l_) & (T < h_), -1)):
+            q = Vector(T[i, k]); a, b = tr.ray_cast(q, dn), tr.ray_cast(q, up)
+            if a[0] is None or b[0] is None: continue
+            c = tr.ray_cast(q, bk); d1 = T[i, k, 2]-a[0].z+m; d2 = c[0].y-T[i, k, 1]+m if c[0] is not None else 9.
+            if d2 < d1 and T[i, k, 2] > .20: dy[i, k] = max(dy[i, k], d2)
+            else: dz[i, k] = max(dz[i, k], d1)
+    one = np.ones(dz.shape); f, g = dz.copy(), dy.copy()
+    for _ in range(10): f = np.maximum(relax(f[..., None], one, 2)[..., 0], dz); g = np.maximum(relax(g[..., None], one, 2)[..., 0], dy)
+    T = T.copy(); T[..., 2] = np.maximum(T[..., 2]-f, np.minimum(T[..., 2], .112)); T[..., 1] += g; return T
+def arm_d(P, key):
+    """위팔 살갗까지의 거리(양쪽 중 가까운 쪽)."""
+    p = POSE[key]; b = p['bulk']; e = p['elbow']; return np.minimum(*[capsule(P, (s*p['sh'][0], .03, p['sh'][1]), (s*e[0], e[1], e[2]), .066*b, .060*b) for s in (-1, 1)])
+def dens(P, k=2):
+    """세로·가로 k 배로 촘촘히(3차 보간, 가로 순환)."""
+    from scipy.interpolate import CubicSpline as CS; nv, nu, _ = P.shape; Q = CS(np.arange(nu+1), np.concatenate([P, P[:, :1]], 1), axis=1, bc_type='periodic')(np.arange(nu*k)/k); return CS(np.arange(nv), Q, axis=0)(np.linspace(0, nv-1, (nv-1)*k+1))
+
+# ───────────── 주름 조각: 재단선을 따라 놓은 굵은 주름 → 잔주름. 등성이 한쪽은 가파르고 그 밑에 골이 진다 ─────────────
+def untangle(P, it=8, lo=.42):
+    """주름이 겹쳐 뒤집히거나 뭉친 칸만 찾아 편다(골 끝에서 삐져나오던 구겨진 조각)"""
+    from scipy.ndimage import gaussian_filter as gf, maximum_filter as mx; md = ('nearest', 'wrap')
+    for _ in range(it):
+        n = np.cross(np.gradient(P, axis=0), np.roll(P, -1, 1)-np.roll(P, 1, 1)); ar = np.linalg.norm(n, axis=-1, keepdims=True); n /= ar+1e-12; m = np.stack([gf(n[..., i], 3., mode=md) for i in range(3)], -1); m /= np.linalg.norm(m, axis=-1, keepdims=True)+1e-9; bad = (n*m).sum(-1) < lo
+        for k in (0, 1): f = (n*np.roll(n, 1, k)).sum(-1) < .25; f[0] &= k > 0; bad |= f
+        bad[:2] = bad[-2:] = False
+        if not bad.any(): break
+        P = relax(P, np.clip(gf(mx(bad.astype(float), size=(9, 9), mode=md), 2., mode=md), 0, 1), 14)
+    return P
+
+class Sculpt:
+    def __init__(s, key, R):
+        from scipy.spatial import cKDTree; from mathutils.bvhtree import BVHTree
+        s.key, s.P, s.N, s.D = key, R, {}, {}
+        for n, P in R.items(): q = np.cross(np.roll(P, -1, 1)-np.roll(P, 1, 1), np.gradient(P, axis=0)); q /= np.linalg.norm(q, axis=-1, keepdims=True)+1e-12; s.N[n] = q*(-1 if n == 'torso' else 1); s.D[n] = np.zeros(P.shape[:2])
+        s.names = list(R); s.kd = cKDTree(np.concatenate([R[n].reshape(-1, 3) for n in s.names])); s.kn = np.concatenate([s.N[n].reshape(-1, 3) for n in s.names]); V, F, s.of, o = [], [], [], 0
+        for n in s.names: P = R[n]; nv, nu, _ = P.shape; I = np.arange(nv*nu).reshape(nv, nu); F.append(np.stack([I[:-1], np.roll(I, -1, 1)[:-1], np.roll(I, -1, 1)[1:], I[1:]], -1).reshape(-1, 4)+o); V.append(P.reshape(-1, 3)); o += nv*nu; s.of.append(sum(len(f) for f in F))
+        s.tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F).tolist())
+    def at(s, x, z): h = s.tree.ray_cast(Vector((x, -1.2, z)), Vector((0, 1, 0))); return None if h[0] is None else np.array(h[0])
+    def crease(s, side, z):
+        """그 높이에서 몸판이 소매 밑으로 들어가는 자리의 x."""
+        for x in np.arange(.06, .40, .004):
+            h = s.tree.ray_cast(Vector((side*x, -1.2, z)), Vector((0, 1, 0)))
+            if h[0] is not None and h[2] >= s.of[0] and h[0].y > -.24: return side*x
+        return side*.22
+    def sl(s, side, a, t):
+        """소매 위의 점. a: 0 위 · .25 앞 · .5 밑 (좌우 같은 뜻)"""
+        P = s.P[f'sl{side}']; nv, nu, _ = P.shape; a = (a if side > 0 else 1-a) % 1*nu; t = np.clip(t, 0, 1)*(nv-1); i, j = int(t), int(a); f, g = t-i, a-j; i2, j2 = min(i+1, nv-1), (j+1) % nu; j %= nu; return (P[i, j]*(1-g)+P[i, j2]*g)*(1-f)+(P[i2, j]*(1-g)+P[i2, j2]*g)*f
+    def fold(s, pts, H, W, turn=1, tin=.14, tout=.5, soft=1.0, steep=.50, trough=.48, mouth=.42, on=None, wob=.30, ph=0.):
+        """pts: 표면 근처의 길(3D). H 높이, W 반폭(m), turn: 가파른 쪽. mouth: 당겨진 시작점의 좁은 정도"""
+        pts = [q for q in pts if q is not None]
+        if len(pts) < 2: return
+        n = 56; Q = catmull(pts, n) if len(pts) > 2 else np.linspace(pts[0], pts[1], n); Q = np.asarray(Q); _, k = s.kd.query(Q, 6); Nn = s.kn[k].mean(1); from scipy.ndimage import gaussian_filter1d as gf; Nn = gf(Nn, 3, axis=0, mode='nearest'); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True)+1e-9
+        T = np.gradient(Q, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)+1e-9; B = np.cross(T, Nn)*turn; B /= np.linalg.norm(B, axis=1, keepdims=True)+1e-9; u_ = np.linspace(0, 1, n); ph = ph or float(np.abs(pts[0]).sum()*97 % 6.28); Q = Q+B*(W*wob*np.sin(u_*7.5+ph)*np.sin(u_*np.pi))[:, None]; L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; Ln = L_[-1]; lo, hi = Q.min(0)-3.2*W, Q.max(0)+3.2*W
+        for nm in (on or s.names):
+            P = s.P[nm]; m = np.all((P > lo) & (P < hi), -1)
+            if not m.any(): continue
+            X = P[m]; NX = s.N[nm][m]; i = np.concatenate([((X[c:c+20000, None]-Q[None])**2).sum(-1).argmin(1) for c in range(0, len(X), 20000)]); r = X-Q[i]; al = (r*T[i]).sum(1); t = (L_[i]+al)/Ln; over = np.maximum(np.maximum(-t, t-1), 0)*Ln; t = np.clip(t, 0, 1); w = W*(mouth+(1-mouth)*t**.65); q = (r*B[i]).sum(1)/w; up = (r*Nn[i]).sum(1)
+            pr = np.exp(-(q/np.where(q < 0, soft, steep))**2)-trough*np.exp(-((q-1.12)/.46)**2); h = H*smooth(0, tin, t)*smooth(1, 1-tout, t)*(1+.18*np.sin(t*9+ph*2)); s.D[nm][m] += h*pr*np.exp(-(over/w)**2)*smooth(.10, .55, (NX*Nn[i]).sum(1))*np.exp(-(up/.045)**2)
+    def done(s, lim=.020, it=3):
+        R = {}
+        for n, P in s.P.items(): D = np.where(s.D[n] > 0, lim*np.tanh(s.D[n]/lim), lim*.7*np.tanh(s.D[n]/lim/.7)); R[n] = relax(P+s.N[n]*D[..., None], np.full(P.shape[:2], .18 if n == 'torso' else .34), it)
+        return R
+
+def tailor(key, R, seam):
+    """옷마다의 주름. 허생원: 바스락거리는 모시(또렷하고 많은 주름) · 각시: 두꺼운 비단 · 범 영감: 솜 누비(적고 통통한 주름). 점은 앞에서 본 (x, z)"""
+    S = Sculpt(key, R); r = np.random.default_rng(dict(yangban=4, gaksi=8, beom=12)[key]); sx, sz = POSE[key]['sh']; ex, _, ez = POSE[key]['elbow']; hz = POSE[key]['hand'][2]; hh, ww = dict(yangban=(1., 1.), gaksi=(1.05, 1.08), beom=(1.35, 1.65))[key]; few = key == 'beom'; st = 2 if few else 1; zb = dict(yangban=.612, gaksi=.640, beom=.60)[key]
+    for s in (-1, 1):
+        j = lambda a=.005: r.uniform(-a, a); A = lambda x, z: S.at(s*x+j(), z+j()); c = lambda z: abs(S.crease(s, z)); K = lambda: (r.uniform(.85, 1.18)*hh, r.uniform(.9, 1.12)*ww); cz = hz+.030; cx = c(cz+.03)   # (cx, cz): 팔오금
+        def F(pts, H, W, tn, **k): a, b = K(); S.fold([A(*q) for q in pts], H*a, W*b, tn*s, **k)
+        # 앞품: 어깨와 진동에서 띠의 매듭 쪽으로 모이는 당김 주름, 띠 밑에서는 부챗살로 벌어진다
+        for p, H, W, tn in [([(sx*.84, sz+.055), (sx*.70, sz+.005), (sx*.50, zb+.052), (sx*.30, zb+.010)], .0105, .020, -1), ([(c(sz-.02)+.016, sz-.004), (sx*.76, sz-.034), (sx*.56, zb+.034), (sx*.42, zb+.008)], .0125, .017, 1), ([(c(sz-.06)+.012, sz-.046), (sx*.80, zb+.030), (sx*.64, zb+.006)], .0090, .013, 1), ([(sx*.60, sz+.062), (sx*.50, sz+.012), (sx*.34, zb+.060), (sx*.16, zb+.014)], .0060, .015, -1),
+                            ([(sx*.44, zb-.008), (sx*.54, zb-.055), (sx*.62, zb-.110), (sx*.66, zb-.170)], .0125, .019, -1), ([(sx*.68, zb-.006), (sx*.78, zb-.045), (sx*.85, zb-.100)], .0095, .015, -1), ([(sx*.22, zb-.010), (sx*.27, zb-.065), (sx*.30, zb-.130)], .0085, .015, -1)][::st]: up = p[0][1] > zb; F(p, H, W, tn, tin=.22 if up else .10, tout=.28 if up else .50, mouth=.85 if up else .42)
+        S.fold([S.at(s*(c(z)+dx), z) for z, dx in ((sz-.052, .010), (zb+.030, .009), (zb-.015, .009), (zb-.065, .010), (cz+.040, .012))], .0150*(1.15 if few else 1), .0175*(1.2 if few else 1), s, tin=.22, tout=.25, mouth=1, soft=1.25, steep=.60, trough=.0, wob=.10, on=[f'sl{s}'])   # 팔과 몸 사이: 소매 쪽에 말린 천 한 줄이 품 위로 겹친다(술띠 끝이 그 밑으로 들어간다)
+        # 위팔: 진동에서 팔오금으로
+        U = lambda f, z: cx+(ex+.055-cx)*f*np.interp(z, [cz, sz], [1, .55])   # 위팔 앞면의 가로 자리(0 안쪽 ~ 1 바깥 윤곽)
+        for p, H, W, tn in [([(.60, sz+.045), (.55, sz-.045), (.38, sz-.130), (.12, cz+.050)], .0135, .019, 1), ([(.26, sz+.012), (.23, sz-.060), (.13, cz+.085)], .0085, .013, 1), ([(.96, sz-.005), (.86, sz-.100), (.62, cz+.085), (.26, cz+.026)], .0130, .021, 1), ([(1.0, sz-.110), (.96, cz+.065), (.70, cz-.004)], .0100, .019, 1)][::1 if key == 'yangban' else 2]:
+            F([(U(f, z), z) for f, z in p], H, W, tn, tin=.16, tout=.26, mouth=.7)
+        # 팔오금: 눌려 접힌 깊은 주름이 부챗살로
+        for p, H, W, tn in [([(.02, cz+.022), (.35, cz+.036), (.74, cz+.060)], .0125, .014, -1), ([(.02, cz+.002), (.36, cz-.008), (.86, cz+.004)], .0160, .018, -1), ([(.00, cz-.016), (.30, cz-.050), (.76, cz-.072)], .0125, .016, -1)][1 if key == 'gaksi' else 0:2 if key == 'gaksi' else 3:st]:
+            F([(U(f, z), z) for f, z in p], H, W, tn, tin=.07, tout=.70, mouth=.5)
+        # 늘어진 소매: 팔오금에서 배래·부리 쪽으로 처지는 큰 주름
+        for p, H, W, tn in [([(1.02, cz-.018), (1.06, cz-.090), (1.18, cz-.160), (1.34, cz-.225)], .0120, .021, 1), ([(.96, cz-.010), (.86, cz-.080), (.84, cz-.160), (.90, cz-.245)], .0165, .025, 1), ([(.84, cz-.006), (.66, cz-.070), (.55, cz-.150), (.51, cz-.240)], .0135, .021, 1), ([(.66, cz-.004), (.46, cz-.066), (.34, cz-.140), (.28, cz-.225)], .0110, .017, 1), ([(.44, cz-.004), (.28, cz-.055), (.18, cz-.125), (.14, cz-.19)], .0070, .012, 1)][::st]:
+            F([(f*cx, z) for f, z in p], H, W, tn, tin=.18, tout=.40, mouth=.42)
+        # 잔주름: 큰 주름 사이를 따라 짧고 가늘게
+        for _ in range(dict(yangban=9, gaksi=4, beom=0)[key]): f0, z0 = r.uniform(.05, .75), cz+r.uniform(-.045, .075); d = r.uniform(.12, .26); F([(U(f0, z0), z0), (U(f0+d*.5, z0+(z0-cz)*.3), z0+(z0-cz)*.25), (U(f0+d, z0), z0+(z0-cz)*.6)], .0034, .0068, r.choice((-1, 1)), tin=.3, tout=.6, mouth=.7)
+        for _ in range(dict(yangban=8, gaksi=4, beom=0)[key]): f0 = r.uniform(.15, 1.05); z0 = cz-r.uniform(.015, .10); l_ = r.uniform(.05, .10); F([(f0*cx, z0), (f0*cx*.95, z0-l_*.5), (f0*cx*.93, z0-l_)], .0030, .0070, 1, tin=.3, tout=.6, mouth=.7)
+    # 겉섶: 깃 끝에서 무릎으로 내려가는 겹친 앞자락의 가장자리(얇은 단이 진다)
+    nk = CFG[key]['torso'].get('neck', .105); S.fold([S.at(-nk*x, z) for x, z in ((.80, .535), (.96, .500), (1.04, .455), (1.08, .400))], .0042*(2.2 if few else 1), .012*ww, 1, tin=.05, tout=.1, soft=2.2, steep=.22, trough=.30, mouth=1, wob=.12)
+    # 진동 솔기: 가는 골과 홈질에 오그라든 잔주름
+    for n, q in seam.items(): S.D[n] *= .12+.88*smooth(.100, .175, q); nu = q.shape[1]; a = np.arange(nu)/nu*2*np.pi; pk = np.sin(a*19+1.7*np.sin(a*3+r.uniform(0, 6)))*.5+np.sin(a*31+r.uniform(0, 6))*.3; S.D[n] += -.0016*np.exp(-((q-.100)/.0085)**2)+.0013*(1. if not few else .6)*pk*np.exp(-((q-.128)/.024)**2)
+    # 어깨 비탈에서 솔기를 넘어 위팔로 흘러내리는 넓은 주름: 두 천에 함께 놓여 솔기에서 끊기지 않는다
+    for s in (-1, 1):
+        for p, H, W, tn in [([(.55, .080), (.92, .048), (1.13, -.010), (1.16, -.085)], .0085, .0235, 1), ([(.80, .034), (1.00, -.004), (1.05, -.070)], .0060, .0165, 1)][::st]: S.fold([S.at(s*sx*x+r.uniform(-.004, .004), sz+dz) for x, dz in p], H*hh, W*ww, tn*s, tin=.34, tout=.42, mouth=.60, soft=1.3, steep=.62, trough=.34, wob=.16)
+    # 띠 아래로 풀리는 세로 주름
+    j = lambda a=.005: r.uniform(-a, a)
+    for x in ((-.020, .034) if not few else (.0,)): S.fold([S.at(x*.86+j(), zb-.006), S.at(x+j(), zb-.060), S.at(x*1.10+j(), zb-.115), S.at(x*1.18+j(), zb-.175)], .0060*hh*r.uniform(.8, 1.2), .014*ww*r.uniform(.9, 1.2), 1 if x > 0 else -1, tin=.10, tout=.45, mouth=.35)
+    if not few:   # 띠에 물린 잔주름: 위는 볼록하게 부풀고 아래로 흩어진다
+        for i, x in enumerate(np.linspace(-.165, .165, 19)): x += j(.005); up, dn = r.uniform(.022, .050), r.uniform(.028, .062); S.fold([S.at(x*1.04, zb+up), S.at(x, zb), S.at(x*1.05+j(.004), zb-dn)], .0050*hh*r.uniform(.6, 1.25), .0072*ww*r.uniform(.8, 1.2), r.choice((-1, 1)), tin=.45, tout=.5, mouth=1, on=['torso'])
+    return S.done()
+def cavity(P):
+    """골진 정도 0..1(이웃 평균보다 꺼진 깊이): 정점색 B 로 나가 주름 골을 어둡게 한다"""
+    n = np.cross(np.roll(P, -1, 1)-np.roll(P, 1, 1), np.gradient(P, axis=0)); n /= np.linalg.norm(n, axis=-1, keepdims=True)+1e-12; c = P.reshape(-1, 3).mean(0); n = n*(1 if (n*(P-P.mean(1, keepdims=True))).sum() > 0 else -1); one = np.ones(P.shape[:2]); A = relax(P, one, 7); B = relax(A, one, 45); q = ((A-P)*n).sum(-1)/.0015*.55+((B-A)*n).sum(-1)/.0052*.80; return relax(np.clip(q, 0, 1)[..., None], one, 1)[..., 0]
+
 GOOD = {'beom': -1, 'yangban': 1}   # 어깨가 제대로 붙은 쪽(x 부호)
-def load(key):
-    """시뮬레이션 결과를 다듬는다: 어깨 이음매는 크게 평활하고 소매 시작은 몸판 안으로 집어넣는다."""
+_R = {}
+def load(key, folds=True):
+    """시뮬레이션 결과를 다듬는다: 진동(어깨 이음매)을 한 살갗으로 잇고, 격자를 촘촘히 한 뒤 주름을 조각한다."""
+    if (key, folds) in _R: return {k: v.copy() for k, v in _R[key, folds].items()}
     d = np.load(OUT+f'sim/{key}.npz'); R = {}; sx, sz = POSE[key]['sh']
     for n in d.files:
         P = d[n].astype(float); nv = P.shape[0]; v = np.linspace(0, 1, nv)[:, None]*np.ones((1, P.shape[1]))
         if n == 'torso':
             R[n] = relax(P, np.clip(.05+.9*smooth(.085, .02, v)+.45*smooth(.90, .99, v), 0, 1), 24); m = smooth(.44, .30, v)*smooth(.045, .11, v)*smooth(.42, .74, np.abs(R[n][..., 0])/sx); R[n] = hug(relax(R[n], m, 90), key, smooth(.52, .34, v)*smooth(.05, .12, v), .014)
         else:
-            s = -1 if n == 'sl-1' else 1; P = relax(P, .05+.95*smooth(.26, .10, v), 24); P = relax(P, smooth(.34, .14, v), 90); P = hug(P, key, smooth(.46, .30, v), .021); c = np.array([s*(sx-.085), .028, sz-.020]); P = lerp(P, c, (smooth(.10, .0, v)*.72)[..., None]); R[n] = P
+            s = -1 if n == 'sl-1' else 1; P = relax(P, .05+.95*smooth(.26, .10, v), 24); P = relax(P, smooth(.34, .14, v), 90); P = hug(P, key, smooth(.46, .30, v), .021); R[n] = P
     if key in GOOD: # 한쪽 어깨만 주저앉은 시뮬레이션: 온전한 쪽 어깨를 거울처럼 옮기고, 소맷자락은 제 주름을 그대로 둔다
         g = GOOD[key]; m = np.array([-1., 1, 1]); T = R['torso']; nv, nu, _ = T.shape; v = np.linspace(0, 1, nv)[:, None]; M_ = T[:, (nu//2-np.arange(nu)) % nu]*m; R['torso'] = lerp(T, M_, (smooth(-.05, .05, -g*T[..., 0])*smooth(.62, .40, v))[..., None])
         A, B = R[f'sl{g}'], R[f'sl{-g}']; nv, nu, _ = A.shape; v = np.linspace(0, 1, nv)[:, None]; R[f'sl{-g}'] = lerp(B, A[:, -np.arange(nu) % nu]*m, np.broadcast_to(smooth(.72, .42, v), (nv, nu))[..., None])
-    if key == 'yangban':
-        for s, c in ((1, (.341, -.103, .486)), (-1, (-.306, -.118, .490))):   # 팔오금에 파고든 주름을 편다(깊은 골이 구멍처럼 보인다)
-            P = R[f'sl{s}']; w = np.exp(-(np.linalg.norm(P-np.array(c), axis=-1)/.062)**2); R[f'sl{s}'] = relax(P, np.clip(w*1.25, 0, 1), 130)
-        T = R['torso']; th = np.arctan2(T[..., 1]-.02, T[..., 0]); z = T[..., 2]-(.612+.014*np.sin(th)); r = np.hypot(T[..., 0], T[..., 1]-.02)   # 술띠가 조인 자리: 옷이 오목해지고 잔주름이 모인다
-        k = 1-(.0085*np.exp(-(z/.017)**2)+.0034*np.sin(th*23+np.sin(th*5)*1.4)*np.exp(-(z/.060)**2)*np.clip(np.abs(z)/.012, .25, 1))/np.maximum(r, .05); T[..., 0] *= k; T[..., 1] = (T[..., 1]-.02)*k+.02
-    return R
+    for s in (-1, 1):   # 팔오금에 파고든 골을 펴고(깊은 골이 구멍처럼 보인다) 소매의 자잘한 구김을 고른다: 주름은 뒤에서 새로 놓는다
+        P = R[f'sl{s}']; t = np.linspace(0, 1, P.shape[0])[:, None]*np.ones((1, P.shape[1])); R[f'sl{s}'] = relax(P, smooth(.36, .46, t)*(.75-.45*smooth(.90, 1, t)), 70)
+    # 진동: 몸판은 살에서 14mm, 소매는 솔기에서 2mm 만 올라앉아 이어지고 팔을 따라 서서히 부푼다. 솔기는 바깥 위에서 겨드랑이로 비스듬히 내려간다
+    T = R['torso']; v = np.linspace(0, 1, T.shape[0])[:, None]*np.ones((1, T.shape[1])); R['torso'] = cling(T, key, smooth(.50, .36, v)*smooth(.06, .13, v)*smooth(.040, .020, arm_d(T, key)), .014)
+    for s in (-1, 1):
+        P = R[f'sl{s}']; nv, nu, _ = P.shape; t = np.linspace(0, 1, nv)[:, None]*np.ones((1, nu)); a = (np.arange(nu)/nu if s > 0 else 1-np.arange(nu)/nu)[None]*np.ones((nv, 1)); q = t-.060*(.5-.5*np.cos(2*np.pi*a)); off = np.interp(q, [0, .05, .075, .10, .16, .40], [-.030, -.004, .0110, .0160, .0168, .021]); P = cling(P, key, smooth(.42, .20, t), off); R[f'sl{s}'] = P
+    R = {n: dens(P, 2 if n == 'torso' else 3) for n, P in R.items()}
+    from scipy.spatial import cKDTree; SEAM = {}
+    T = R['torso']; vv = np.linspace(0, 1, T.shape[0])[:, None]; bk = smooth(.09, .20, T[..., 1])*smooth(.12, .22, vv); T = R['torso'] = relax(T, bk*.9, 60)   # 등 쪽은 어느 카메라에도 보이지 않는다: 매끈하게 두어 삼각형을 아낀다
+    ds = np.minimum(*[cKDTree(R[f'sl{s}'].reshape(-1, 3)).query(T.reshape(-1, 3))[0] for s in (-1, 1)]).reshape(T.shape[:2]); hid = smooth(.105, .045, ds)*smooth(.62, .50, vv)*smooth(sz-.030, sz-.085, T[..., 2]); R['torso'] = relax(T, relax(hid[..., None], np.ones(hid.shape), 8)[..., 0], 160)   # 팔에 가린 옆구리: 골에서 삐져나오던 구김을 편다
+    T = R['torso']; n = np.cross(np.gradient(T, axis=0), np.roll(T, -1, 1)-np.roll(T, 1, 1)); n /= np.linalg.norm(n, axis=-1, keepdims=True)+1e-12; R['torso'] = press(T+n*(relax((hid*smooth(.50, .85, np.abs(n[..., 0])))[..., None], np.ones(hid.shape), 6)*.022), R)   # 옆으로 선 면은 소매 속까지 밀어 넣는다: 팔과 몸 사이로 뒤가 비치지 않게
+    for s in (-1, 1): R[f'sl{s}'], SEAM[f'sl{s}'] = sew(R['torso'], R[f'sl{s}'], s)
+    T = R['torso']; nm = lambda P, o: (lambda q: o*q/(np.linalg.norm(q, axis=-1, keepdims=True)+1e-12))(np.cross(np.gradient(P, axis=0), np.roll(P, -1, 1)-np.roll(P, 1, 1))); Tn = nm(T, 1); dv = np.zeros(T.shape[:2])
+    for n, q in SEAM.items(): ds, i = cKDTree(R[n].reshape(-1, 3)).query(T.reshape(-1, 3)); al = (nm(R[n], -1).reshape(-1, 3)[i]*Tn.reshape(-1, 3)).sum(1); qi = q.ravel()[i]; dv = np.maximum(dv, (smooth(.092, .130, qi)*smooth(.42, .30, qi)*smooth(.045, .018, ds)*smooth(.35, .75, al)).reshape(dv.shape))   # 솔기를 지난 몸판은 소매 밑으로 가라앉는다
+    cr = np.zeros(T.shape[:2]); vv = np.linspace(0, 1, T.shape[0])[:, None]
+    for n, q in SEAM.items(): ds, i = cKDTree(R[n].reshape(-1, 3)).query(T.reshape(-1, 3)); qi = q.ravel()[i]; cr = np.maximum(cr, (smooth(.13, .19, qi)*smooth(.62, .50, qi)*smooth(.050, .004, ds)).reshape(cr.shape)*smooth(.62, .50, vv))
+    R['torso'] = T-Tn*(relax(dv[..., None], np.ones(dv.shape), 6)*.0125+relax(cr[..., None], np.ones(cr.shape), 14)*.012)
+    if key == 'yangban': T = R['torso']; th = np.arctan2(T[..., 1]-.02, T[..., 0]); z = T[..., 2]-(.612+.014*np.sin(th)); rr = np.hypot(T[..., 0], T[..., 1]-.02); k = 1-(.0140*np.exp(-(z/.020)**2)-.0070*np.exp(-((z-.050)/.030)**2)-.0040*np.exp(-((z+.055)/.032)**2))/np.maximum(rr, .05); T[..., 0] *= k; T[..., 1] = (T[..., 1]-.02)*k+.02   # 술띠가 조인 자리: 위아래로 옷이 부풀어 오른다
+    if folds: R = {n: untangle(P) for n, P in tailor(key, R, SEAM).items()}; R['torso'] = press(R['torso'], R, .006)   # 주름이 놓인 뒤에도 소매 속은 비어 있어야 한다
+    for _ in range(6 if folds else 0):
+        T = press(R['torso'], R, .004)
+        if np.abs(T-R['torso']).max() < 1e-6: break
+        R['torso'] = T
+    _R[key, folds] = R; return {k: v.copy() for k, v in R.items()}
 
 if __name__ == '__main__':
     if sys.argv[1] == 'sim': simulate(sys.argv[2], *(int(x) for x in sys.argv[3:]))

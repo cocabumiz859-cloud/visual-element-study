@@ -4,7 +4,7 @@ import os, sys, json, glob, hashlib, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); ROOT = os.path.dirname(HERE); OUT = ROOT+'/assets/'; WORK = os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work'); Image.MAX_IMAGE_PIXELS = None
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); ROOT = os.path.dirname(HERE); OUT = ROOT+'/assets/'; WORK = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work')); Image.MAX_IMAGE_PIXELS = None
 PART = WORK+'/scene/parts.json'
 def part(k, v): os.makedirs(os.path.dirname(PART), exist_ok=True); d = json.load(open(PART)) if os.path.exists(PART) else {}; d[k] = v; json.dump(d, open(PART, 'w'))
 def webp(im, name, q=86, size=None, lossless=False, aq=90):
@@ -54,7 +54,7 @@ def half():
     import io; J = []
     for p in sorted(glob.glob(OUT+'*.webp')):
         n = os.path.basename(p)[:-5]; im = Image.open(p)
-        if max(im.size) < 1024 or n.startswith('ui_') or n in ('ink', 'ink_h', 'cards_mini'): continue
+        if max(im.size) < 1024 or n.startswith(('ui_', 'gar_ground_l')) or n in ('env', 'ink', 'ink_h', 'cards_mini'): continue
         J.append((n, p, .71 if n.startswith('sheet_') and not n.endswith('foil') else .5))
     def one(j): n, p, k = j; im = Image.open(p); b = io.BytesIO(); im.resize((round(im.size[0]*k), round(im.size[1]*k)), Image.LANCZOS).save(b, 'WEBP', quality=88 if n.endswith(('_nr', '_nrm', '_orm')) or k > .5 else 84, method=5, alpha_quality=88, exact=True); return n, b.getvalue(), k
     with ThreadPoolExecutor(3) as ex: R = list(ex.map(one, J))
@@ -64,7 +64,9 @@ def half():
     part('half', m); print('half', len(m), '장', round(at/1e6, 2), 'MB')
 
 def manifest():
-    d = json.load(open(PART)); files = {os.path.basename(p): os.path.getsize(p) for p in sorted(glob.glob(OUT+'*')) if not p.endswith('manifest.json')}; skip = lambda f: f.startswith('font_') or f in ('ink.webp', 'half.bin', 'cards_mini.webp'); d['total'] = sum(v for k, v in files.items() if not skip(k)); H = d.get('half', {}); d['totalHalf'] = sum(v for k, v in files.items() if not skip(k) and k[:-5] not in H)+files.get('half.bin', 0); json.dump(d, open(OUT+'manifest.json', 'w'), separators=(',', ':'), ensure_ascii=False); print('manifest', len(files), '파일', round(sum(files.values())/1e6, 1), 'MB')
+    d = json.load(open(PART)); lost = [k for k in ('chars', 'mats', 'scene', 'lm', 'nodes', 'spots', 'ground') if k not in d]
+    if lost: raise SystemExit(f'manifest 에 빠진 조각: {lost} (package.py scene 을 다시 돌릴 것)')
+    files = {os.path.basename(p): os.path.getsize(p) for p in sorted(glob.glob(OUT+'*')) if not p.endswith('manifest.json')}; skip = lambda f: f.startswith('font_') or f in ('ink.webp', 'half.bin', 'cards_mini.webp'); d['total'] = sum(v for k, v in files.items() if not skip(k)); H = d.get('half', {}); d['totalHalf'] = sum(v for k, v in files.items() if not skip(k) and k[:-5] not in H)+files.get('half.bin', 0); json.dump(d, open(OUT+'manifest.json', 'w'), separators=(',', ':'), ensure_ascii=False); print('manifest', len(files), '파일', round(sum(files.values())/1e6, 1), 'MB')
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

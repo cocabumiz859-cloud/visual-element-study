@@ -5,7 +5,7 @@
 
 - 실행: 저장소 루트에서 `npm install && npm run dev` → `/experiments/dokkaebi-holdem/`
 - 조작: 마우스·터치, 또는 `F` 접기 · `C` 체크/콜 · `R` 걸기/올리기(화살표로 액수, `Enter` 로 확인) · `Space` 연출 건너뛰기 · `H` 족보 · `M` 소리 · `Esc` 닫기
-- 도중에 닫아도 판마다 적어 두므로, 다시 열면 `이어서 앉기` 로 그 판부터 칠 수 있습니다 (이 브라우저에만, 이레 동안)
+- 도중에 닫아도 판마다 적어 두므로, 다시 열면 `하던 판 이어 하기` 로 그 판부터 칠 수 있습니다 (이 브라우저에만, 이레 동안)
 - 규칙·AI 시험: `node --test experiments/dokkaebi-holdem/tests/`
 
 ## 무엇이 들어 있나
@@ -29,6 +29,9 @@
 4. 화면은 three.js(WebGL2) 위에 직접 쓴 물리 기반 셰이더: 옻칠 상과 얼음의 평면 반사, 부드러운 등불 그림자, 자개의 박막 간섭, 피사계 심도, 블룸, AgX 톤매핑
 
 기기 성능에 맞춰 해상도와 효과를 스스로 낮춥니다. 설정에서 고정할 수도 있습니다.
+휴대폰은 반으로 줄인 그림 묶음(`assets/half.bin`)을 받아, 내려받는 양이 32MB 에서 16MB 로 줄어듭니다.
+
+다시 만들 때는 `pipeline/` 에서 `table.py`·`characters.py`·`pavilion.py`·`garden.py` 로 모델을 짓고, `bake.py` 로 빛을 구운 뒤, `package.py chars scene env mini half manifest` 로 `assets/` 에 담습니다. 중간 결과는 `pipeline/work/`(환경 변수 `HOLDEM_WORK` 로 바꿀 수 있음)에 쌓입니다. 화면 글을 고쳤다면 `ui_assets.py fonts` 로 글꼴을 다시 추려야 합니다.
 
 ## 폴더
 

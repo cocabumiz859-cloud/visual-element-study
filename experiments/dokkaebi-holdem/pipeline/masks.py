@@ -1,6 +1,6 @@
 """도깨비 셋의 나무탈: 허생원(양반), 연화 각시, 범 영감. `python masks.py [이름|all] [해상도] [studio|night|none]`"""
 from maskkit import *
-OUT = os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work')+'/masks/'
+OUT = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work'))+'/masks/'
 
 def brush(f, pts, w, mirror=False, R=.2, rough=.006, soft=.006, ends=(.03, .12), seed=3, bristle=.0):
     """먹붓 획 마스크 0..1. w: t 에 따른 반폭(q)."""

@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 CW, CH = 768, 1074
-ROOT = '/tmp/claude-0/s/291361299020/scratchpad/work/cards/'
+ROOT = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work'))+'/cards/'
 FONTS = ROOT+'fonts/'
 
 # ───────────────────────── 안료 ─────────────────────────

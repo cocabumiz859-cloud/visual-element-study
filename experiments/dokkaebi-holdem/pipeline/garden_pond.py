@@ -126,21 +126,28 @@ def build_reeds():
 
 # ───────── 얼어붙은 연대 ─────────
 def build_lotus():
-    """얼음을 뚫고 꺾인 연줄기, 고개 숙인 연밥, 쪼그라든 연잎"""
-    rg = np.random.default_rng(111); b, sn = Buf(), Buf(); br = to_lin(np.array(hexc('#5b4028'))); dk = to_lin(np.array(hexc('#33231a')))
+    """얼음을 뚫고 꺾인 연줄기, 고개 숙인 연밥, 서리 맞아 우산처럼 오므라든 연잎. 달빛을 등지고 있어 색은 바랜 갈색에 서리를 듬뿍 섞는다"""
+    from garden_pine import clod
+    rg = np.random.default_rng(111); r2 = np.random.default_rng(112); b, sn = Buf(), Buf(); br, dk, fr = [to_lin(np.array(hexc(h))) for h in ('#b48f60', '#6c5238', '#d8dce0')]; up = np.array([0, 0, 1.])
     for i, (x, y) in enumerate(LOTUS):
-        H = rg.uniform(.26, .70); a = rg.uniform(0, 6.28); d = np.array([math.cos(a), math.sin(a), 0]); d2 = rotz(rg.normal()*.7)@d; kind = [0, 2, 0, 3, 1, 0, 2, 1, 3][i % 9]; o = np.array([x, y, IZ-.02]); ln = rg.uniform(.02, .28)      # 곧게 올라가다 날카롭게 꺾인다
+        H = rg.uniform(.26, .70) if i != 10 else .54+0*rg.random(); a = rg.uniform(0, 6.28); d = np.array([math.cos(a), math.sin(a), 0]); d2 = rotz(rg.normal()*.7)@d; kind = [0, 2, 0, 3, 1, 0, 2, 1, 3][i % 9]; o = np.array([x, y, IZ-.02]); ln = rg.uniform(.02, .28)      # 곧게 올라가다 날카롭게 꺾인다
         e1 = o+d*H*ln+np.array([0, 0, H]); L2 = H*rg.uniform(.45, .85); dip = rg.uniform(.35, 1.05); e2 = e1+(d2*math.cos(dip)-np.array([0, 0, 1.])*math.sin(dip))*L2; e2[2] = max(e2[2], IZ+.05); pts = [o, e1, e2] if kind != 3 else [o, e1]
         if kind == 1: m0 = lerp(e1, e2, .55)+np.array([0, 0, .06*H]); pts = [o, e1, m0, e2-np.array([0, 0, .05*H])]
         if kind == 2: pts = [o, e1, e1+d2*.05-np.array([0, 0, .02])]
-        p = np.vstack([np.linspace(pts[j], pts[j+1], 5 if j == 0 else 3)[:-1] for j in range(len(pts)-1)]+[pts[-1]]); p[1:-1] += rg.normal(size=(len(p)-2, 3))*.0045; V, F, uv, _ = tube(p, np.linspace(.0058, .0042, len(p)), 4, .3, 2., i*.3, None); b.add(V, F, uv, lerp(dk, br, np.clip((V[:, 2:3]-IZ)/.4, 0, 1))*rg.uniform(.8, 1.2)); T_ = unit(p[-1]-p[-2]); M_ = basis_from(T_, spin=rg.uniform(0, 6))
+        p = np.vstack([np.linspace(pts[j], pts[j+1], 5 if j == 0 else 3)[:-1] for j in range(len(pts)-1)]+[pts[-1]]); p[1:-1] += rg.normal(size=(len(p)-2, 3))*.0045; rs = np.linspace(.0098, .0070, len(p)); V, F, uv, _ = tube(p, rs, 5, .3, 2., i*.3, None); k = np.minimum(np.arange(len(V))//6, len(p)-1); lit = smooth(.1, .9, (V[:, 2]-p[k, 2])/rs[k])*np.minimum(1, np.linalg.norm(np.gradient(p, axis=0)[:, :2], axis=1)/.03)[k]     # lit: 비스듬한 줄기 위쪽에 앉은 서리
+        b.add(V, F, uv, lerp(lerp(dk, br, np.clip((V[:, 2:3]-IZ)/.35, .15, 1))*rg.uniform(.85, 1.15), fr, .18+.55*lit[:, None])); T_ = unit(p[-1]-p[-2]); M_ = basis_from(T_, spin=rg.uniform(0, 6))
         if kind in (0, 1):          # 연밥
-            R = rg.uniform(.034, .048); prof = [(.010, 0), (.45*R, .12*R), (.80*R, .65*R), (1.0*R, 1.15*R), (1.04*R, 1.30*R), (.96*R, 1.36*R), (.45*R, 1.30*R), (.004, 1.28*R)]; P, uv = lathe_arr(prof, 10, .4, rfun=lambda TH, K, R_, Z: R_*(1+.07*np.sin(5*TH+i)+.05*np.sin(3*TH))); c = np.repeat(np.array([.8, .9, 1., 1.05, 1.1, .75, .55, .5]), 11)[:, None]*lerp(dk, br, .6); q = P.reshape(-1, 3)@M_.T+p[-1]; b.add(q, quads(8, 11), uv.reshape(-1, 2), c)
-            tp = q[q[:, 2] > q[:, 2].max()-.55*(np.ptp(q[:, 2]))]; c0 = np.array([q[:, 0].mean(), q[:, 1].mean()]); t = np.linspace(0, 2*np.pi, 11)[:-1]; r = R*.95; puff(sn, np.c_[c0[0]+r*np.cos(t)*(1+.15*np.sin(2*t+i)), c0[1]+r*.9*np.sin(t)], lambda P, z=q[:, 2].max(): np.full(len(P), z-.016), .024, r*.8, r*.62, i, .003, grid=r)
-        elif kind == 2:             # 오그라든 연잎: 우산처럼 축 늘어진 주름
-            R = rg.uniform(.11, .17); a_ = np.linspace(0, 2*np.pi, 17); rr = np.linspace(.05, 1, 5); c0 = p[-1] if len(pts) > 3 else p[-1]; P = np.array([np.stack([R*r*np.cos(a_)*(.62+.20*np.sin(3*a_+i)), R*r*np.sin(a_)*(.62+.2*np.cos(2*a_+i)), -R*(.15*r+.85*r**2*(.75+.30*np.sin(4*a_+i)+.18*np.sin(9*a_)))], -1) for r in rr]); P[:, -1] = P[:, 0]; b.add(P.reshape(-1, 3)+c0+np.array([0, 0, .01]), quads(5, 17), None, np.repeat(lerp(br*.95, dk, rr[:, None]), 17, 0)*(1+.35*np.sin(np.tile(a_, 5)*8)[:, None])); t = np.linspace(0, 2*np.pi, 13)[:-1]; puff(sn, np.c_[c0[0]+R*.42*np.cos(t)*(1+.2*np.sin(3*t)), c0[1]+R*.40*np.sin(t)], lambda P, c0=c0: c0[2]-.9*((P-c0[:2])**2).sum(1)/R, .022, .05, .045, i, .004, grid=.06)
+            R = rg.uniform(.034, .048); prof = [(.010, 0), (.45*R, .12*R), (.80*R, .65*R), (1.0*R, 1.15*R), (1.04*R, 1.30*R), (.96*R, 1.36*R), (.45*R, 1.30*R), (.004, 1.28*R)]; P, uv = lathe_arr(prof, 10, .4, rfun=lambda TH, K, R_, Z: R_*(1+.07*np.sin(5*TH+i)+.05*np.sin(3*TH))); c = np.repeat(np.array([.8, .9, 1., 1.05, 1.1, .75, .55, .5]), 11)[:, None]*lerp(dk, br, .75); n = (P*np.array([1, 1, 0])).reshape(-1, 3)@M_.T/R; q = P.reshape(-1, 3)@M_.T+p[-1]; b.add(q, quads(8, 11), uv.reshape(-1, 2), lerp(c, fr, np.clip(.16+.62*smooth(.1, .9, n[:, 2:3])+.25*(np.repeat(np.arange(8), 11) == 4)[:, None], 0, .8)))
+            c0 = np.array([q[:, 0].mean(), q[:, 1].mean()]); t = np.linspace(0, 2*np.pi, 11)[:-1]; r = R*1.02; puff(sn, np.c_[c0[0]+r*np.cos(t)*(1+.15*np.sin(2*t+i)), c0[1]+r*.9*np.sin(t)], lambda P, z=q[:, 2].max(): np.full(len(P), z-.016), .030, r*.8, r*.62, i, .003, grid=r)
+        elif kind == 2:             # 오므라든 연잎: 잎맥을 따라 접히며 축 늘어진 우산. 등마루와 가장자리에 서리, 위에는 눈
+            R = rg.uniform(.11, .17)+.03; nu = 22; ph, tl = r2.uniform(0, 6.28), r2.uniform(.18, .42); Mt = basis_from((math.cos(ph)*tl, math.sin(ph)*tl, 1.)); a_ = np.linspace(0, 2*np.pi, nu); rr = np.array([.03, .28, .52, .74, .90, 1.]); A, Q = np.meshgrid(a_, rr); fd = np.abs(np.sin(3.5*A+ph)); nz = gn3(np.stack([np.cos(A)*Q*2.2+i, np.sin(A)*Q*2.2, Q], -1), 21); nz[:, -1] = nz[:, 0]
+            rho = R*(.06+.84*Q**.85)*(1-.34*Q*(1-fd))*(1+.10*np.sin(2*A+ph))*(1-.10*(Q > .95))*(1+.16*nz*Q); zz = -R*(.05*Q+.90*Q**2.1*(.66+.34*(1-fd))+.16*nz*Q*Q); c0 = p[-1]+up*.010; P = np.stack([rho*np.cos(A), rho*np.sin(A), zz], -1)@Mt.T+c0; P[:, -1] = P[:, 0]
+            c = lerp(dk, br*1.1, (.30+.70*fd)[..., None])*(1+.22*np.cos(14*A+2*ph)*Q)[..., None]; f = np.clip(.12+.62*smooth(.70, .20, Q)+.36*smooth(.55, 1., fd)*Q+.42*(Q > .85)+.45*nz, .05, .88); b.add(P.reshape(-1, 3), quads(6, nu, flip=True), None, lerp(c, fr, f[..., None]).reshape(-1, 3))
+            def seat(q, c0=c0, n=Mt[:, 2], R=R): v = q-c0[:2]; Q = np.clip(np.hypot(*v.T)/(.88*R), 0, 1)**1.18; return c0[2]+.004-(v@n[:2])/n[2]-R*(.05*Q+.72*Q**2.1)
+            t = np.linspace(0, 2*np.pi, 13)[:-1]; cx = c0[:2]+Mt[:2, 2]*R*-.10; puff(sn, np.c_[cx[0]+R*.52*np.cos(t)*(1+.18*np.sin(3*t+ph)), cx[1]+R*.50*np.sin(t)*(1+.12*np.cos(2*t+ph))], seat, .036, .062, .045, i, .004, grid=.055)
+        if kind != 2: clod(sn, e1+up*.010, .021, .020, r2, (0, 0), 6, 0, 0., 0.)      # 꺾인 마디에 얹힌 눈
         # 줄기 밑동 둘레의 얼음 테와 눈
-        t = np.linspace(0, 2*np.pi, 9)[:-1]; r = rg.uniform(.028, .055); puff(sn, np.c_[x+WIND[0]*.02+r*np.cos(t)*1.3, y+WIND[1]*.02+r*np.sin(t)], lambda P: np.full(len(P), IZ), .013, r*.9, r*.7, i, .0, sink=.004, grid=r)
+        t = np.linspace(0, 2*np.pi, 9)[:-1]; r = rg.uniform(.028, .055)*1.15; puff(sn, np.c_[x+WIND[0]*.02+r*np.cos(t)*1.3, y+WIND[1]*.02+r*np.sin(t)], lambda P: np.full(len(P), IZ), .016, r*.9, r*.7, i, .0, sink=.004, grid=r)
     o = [b.build('gar_lotus', M('gar_reed'), 'yard'), sn.build('gar_lotus_snow', M('gar_snowcap'), 'yard')]; print('lotus', {x.name: tris([x]) for x in o}); return o
 
 # ───────── 징검돌 ─────────

@@ -53,6 +53,8 @@ export class Stage {
   }
   relayout() {
     const e = this.eng; this.layout = makeLayout(e.w / Math.max(1, e.h)); const L = this.layout; for (let i = 1; i < 4; i++) { this.spirits[i].place(L.ang[i], L.cam.pos); this.world.cushion(i, L.ang[i]); }
+    // 세로 화면에서는 큰 등불을 한 뼘 올려, 등불 술이 연화의 불에 닿지 않게 한다
+    const pl = this.world.pivots?.pav_lantern_main0; if (pl) pl.position.y = (pl.userData.y ??= pl.position.y) + (L.port ? .13 : 0);
     this.deck.forEach((c, i) => { c.mesh.position.copy(L.deck.pos).add(V(Math.sin(i * 2.3) * .0016, .0012 + i * .0021, Math.cos(i * 1.7) * .0014)); c.mesh.quaternion.setFromAxisAngle(V(0, 1, 0), Math.sin(i * 5.1) * .035).multiply(L.deck.q); }); if (this.btn) this.moveButton(this.btnSeat, this.clock, 0); if (!this.walking) this.rig.cut(this.rig.name); this.onLayout?.();
   }
   resize(w, h) { const a0 = this.layout.aspect; this.eng.resize(w, h); if (this.deck && Math.abs(w / h - a0) > .01) this.relayout(); }

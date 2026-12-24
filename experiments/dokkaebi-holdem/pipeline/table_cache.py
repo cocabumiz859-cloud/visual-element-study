@@ -1,7 +1,7 @@
 """텍스처 캐시: 그림을 만드는 코드가 바뀌지 않았고 PNG 가 있으면 다시 만들지 않는다."""
 import os, json, hashlib, inspect, time
 
-OUT = '/tmp/claude-0/s/291361299020/scratchpad/work/table/'
+OUT = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work'))+'/table/'
 TEX = OUT+'tex/'; PRE = OUT+'preview/'; DL = OUT+'dl/'
 for d in (TEX, PRE, DL): os.makedirs(d, exist_ok=True)
 _J = TEX+'.cache.json'

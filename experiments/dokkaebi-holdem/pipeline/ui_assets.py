@@ -1,7 +1,7 @@
 """화면용 에셋: 글꼴 추리기(쓰는 글자만 woff2) · 먹 붓자국 · 자개 테 · 엽전 그림. `python ui_assets.py [fonts|ink|frame|coinicon]`"""
 import os, sys, glob, re
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); OUT = ROOT+'/assets/'; WORK = os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work')
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); OUT = ROOT+'/assets/'; WORK = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work'))
 FONTS = dict(font_title='SongMyung-Regular', font_body='GowunBatang-Regular', font_bold='GowunBatang-Bold', font_heo='YeonSung-Regular', font_gaksi='NanumBrushScript-Regular', font_beom='EastSeaDokdo-Regular', font_hanja='../pavilion/fonts/YujiSyuku-Regular')
 
 def fonts():

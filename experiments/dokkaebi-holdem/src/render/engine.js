@@ -23,7 +23,7 @@ export class Engine {
     r.autoClear = false; r.outputColorSpace = T.LinearSRGBColorSpace; r.toneMapping = T.NoToneMapping; r.info.autoReset = false; r.setPixelRatio(1);
     this.canvas = canvas; this.scene = new T.Scene(); this.fx = new T.Scene(); this.scene.matrixWorldAutoUpdate = true;
     TEX.init = t => this.r.initTexture(t); this.camera = new T.PerspectiveCamera(45, 16 / 9, .05, 900); this.camera.layers.enable(LAYER.OUTDOOR);   // REFLECT 만 켠 물체(불꽃의 반영)는 거울 속에서만 보인다
-    this.casters = []; this.lites = []; this.look = { exposure: 1.5, focus: 2.3, range: 1.15, aperture: .010, maxBlur: 9, bloom: .055, bloomThr: 0, vignette: .32, sat: 1.12, contrast: 1.10, grain: .020, ca: .0011, tint: new T.Vector3(1, 1, 1), lift: new T.Vector3(0, 0, 0), fade: 0, warmHi: .06, coolLo: .05 };
+    this.casters = []; this.lites = []; this.look = { exposure: 1.5, focus: 2.3, range: 1.15, aperture: .010, maxBlur: 9, bloom: .055, bloomThr: 0, vignette: .32, sat: 1.12, contrast: 1.10, grain: .020, ca: .0004, tint: new T.Vector3(1, 1, 1), lift: new T.Vector3(0, 0, 0), fade: 0, warmHi: .06, coolLo: .05 };
     this.fsq = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))); this.fsq.frustumCulled = false; this.fsqCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.fsqScene = new T.Scene(); this.fsqScene.add(this.fsq);
     this.reflPlane = null; this.reflectOutdoor = false; this.scaleAuto = 1; this.auto = true; this._ft = []; this.frame = 0;
     this._initShadow(); this._initPasses(); this.setTier(tier);

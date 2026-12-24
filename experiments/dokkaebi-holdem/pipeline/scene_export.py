@@ -2,7 +2,7 @@
 from kit import *
 import layout as L, pack
 from PIL import Image
-WORK = os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work'); Image.MAX_IMAGE_PIXELS = None
+WORK = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work')); Image.MAX_IMAGE_PIXELS = None
 EXTRA = ('emit', 'pearl', 'glow', 'gold', 'leaf', 'mask')
 RAW = {'tab_rim': ('col', 'nrm', 'orm', 'pearl', 'glow'), 'tab_cloth': ('col', 'nrm', 'orm', 'gold', 'leaf'), 'gar_ice': ('nrm', 'mask')}   # 전용 셰이더가 채널을 직접 읽는 것들
 CAP = {'tab_rim': 8192, 'tab_cloth': 2048, 'tab_body': 2048, **{k: 512 for k in ('gar_onggi', 'gar_tile', 'gar_oldwood', 'gar_needle', 'gar_reed', 'gar_lattice', 'pav_straw', 'pav_brass', 'pav_lacquer', 'pav_ice', 'tab_brass', 'tab_bronze', 'tab_misc', 'tab_wing', 'tab_celadon', 'tab_club', 'tab_juchil')}, 'gar_glow': 128, 'gar_petal': 256, 'pav_tassel': 256}
@@ -45,12 +45,12 @@ def textures(m, J, OUT):
 
 # 경량화 허용 오차(m): (본 화면, 거울·저사양)
 TOL = {'tab': dict(near=(.0003, .003), far=(.0006, .005)), 'pav': dict(near=(.0008, .007), far=(.0016, .014)), 'gar': dict(near=(.003, .020), far=(.008, .050)),
-       'gar_petal': dict(near=(.0010, .012), far=(.0025, .030)), 'gar_feather': dict(near=(.0006, .008), far=(.0012, .020)), 'gar_plumbark': dict(near=(.0012, .014), far=(.0030, .030)), 'gar_lattice': dict(near=(.0010, .010), far=(.0020, .020))}
+       'gar_petal': dict(near=(.0010, .012), far=(.0025, .030)), 'gar_feather': dict(near=(.0006, .008), far=(.0012, .020)), 'gar_plumbark': dict(near=(.0012, .014), far=(.0030, .030)), 'gar_lattice': dict(near=(.0010, .010), far=(.0020, .020)), 'gar_reed': dict(near=(.002, .007), far=(.004, .011))}
 
 def ground(part, pool):
     """눈밭과 얼음에 덧입히는 또렷한 빛 그림(garden_lightmap.py)"""
     d = WORK+'/garden/tex/gar_ground_'; 
-    if not os.path.exists(d+'lm.json'): return
+    if not os.path.exists(d+'lm.json'): raise SystemExit('눈밭 그림자가 없습니다: garden_lightmap.py 를 먼저 돌릴 것')
     m = json.load(open(d+'lm.json')); pool([((d+f'l{k}.png', f'gar_ground_l{k}'), dict(q=92)) for k in 'ab']); part('ground', dict(rect=m['rect'], A=m['A'], B=m['B']))
 
 def main(part, pool, OUT):

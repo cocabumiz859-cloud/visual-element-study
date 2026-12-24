@@ -5,7 +5,7 @@ import numpy as np
 from kit import *            # noqa: F401,F403  (공용 도구)
 import layout as L
 
-W = '/tmp/claude-0/s/291361299020/scratchpad/work/garden/'
+W = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work'))+'/garden/'
 TEX, PRE, PARTS = W+'tex/', W+'preview/', W+'parts/'
 for _d in (TEX, PRE, PARTS): os.makedirs(_d, exist_ok=True)
 

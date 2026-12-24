@@ -4,7 +4,7 @@
 from garden_util import *
 import argparse
 
-L_WORK = '/tmp/claude-0/s/291361299020/scratchpad/work/'
+L_WORK = os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work'))+'/'
 # 실시간 카메라(src/core/rig.js 의 title·sky)와 경마다 옮겨 가는 달(src/stage.js MOONS): 실제 화면과 같은 구도로 확인한다
 RT = dict(rt=((-6.0, -13.4, .72), (-1.0, 0.0, 1.10), 40.0), sky=((0.0, -1.70, 1.16), (-.16, .90, 1.12), 48.0), dawn=((-.25, -1.85, 1.18), (.25, .60, .92), 49.0))
 WATCH = [(-19, 6.6), (-13, 8.0), (-6.5, 9.2), (1.5, 9.0), (9, 7.4)]; MOON_R = .062

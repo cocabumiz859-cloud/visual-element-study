@@ -11,7 +11,7 @@ const FAR = .42;
 export class Rig {
   constructor(stage) {
     this.stage = stage; this.eng = stage.eng; this.cam = stage.eng.camera; this.pos = V(0, 1.24, 1.86); this.at = V(0, .665, -.55); this.fov = 45; this.focus = 2.2; this.range = 1.15; this.ap = .010; this.far = 1; this.roll = 0;
-    this.mx = this.my = this.sx = this.sy = 0; this.shakeAmt = 0; this.sway = 1; this.name = 'table'; this.job = 0; this._m = new Matrix4(); this._q = new Quaternion();
+    this.mx = this.my = this.sx = this.sy = 0; this.shakeAmt = 0; this.side = this.sideTo = 0; this.sway = 1; this.name = 'table'; this.job = 0; this._m = new Matrix4(); this._q = new Quaternion();
   }
   /** 이름 → {pos, at, fov, focus, range, ap} */
   shot(name) {
@@ -45,6 +45,8 @@ export class Rig {
     const c = this.cam, k = this.stage.reduced ? 0 : 1; this.sx = damp(this.sx, this.mx, 2.4, dt); this.sy = damp(this.sy, this.my, 2.4, dt); this.shakeAmt = Math.max(0, this.shakeAmt - dt * 1.4); const s = this.shakeAmt ** 2 * .050, dist = this.pos.distanceTo(this.at);
     const w = this.sway * k, ox = (Math.sin(t * .31) * .010 + Math.sin(t * .73 + 1) * .004) * w, oy = (Math.sin(t * .42 + 2) * .007 + Math.sin(t * .97) * .0025) * w; const par = Math.min(.085, dist * .024) * k;
     c.position.copy(this.pos); c.up.set(0, 1, 0); const f = this._f || (this._f = V(0, 0, 0)), r = this._r || (this._r = V(0, 0, 0)); f.copy(this.at).sub(this.pos).normalize(); r.crossVectors(f, c.up).normalize(); c.position.addScaledVector(r, this.sx * par + ox + s * Math.sin(t * 61)).addScaledVector(c.up, -this.sy * par * .55 + oy + s * Math.sin(t * 53 + 1)); c.lookAt(this.at.x + s * Math.sin(t * 47) * .6, this.at.y + s * Math.cos(t * 41) * .6, this.at.z); if (this.roll) c.rotateZ(this.roll);
+    // 가로로 든 휴대폰에서 액수 창이 열리면 고개를 조금 돌려, 가려질 도깨비를 창 옆으로 내보낸다
+    this.side = this.stage.reduced ? this.sideTo : damp(this.side, this.sideTo, 5, dt); if (Math.abs(this.side) > 1e-4) c.rotateOnWorldAxis(this._y || (this._y = V(0, 1, 0)), -this.side);
     if (Math.abs(c.fov - this.fov) > 1e-4) { c.fov = this.fov; c.updateProjectionMatrix(); } const L = this.eng.look; L.focus = this.focus; L.range = this.range; L.aperture = this.ap; L.far = this.far; c.updateMatrixWorld();
   }
 }

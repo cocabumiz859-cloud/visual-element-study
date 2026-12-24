@@ -9,7 +9,7 @@ import pavilion_dan as D
 TAU = 2*math.pi
 lin, srgb, hx = K.to_lin, K.to_srgb, K.hexc
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORK = os.path.join(os.environ.get('HOLDEM_WORK', '/tmp/claude-0/s/291361299020/scratchpad/work'), 'pavilion')
+WORK = os.path.join(os.environ.get('HOLDEM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work')), 'pavilion')
 TEX = os.path.join(WORK, 'tex'); FONT = os.path.join(WORK, 'fonts')
 
 
