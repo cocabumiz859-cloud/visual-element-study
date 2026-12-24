@@ -6,7 +6,7 @@ import { parseAll } from '../game/cards.js';
 
 const MINUS = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>', PLUS = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>';
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
-const won = n => Math.round(n).toLocaleString('ko-KR'), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wait = ms => new Promise(r => setTimeout(r, ms));
+const won = n => Math.round(n).toLocaleString('ko-KR'), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ICON = {
   help: '<path d="M5 4.5h9.5a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h9.5M8.6 8h5.2"/>', sound: '<path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z"/><path class="on" d="M15.2 9a4.2 4.2 0 0 1 0 6M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="off" d="m15.5 9.5 5 5m0-5-5 5"/>',
   gear: '<path d="M4 7h9m5 0h2M4 12h3m5 0h8M4 17h8m5 0h3"/><circle cx="15.5" cy="7" r="2"/><circle cx="9.5" cy="12" r="2"/><circle cx="14.5" cy="17" r="2"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>', skip: '<path d="m5 5.5 7.5 6.5L5 18.5zM12.5 5.5 20 12l-7.5 6.5z"/>',
@@ -25,6 +25,7 @@ const NAME = ['나', '허생원', '연화 각시', '범 영감'];
 
 export class Hud {
   constructor(root, { cb = {}, mini = '' } = {}) {
+    this.now = 0; this.jobs = new Set();
     root.parentElement.style.setProperty('--mini', `url(${mini})`); Object.assign(this, { root, cb, v: new Vector3(), seats: [{}, {}, {}, {}], bets: [0, 0, 0, 0], rolls: new Map(), shown: false, turnSeat: -1, says: {}, armed: 0 });
     root.innerHTML = `
       <div class="tag watch" aria-live="polite"><i class="seal"></i><div class="w1"><b></b><span class="hr"></span></div><em class="dots" aria-hidden="true"></em><div class="w2"><small></small><span class="left"></span></div></div>
@@ -41,12 +42,12 @@ export class Hud {
     this.$.tools.addEventListener('click', e => { const b = e.target.closest('button'), t = b?.dataset.t; if (!t) return; if (e.detail) b.blur(); cb.ui?.('uiPress'); if (t === 'help') this.help(); if (t === 'gear') cb.settings?.(); if (t === 'sound') cb.mute?.(); });
     this.$.skip.addEventListener('click', () => { cb.ui?.('uiPress'); cb.skip?.(); });
     // 단추가 나타나자마자 눌린 것은 장면을 넘기려던 손짓이다. 잠깐 기다렸다가 받는다
-    this.$.acts.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !this.req || (e.detail && performance.now() < this.armed)) return; if (b.dataset.x) this._raise(false); else if (b.dataset.a) this._act(b.dataset.a); else if (b.dataset.s) this._step(+b.dataset.s); else if (b.dataset.v) this._amount(+b.dataset.v); }); this.$.range.addEventListener('input', () => this._amount(this._fromT(+this.$.range.value / 1000), true));
+    this.$.acts.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !this.req || (e.detail && performance.now() < this.armed)) return; if (b.dataset.x) this._raise(false); else if (b.dataset.a) this._act(b.dataset.a); else if (b.dataset.s) this._step(+b.dataset.s); else if (b.dataset.v) this._amount(+b.dataset.v); if (e.detail && this.raising) this.$.row.querySelector('.up').focus({ preventScroll: true }); }); this.$.range.addEventListener('input', () => this._amount(this._fromT(+this.$.range.value / 1000), true));
     addEventListener('keydown', e => this._key(e));
   }
   /** 글쇠는 자리(code)로 읽는다: 한글 입력 상태에서도 통한다 */
   _key(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || !this.req || document.querySelector('.sheet')) return; const k = e.code, arrow = /^Arrow/.test(k); if (e.repeat && !arrow) return; const onBtn = e.target.closest?.('button,input'); if ((k === 'Enter' || k === 'Space') && onBtn) return; if (performance.now() < this.armed) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !this.req || document.querySelector('.sheet')) return; const k = e.code, arrow = /^Arrow/.test(k); if (e.repeat && !arrow) return; if ((k === 'Enter' || k === 'Space') && e.target.closest?.('button')) return; if (performance.now() < this.armed) return;
     if (k === 'KeyF') this._act('fold'); else if (k === 'KeyC') this._act('call'); else if (k === 'KeyR') { this._act('raise'); if (this.raising) this.$.row.querySelector('.up').focus({ preventScroll: true }); } else if (k === 'Enter' && this.raising) this._act('raise'); else if (k === 'Escape' && this.raising) this._raise(false); else if (this.raising && arrow) { e.preventDefault(); this._step(/Up|Right/.test(k) ? 1 : -1); }
   }
   show(on) { this.shown = on; this.root.classList.toggle('live', on); this.root.inert = !on; }
@@ -109,21 +110,23 @@ export class Hud {
   // ── 말과 큰 글씨 ──
   /** 말이 끝나기 전에 거둔다 */
   hush(i) { this.says[i]?.el.classList.add('bye'); }
-  say(i, text) { this.says[i]?.el.remove(); const n = this.$.says.appendChild(el(`<p class="say s${i}"><small>${NAME[i]}</small><span></span></p>`)), sp = n.lastChild; [...text].forEach((c, k) => { const s = document.createElement('i'); s.textContent = c; s.style.animationDelay = k * 38 + 'ms'; sp.append(s); }); const o = this.says[i] = { el: n }; setTimeout(() => n.classList.add('bye'), 1700 + text.length * 95); setTimeout(() => { n.remove(); if (this.says[i] === o) delete this.says[i]; }, 2300 + text.length * 95); }
+  say(i, text) { this.says[i]?.el.remove(); const n = this.$.says.appendChild(el(`<p class="say s${i}"><small>${NAME[i]}</small><span></span></p>`)), sp = n.lastChild; [...text].forEach((c, k) => { const s = document.createElement('i'); s.textContent = c; s.style.animationDelay = k * 38 + 'ms'; sp.append(s); }); const o = this.says[i] = { el: n }; this.later(1.7 + text.length * .095, () => n.classList.add('bye')); this.later(2.3 + text.length * .095, () => { n.remove(); if (this.says[i] === o) delete this.says[i]; }); }
   /** 큰 글씨. 가로 화면에서는 하늘 빈자리에 세로로, 세로 화면에서는 등불 자리에 가로로 건다. cat: 족보 번호(별자리), gain: 딴 돈 */
-  async banner({ over = '', main, sub = '', note = '', kind = '', cat = -1, gain = '' }, dur = 2) {
+  banner({ over = '', main, sub = '', note = '', kind = '', cat = -1, gain = '' }, dur = 2) {
     const id = this._bn = (this._bn || 0) + 1, b = this.$.banner, words = main.split(' '); b.className = 'banner'; void b.offsetWidth;
     b.innerHTML = `${cat >= 0 ? `<div class="crest">${starSvg(cat)}</div>` : ''}<div class="tall"><div class="ink"></div><div class="col"><h2>${words.map(w => `<span>${w}</span>`).join(' ')}</h2>${over ? `<p>${over}</p>` : ''}${sub && cat >= 0 ? `<p class="d">${sub.replace(/\d+/g, '<i>$&</i>')}</p>` : ''}</div></div>${gain ? `<b class="gain">${COIN}${gain}<i>냥</i></b>` : ''}${cat >= 0 ? `<small><em>${starSay(cat)}</em></small>` : sub ? `<small>${sub}${note ? `<em>${note}</em>` : ''}</small>` : ''}`;
-    b.style.setProperty('--n', Math.max(...words.map(w => [...w].length))); b.style.setProperty('--w', [...main].length); b.className = `banner on ${kind}${words.length > 1 ? ' two' : ''}${cat >= 0 ? ' starry' : ''}`; this.bnBox = null; await wait(dur * 1000); if (id === this._bn) b.classList.add('bye');
+    b.style.setProperty('--n', Math.max(...words.map(w => [...w].length))); b.style.setProperty('--w', [...main].length); b.className = `banner on ${kind}${words.length > 1 ? ' two' : ''}${cat >= 0 ? ' starry' : ''}`; this.bnBox = null; this.later(dur, () => { if (id === this._bn) b.classList.add('bye'); });
   }
+  /** 다음 장면이 시작되면 앞 장면의 큰 글씨를 거둔다 */
+  unbanner() { this._bn = (this._bn || 0) + 1; this.$.banner.classList.add('bye'); }
   /** 알림은 차례를 지킨다: 앞의 것은 적어도 1.6초 보이고 물러난다. now: 줄을 서지 않고 바로 */
-  toast(t, dur = 2.4, hint = false, now = false) { const q = this._tq ||= []; if (now) q.length = 0; else if (q.length > 2) q.shift(); q.push({ t, dur, hint }); if (!this._tOn || now) this._toast(); else this._tEnd(Math.max(60, 1600 - (performance.now() - this._tAt))); }
+  toast(t, dur = 2.4, hint = false, now = false) { const q = this._tq ||= []; if (now) q.length = 0; else if (q.length > 2) q.shift(); q.push({ t, dur, hint }); if (!this._tOn || now) this._toast(); else this._tEnd(Math.max(.06, 1.6 - (this.now - this._tAt))); }
   _toast() {
-    const x = this._tq.shift(), n = this.$.toast; clearTimeout(this._tt); this._tOn = x; if (!x) return; n.textContent = x.t; n.classList.remove('on'); n.classList.toggle('hint', x.hint); n.classList.toggle('up', this.root.classList.contains('myturn')); void n.offsetWidth; n.classList.add('on'); this._tAt = performance.now();
-    this._tEnd = ms => { clearTimeout(this._tt); this._tt = setTimeout(() => { n.classList.remove('on'); this._tt = setTimeout(() => this._toast(), 240); }, ms); }; this._tEnd(this._tq.length ? Math.min(x.dur * 1000, 1600) : x.dur * 1000);
+    const x = this._tq.shift(), n = this.$.toast; this.jobs.delete(this._tt); this._tOn = x; if (!x) return; n.textContent = x.t; n.classList.remove('on'); n.classList.toggle('hint', x.hint); n.classList.toggle('up', this.root.classList.contains('myturn')); void n.offsetWidth; n.classList.add('on'); this._tAt = this.now;
+    this._tEnd = s => { this.jobs.delete(this._tt); this._tt = this.later(s, () => { n.classList.remove('on'); this._tt = this.later(.24, () => this._toast()); }); }; this._tEnd(this._tq.length ? Math.min(x.dur, 1.6) : x.dur);
   }
   /** 세로 화면에서 내 차례가 되면 단추 자리에 있던 알림을 거두었다가 위에 다시 단다. 차례가 끝날 때는 뜬 자리에 그대로 둔다 */
-  _lift() { const x = this._tOn; if (!x || this.$.toast.classList.contains('up') || !matchMedia('(max-aspect-ratio: 1/1)').matches) return; const left = x.dur - (performance.now() - this._tAt) / 1000; if (left > .6) this._tq.unshift({ ...x, dur: Math.max(1.4, left) }); this._tEnd(0); }
+  _lift() { const x = this._tOn; if (!x || this.$.toast.classList.contains('up') || !matchMedia('(max-aspect-ratio: 1/1)').matches) return; const left = x.dur - (this.now - this._tAt); if (left > .6) this._tq.unshift({ ...x, dur: Math.max(1.4, left) }); this._tEnd(0); }
   /** 화면을 읽어 주는 이에게: 바닥 패와 도깨비의 행동 */
   tell(t) { const n = this.$.sr, s = document.createElement('span'); s.textContent = t + '. '; n.append(s); while (n.children.length > 5) n.firstChild.remove(); }
 
@@ -131,14 +134,19 @@ export class Hud {
   /** 큰 글씨가 차지한 자리: 말은 그 자리를 비켜 앉는다 */
   _banner() { const b = this.$.banner; if (!b.classList.contains('on') || b.classList.contains('bye')) return null; if (this.bnBox && this.frame % 20) return this.bnBox; const o = this.root.getBoundingClientRect(); let l = 1e5, t = 1e5, r = 0, m = 0; for (const c of b.children) { const q = c.getBoundingClientRect(); l = Math.min(l, q.left - o.left); t = Math.min(t, q.top - o.top); r = Math.max(r, q.right - o.left); m = Math.max(m, q.bottom - o.top); } return this.bnBox = [l - 14, t, r + 14, m + 14]; }
   _edges(W, H) { if (this._eW === W && this._eH === H && this.frame++ % 90) return; this._eW = W; this._eH = H; this.frame = 1; const o = this.root.getBoundingClientRect(), a = this.$.watch.getBoundingClientRect(), b = this.$.tools.getBoundingClientRect(); const css = getComputedStyle(document.documentElement), px = k => parseFloat(css.getPropertyValue(k)) || 0; this.edge = { l: a.right - o.left + 12, r: b.left - o.left - 12, y: Math.max(a.bottom, b.bottom) - o.top + 6, L: 8 + px('--sl'), R: W - 8 - px('--sr'), T: 8 + px('--st') }; }
+  /** 화면이 그려지는 동안만 흐르는 시계. 창을 열어 두거나 다른 탭에 다녀와도 읽던 글이 그대로 남는다 */
+  later(s, fn) { const j = { at: this.now + s, fn }; this.jobs.add(j); return j; }
   update(stage, dt) {
+    this.now += dt; for (const j of [...this.jobs]) if (j.at <= this.now && this.jobs.delete(j)) j.fn();
     for (const [n, r] of this.rolls) if (r.t != null && r.t < 1) { r.t = Math.min(1, r.t + dt * 2.4); r.v = r.from + (r.to - r.from) * (1 - (1 - r.t) ** 3); n.textContent = won(r.t >= 1 ? r.to : Math.round(r.v / 10) * 10); if (r.t >= 1) r.v = r.to; }
     if (!this.shown) return; const W = stage.eng.w, H = stage.eng.h, cam = stage.eng.camera, v = this.v, proj = p => { v.copy(p).project(cam); return [(v.x * .5 + .5) * W, (.5 - v.y * .5) * H, v.z < 1]; }, put = (n, x, y) => { n.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; }; this._edges(W, H); const E = this.edge, B = this._banner();
     const wide = W > H, hit = (a, b, m = 0) => a && b && a[0] < b[0] + b[2] + m && b[0] < a[0] + a[2] + m && a[1] < b[1] + b[3] + m && b[1] < a[1] + a[3] + m, Bx = B && [B[0], B[1], B[2] - B[0], B[3] - B[1]];
     for (let i = 1; i < 4; i++) {
       const t = this.tags[i], a = stage.labelAt(i), [x, y, ok] = proj(a.pos); t.style.visibility = ok ? '' : 'hidden'; const w = t.offsetWidth || 90, h = t.offsetHeight || 40; let px = x + (a.side < 0 ? -w : a.side > 0 ? 0 : -w / 2), py = y - h / 2; const over = a.side > 0 ? px + w - E.R : E.L - px; px = clamp(px, E.L, E.R - w);
       // 이름표가 길어 탈 쪽으로 밀려들면 턱 아래로 내린다
-      if (wide && a.side && over > w * .18) { const [, cy] = proj(stage.chestAt(i)); py = Math.max(py, cy - h * .2); } py = clamp(py, px < E.l || px + w > E.r ? E.y + 4 : E.T, H - h - 8); put(t, px, py); t.box = [px, py, w, h]; t.classList.toggle('left', a.side < 0); t.classList.toggle('mid', a.side === 0);
+      if (wide && a.side && over > w * .18) { const [, cy] = proj(stage.chestAt(i)); py = Math.max(py, cy - h * .2); } py = clamp(py, px < E.l || px + w > E.r ? E.y + 4 : E.T, H - h - 8);
+      // 세로 화면: 연 패를 가리지 않게 그 위로 올라앉는다
+      { const s = this.seats[i], open = !wide && a.side && (s.hand || s.equity != null), up = open ? Math.min(0, Math.min(...stage.showTopAt(i).map(p => proj(p)[1])) - h + 3 - py) : 0; t.up = (t.up || 0) + (up - (t.up || 0)) * Math.min(1, dt * 9); py += t.up; } put(t, px, py); t.box = [px, py, w, h]; t.classList.toggle('left', a.side < 0); t.classList.toggle('mid', a.side === 0);
       const s = this.says[i]; if (s) {
         const [sx, sy] = proj(stage.sayAt(i)), sw = s.el.offsetWidth, sh = s.el.offsetHeight; let Y = clamp(sy - sh, E.T, H - sh - 8); const top = Y < E.y, lo = top ? E.l : E.L, hi = top ? E.r : E.R; let X = clamp(sx - sw / 2, lo, Math.max(lo, hi - sw));
         // 모서리 창을 피하느라 제 주인에게서 너무 멀어지면, 한 줄 내려 주인 위에 앉는다

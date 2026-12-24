@@ -7,6 +7,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#04060c">
 <link rel="stylesheet" href="src/ui/hud.css">
+<script>
+// 스크립트를 하나라도 받지 못하면 한 번은 스스로 다시 열고, 그래도 안 되면 알린다
+addEventListener('error', e => {
+  if (e.target?.tagName !== 'SCRIPT') return;
+  try { if (!sessionStorage.getItem('dokkaebi-holdem-again')) { sessionStorage.setItem('dokkaebi-holdem-again', 1); location.reload(); return; } } catch { /* 저장이 막힌 곳 */ }
+  document.getElementById('load').innerHTML = '<p class="err">정자까지 가는 길이 눈에 막혔습니다.<br><small>파일을 다 받지 못했습니다. 연결을 살핀 뒤 다시 열어 주세요.</small></p><button class="big" onclick="location.reload()"><span>다시 불 켜기</span></button>';
+}, true);
+</script>
 </head>
 <body>
 <main id="game">

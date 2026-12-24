@@ -165,7 +165,8 @@ export class Night {
     this.from = from
     this.stacks = from ? from.stacks.slice() : this.seats.map((s) => s.stack)
     this.out = from ? from.out.slice() : []   // 털린 자리, 먼저 털린 순서
-    this.at = null       // 지금 판을 돌리기 직전의 상태. 이것을 적어 두면 여기서부터 이어 칠 수 있다
+    // 이어 칠 자리. 판을 돌리기 직전의 상태이며, 승부가 나면 첫 award 앞에서 다음 판의 것으로 바뀐다. 밤이 끝났으면 null
+    this.at = null
     this.hand = null     // 지금 판의 상태
     // 누구나 본 것만 적어 두는 버릇 장부: 받은 판, 자진해서 들어온 판, 올린 판, 다짜고짜 올인한 판,
     // 플랍 뒤 행동·베팅 횟수, 플랍 뒤 베팅을 마주한 횟수와 그때 접은 횟수
@@ -209,9 +210,19 @@ export class Night {
    * 다만 둘만 남는 순간 그대로 옮기면 방금 빅 블라인드를 낸 사람이 연거푸 또 내는 수가 있다.
    * 그래서 둘이 치는 판에서는 언제나 직전의 빅 블라인드가 버튼(스몰 블라인드)을 넘겨받는다. (대회 규칙과 같다)
    */
-  #nextButton(button) {
-    const alive = this.alive, { bbSeat } = this.hand
+  #nextButton(button, alive = this.alive) {
+    const { bbSeat } = this.hand
     return alive.length === 2 && alive.includes(bbSeat) ? bbSeat : this.#after(button, alive)
+  }
+
+  /** 승부가 난 판의 뒤. 엽전이 아직 날아가는 중에 창을 닫아도 다음 판부터 이어 칠 수 있게 미리 셈해 둔다 */
+  #ahead(stacks) {
+    const h = this.hand, alive = stacks.map((_, i) => i).filter((i) => stacks[i] > 0)
+    if (!stacks[this.hero] || alive.length < 2 || h.no >= this.levels.length * this.handsPerLevel) return null
+    return {
+      handNo: h.no, stacks, button: this.#nextButton(h.button, alive),
+      out: [...this.out, ...this.#broke(stacks)], habits: this.habits.map((x) => ({ ...x })),
+    }
   }
 
   #end(reason) {
@@ -462,31 +473,41 @@ export class Night {
     const plan = h.pots.map(({ amount, eligible }) => {
       const byFold = eligible.length === 1            // 겨룰 사람이 모두 접었다
       const best = byFold ? 0 : Math.max(...eligible.map((s) => evals[s].score))
-      return { amount, byFold, takers: seatsFromLeft.filter((s) => eligible.includes(s) && (byFold || evals[s].score === best)) }
+      const takers = seatsFromLeft.filter((s) => eligible.includes(s) && (byFold || evals[s].score === best))
+      const share = Math.floor(amount / takers.length / UNIT) * UNIT
+      let odd = amount - share * takers.length        // 나누어떨어지지 않는 돈은 버튼 왼쪽부터 10냥씩
+      const parts = takers.map((seat) => {
+        const extra = Math.min(UNIT, odd)
+        odd -= extra
+        return { seat, amount: share + extra }
+      })
+      return { amount, byFold, takers, parts }
     })
+    const after = this.stacks.slice()
+    for (const p of plan) for (const w of p.parts) after[w.seat] += w.amount
+    this.at = this.#ahead(after)
     // sweep: 팟이 여럿인데 한 사람이 모두 가져갈 때 그 합계. unopposed: 승부는 났지만 이 곁 팟만은 겨룰 이가 없었다.
     const sweep = plan.length > 1 && plan.every((p) => p.takers.length === 1 && p.takers[0] === plan[0].takers[0]) ? plan.reduce((a, p) => a + p.amount, 0) : 0
     // 곁 팟부터 나누고 메인 팟을 마지막에.
     for (let potIndex = h.pots.length - 1; potIndex >= 0; potIndex--) {
-      const { amount, byFold, takers } = plan[potIndex]
-      const share = Math.floor(amount / takers.length / UNIT) * UNIT
-      let odd = amount - share * takers.length        // 나누어떨어지지 않는 돈은 버튼 왼쪽부터 10냥씩
-      const winners = takers.map((seat) => {
-        const extra = Math.min(UNIT, odd)
-        odd -= extra
-        this.stacks[seat] += share + extra
-        return { seat, amount: share + extra, stack: this.stacks[seat] }
-      })
+      const { amount, byFold, takers, parts } = plan[potIndex]
+      const winners = parts.map((w) => ({ ...w, stack: this.stacks[w.seat] += w.amount }))
       h.pots[potIndex].amount = 0
       yield { type: 'award', potIndex, amount, winners, eval: byFold ? null : shown(takers[0]), byFold, unopposed: byFold && live.length > 1, sweep, pots: this.#potList() }
     }
     h.put.fill(0)
   }
 
-  /** 빈손이 된 자리를 내보낸다. 같은 판에 여럿이면 판 시작 때 적게 가졌던 쪽이 더 낮은 순위. */
+  /** 이번 판에 빈손이 된 자리. 여럿이면 판 시작 때 적게 가졌던 쪽이 더 낮은 순위라 앞에 온다. */
+  #broke(stacks) {
+    const start = this.hand.startStacks
+    return this.hand.active.filter((s) => stacks[s] === 0).sort((a, b) => start[a] - start[b] || b - a)
+  }
+
+  /** 빈손이 된 자리를 내보낸다. */
   *#bury() {
     const start = this.hand.startStacks
-    const gone = this.hand.active.filter((s) => this.stacks[s] === 0).sort((a, b) => start[a] - start[b] || b - a)
+    const gone = this.#broke(this.stacks)
     const left = this.alive.length
     for (const seat of gone) {
       this.out.push(seat)

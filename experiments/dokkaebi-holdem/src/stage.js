@@ -16,7 +16,7 @@ import { Leaves } from './render/leaves.js';
 import { Clock, Ease, lerp, clamp } from './core/time.js';
 import { makeLayout } from './core/layout.js';
 import { Rig } from './core/rig.js';
-import { LANTERN, EAVE_LANTERNS, CANDLES, FIRE_COLORS, TABLE_Y, RIM_Y, ICE_Y, azel, b2t } from './config.js';
+import { LANTERN, EAVE_LANTERNS, CANDLES, FIRE_COLORS, TABLE_Y, RIM_Y, ICE_Y, azel, b2t, CARD_H } from './config.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const WARM = 1.62;   // 등불의 밝기: 굽기 때의 몇 배로 켤까
@@ -55,7 +55,7 @@ export class Stage {
     const e = this.eng; this.layout = makeLayout(e.w / Math.max(1, e.h)); const L = this.layout; for (let i = 1; i < 4; i++) { this.spirits[i].place(L.ang[i], L.cam.pos); this.world.cushion(i, L.ang[i]); }
     // 세로 화면에서는 큰 등불을 한 뼘 올려, 등불 술이 연화의 불에 닿지 않게 한다
     const pl = this.world.pivots?.pav_lantern_main0; if (pl) pl.position.y = (pl.userData.y ??= pl.position.y) + (L.port ? .19 : 0);
-    this.deck.forEach((c, i) => { c.mesh.position.copy(L.deck.pos).add(V(Math.sin(i * 2.3) * .0016, .0012 + i * .0021, Math.cos(i * 1.7) * .0014)); c.mesh.quaternion.setFromAxisAngle(V(0, 1, 0), Math.sin(i * 5.1) * .035).multiply(L.deck.q); }); if (this.btn) this.moveButton(this.btnSeat, this.clock, 0); if (!this.walking) this.rig.cut(this.rig.name); this.onLayout?.();
+    this.deck.forEach((c, i) => { c.mesh.position.copy(L.deck.pos).add(V(Math.sin(i * 2.3) * .0016, .0012 + i * .0021, Math.cos(i * 1.7) * .0014)); c.mesh.quaternion.setFromAxisAngle(V(0, 1, 0), Math.sin(i * 5.1) * .035).multiply(L.deck.q); }); if (this.btn) this.moveButton(this.btnSeat, this.clock, 0); this.constel.hide(); if (!this.walking) this.rig.cut(this.rig.name); this.onLayout?.();
   }
   resize(w, h) { const a0 = this.layout.aspect; this.eng.resize(w, h); if (this.deck && Math.abs(w / h - a0) > .01) this.relayout(); }
   // ── 이름표 자리 ──
@@ -63,6 +63,8 @@ export class Stage {
   sayAt(i) { const L = this.layout; return this.spirits[i].anchor(L.port ? 1.62 : 1.56); }
   /** 머리의 화면 오른쪽(+)·왼쪽(-)으로 d 미터 떨어진 곳 */
   headSide(i, d) { const r = this._hr || (this._hr = V(0, 0, 0)); r.set(1, 0, 0).applyQuaternion(this.eng.camera.quaternion).setY(0).normalize(); return this.spirits[i].anchor(1.25).addScaledVector(r, d); }
+  /** 열어 보인 두 장의 윗변 가운데 */
+  showTopAt(i) { return [0, 1].map(k => { const h = this.layout.show(i, k); return V(0, CARD_H / 2 * h.s, 0).applyQuaternion(h.q).add(h.pos); }); }
   chestAt(i) { return this.spirits[i].anchor(.62); }
   /** 탈의 한가운데(d: 위로 더한 높이) */
   faceAt(i, d = 0) { const h = this.spirits[i].head.position; return this.spirits[i].anchor(h.y + .22 + d); }
@@ -71,7 +73,7 @@ export class Stage {
   potLabelAt() { const L = this.layout, p = L.pot.clone().add(L.port ? V(.185, 0, -.035) : V(-.215, .0, -.01)); return p.lerp(L.port ? V(0, TABLE_Y, .06) : V(0, TABLE_Y, .01), 1 - this._pa); }
 
   // ── 연출 감독이 부르는 것들 ──
-  moveButton(seat, clock, dur = .7) { const b = this.btn ||= this.world.button; this.btnSeat = seat; if (!b) return; const p = this.layout.button(seat), a = b.position.clone(); if (!dur) { b.position.copy(p); return; } clock.to(dur, (k, t) => { b.position.lerpVectors(a, p, k); b.position.y += .10 * 4 * t * (1 - t); b.rotation.y = k * 6.283; }, { ease: Ease.io3 }); }
+  moveButton(seat, clock, dur = .7) { const b = this.btn ||= this.world.button, id = this._bm = (this._bm || 0) + 1; this.btnSeat = seat; if (!b) return; const p = this.layout.button(seat), a = b.position.clone(); if (!dur) { b.position.copy(p); return; } clock.to(dur, (k, t) => { if (this._bm !== id) return; b.position.lerpVectors(a, p, k); b.position.y += .10 * 4 * t * (1 - t); b.rotation.y = k * 6.283; }, { ease: Ease.io3 }); }
   setHour(h) { this.table.setHour(h, this.clock); }
 /** 달을 하늘에서 옮긴다(방위·고도, 도) */
   moonTo(az, el, dur = 3.2) { const u = this.sky.u.uMoonV.value, a = u.clone(), b = azel(az, el), id = this._mt = (this._mt || 0) + 1; if (!dur) { u.copy(b); return; } this.clock.to(dur, k => { if (id === this._mt) u.lerpVectors(a, b, k).normalize(); }); }

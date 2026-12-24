@@ -88,6 +88,7 @@ async function boot() {
   }
   if (Q.has('dev')) window.__dk = { stage, hud, dir, audio, night, finale, frame, cfg, step: async (sec, dt = 1 / 30) => { for (let i = 0, n = Math.round(sec / dt); i < n; i++) { frame(dt); for (let k = 0; k < 6; k++) await null; if (i % 12 === 0) await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } }, shot: () => { hud.update(stage, 0); stage.render(0); } };
   if (!manual) await wait(1500); if (paused === 'lost') return; boots.set(0);   // 달 뒤에서 잠시 그려 보며 해상도를 맞춘다
+  try { sessionStorage.removeItem('dokkaebi-holdem-again'); } catch { /* 저장이 막힌 곳 */ }
   $('#load').classList.add('off'); meter.stop(); title.classList.add('on'); window.__ready = 1; audio.setScene('title'); window.claude?.hot?.snapshot?.(() => ({ cfg })); addEventListener('pointerdown', () => audio.unlock?.(), { once: true });
   if (!Q.has('noplay')) { title.querySelector('.big').focus({ preventScroll: true }); const k = await start(); audio.unlock?.(); audio.play('uiConfirm'); title.classList.remove('on'); stage.eng.probe(); await night({ kept: k }); }
 }

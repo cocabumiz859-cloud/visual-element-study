@@ -528,3 +528,22 @@ test('이어서 치기: 적어 둔 자리에서 다시 시작하면 같은 판·
   }
   assert.ok(tried > 40, `이어 친 밤 ${tried}`)
 })
+
+test('승부가 나면 첫 award 앞에서 이미 다음 판의 자리가 적혀 있고, 밤이 끝나는 판이면 비어 있다', () => {
+  const seats = [0, 1, 2, 3].map((i) => ({ id: `s${i}`, name: `${i}`, human: !i, stack: 2000 }))
+  let kept = 0, ended = 0, busts = 0, split = 0
+  for (let seed = 1; seed <= 160; seed++) {
+    const night = new Night({ seats, rng: mulberry32(seed), samples: 60 }), rng = mulberry32(seed + 5), it = night.run()
+    let r = it.next(), mark
+    while (!r.done) {
+      const e = r.value
+      if (e.type === 'award') { const at = JSON.stringify(night.at); if (mark === undefined) mark = at; assert.equal(at, mark); if (e.pots.length > 1) split++ }
+      if (e.type === 'bust') busts++
+      if (e.type === 'handStart' && mark !== undefined) { assert.equal(JSON.stringify(night.at), mark); assert.notEqual(mark, 'null'); mark = undefined; kept++ }
+      if (e.type === 'nightEnd') { assert.equal(mark, 'null'); ended++ }
+      const L = e.legal
+      r = it.next(L ? (rng() < .10 && !L.canCheck ? { kind: 'fold' } : rng() < .05 && L.canRaise ? { kind: 'allin', to: L.maxRaiseTo } : rng() < .16 && L.canRaise ? { kind: 'raise', to: L.minRaiseTo } : { kind: L.canCheck ? 'check' : 'call' }) : undefined)
+    }
+  }
+  assert.ok(kept > 400 && ended === 160 && busts > 60 && split > 20, `${kept} ${ended} ${busts} ${split}`)
+})
