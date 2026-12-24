@@ -107,6 +107,8 @@ export class Hud {
   }
 
   // ── 말과 큰 글씨 ──
+  /** 말이 끝나기 전에 거둔다 */
+  hush(i) { this.says[i]?.el.classList.add('bye'); }
   say(i, text) { this.says[i]?.el.remove(); const n = this.$.says.appendChild(el(`<p class="say s${i}"><small>${NAME[i]}</small><span></span></p>`)), sp = n.lastChild; [...text].forEach((c, k) => { const s = document.createElement('i'); s.textContent = c; s.style.animationDelay = k * 38 + 'ms'; sp.append(s); }); const o = this.says[i] = { el: n }; setTimeout(() => n.classList.add('bye'), 1700 + text.length * 95); setTimeout(() => { n.remove(); if (this.says[i] === o) delete this.says[i]; }, 2300 + text.length * 95); }
   /** 큰 글씨. 가로 화면에서는 하늘 빈자리에 세로로, 세로 화면에서는 등불 자리에 가로로 건다. cat: 족보 번호(별자리), gain: 딴 돈 */
   async banner({ over = '', main, sub = '', note = '', kind = '', cat = -1, gain = '' }, dur = 2) {
@@ -140,7 +142,7 @@ export class Hud {
         // 모서리 창을 피하느라 제 주인에게서 너무 멀어지면, 한 줄 내려 주인 위에 앉는다
         if (top && (hi - lo < sw || Math.abs(X + sw / 2 - sx) > sw * .4)) { Y = E.y; X = clamp(sx - sw / 2, E.L, E.R - sw); }
         // 그 자리가 탈을 가리면(좁은 화면) 가슴 앞으로 내린다
-        { const [, my] = proj(stage.faceAt(i)), [, ty] = proj(stage.faceAt(i, .15)); if (Y + sh > ty + (my - ty) * .55 && Y < my) { const [cx, cy] = proj(stage.chestAt(i)); X = clamp(cx - sw / 2, E.L, E.R - sw); Y = Math.min(cy - sh * .2, H - sh - 8); } }
+        { const [, my] = proj(stage.faceAt(i)), [, ty] = proj(stage.faceAt(i, .15)); if (s.low ||= Y + sh > ty + (my - ty) * .55 && Y < my) { const [cx, cy] = proj(stage.chestAt(i)); X = clamp(cx - sw / 2, E.L, E.R - sw); Y = Math.min(cy - sh * .2, H - sh - 8); } }
         if (B && X < B[2] && X + sw > B[0] && Y < B[3]) { if (wide && i !== 1 && B[2] + sw < E.r) X = Math.max(B[2], X); else if (wide && i === 1) { const [cx, cy] = proj(stage.chestAt(i)); X = clamp(cx - sw / 2, E.L, Math.max(E.L, B[0] - sw)); Y = cy - sh / 2; } else Y = B[3]; }
         // 먼저 한 말과 겹치면 그 위(자리가 없으면 아래)에 앉힌다
         if (s.lift == null) { s.lift = 0; for (const k in this.says) { const o = this.says[k].box; if (this.says[k] !== s && o && X < o[0] + o[2] + 10 && o[0] < X + sw + 10 && Y < o[1] + o[3] + 6 && o[1] < Y + sh + 6) s.lift = Math.min(s.lift, o[1] - sh - 6 - Y); } if (Y + s.lift < E.T) s.lift = -s.lift; }

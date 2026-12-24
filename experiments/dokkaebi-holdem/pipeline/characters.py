@@ -314,13 +314,13 @@ def export(key):
     for o, n in zip(robe, ('torso', 'sl-1', 'sl1')):
         P = R[n]; nv, nu = P.shape[:2]; v = np.linspace(0, 1, nv)[:, None]*np.ones((1, nu+1)); a = np.linspace(0, 1, nu+1)[None]*np.ones((nv, 1)); o['sway'] = 'x'; SWAY[o.name] = (smooth(.45, 1, v)*.25 if n == 'torso' else sway_of(v, a)).ravel(); cv = robes.cavity(P); CAV[o.name] = np.concatenate([cv, cv[:, :1]], 1).ravel()
     for o in robe[3:]: vs = np.array(json.loads(o['v'])); nu = len(o.data.vertices)//len(vs); o['sway'] = 'x'; SWAY[o.name] = sway_of(vs[:, None]*np.ones((1, nu)), np.linspace(0, 1, nu)[None]*np.ones((len(vs), 1))).ravel(); CAV[o.name] = (smooth(1., 1-.62*(1-vs.min()), vs)[:, None]*np.ones((1, nu))).ravel()   # 안감은 깊을수록 어둡다
-    fur = [o for o in B+H if o.data.materials and o.data.materials[0].name == 'chr_fur']; cu = rounded_box('cu', .74, .74, .10, .035, 2, None, (0, 0, .05)); Bn = [o for o in B if o not in fur]; Hn = [o for o in H if o not in fur]
-    bake_ao(robe+[mk], [o for o in H if o not in fur]+[cu]); b = join(Bn, f'{key}_trim'); h = join(Hn, f'{key}_hat'); bake_ao([b, h], robe+[mk]); out = [join(robe, f'{key}_robe'), b, h, mk]; fb = [o for o in fur if o.name.startswith('bm_fur')]; fh = [o for o in fur if o not in fb]
+    fur = [o for o in B+H if o.data.materials and o.data.materials[0].name == 'chr_fur']; cu = rounded_box('cu', .74, .74, .10, .035, 2, None, (0, 0, .05)); Bn = [o for o in B if o not in fur]; Hn = [o for o in H if o not in fur]; Hm = [o for o in Hn if o.name.startswith(('bm_wh', 'bm_pipe', 'bm_mouth', 'bm_bowl', 'bm_nd'))]; Hn = [o for o in Hn if o not in Hm]   # 수염과 장죽은 갓이 아니라 탈에 붙는다
+    bake_ao(robe+[mk], [o for o in H if o not in fur]+[cu]); b = join(Bn, f'{key}_trim'); h = join(Hn, f'{key}_hat'); hm = [join(Hm, f'{key}_maskorn')] if Hm else []; bake_ao([b, h]+hm, robe+[mk]); out = [join(robe, f'{key}_robe'), b, h, mk]+hm; fb = [o for o in fur if o.name.startswith('bm_fur')]; fh = [o for o in fur if o not in fb]
     if fb: bake_ao(fb, out[:1], 16, .12); out.append(join(fb, f'{key}_collarfur'))
     if fh: bake_ao(fh, [mk], 16, .10); out.append(join(fh, f'{key}_mane'))
     mk.name = f'{key}_mask'
     for o in out:
-        if o.name.split('_')[1] in ('hat', 'mask', 'mane'): o.data.transform(Matrix.Translation(-Vector(PIVOT)))
+        if o.name.split('_')[1] in ('hat', 'mask', 'maskorn', 'mane'): o.data.transform(Matrix.Translation(-Vector(PIVOT)))
         for m in o.data.materials: print(' ', o.name, m.name)
     import pack; ms = [d for o in out for d in pack.corner_arrays(o)]; sim = pack.simplify; Q = []
     def coarse(a, st): lo, ex = a.min(0), np.maximum(np.ptp(a, 0), 1e-6); return (lo+np.minimum(np.rint((a-lo)/ex*65535/st)*st, 65535)/65535*ex).astype(np.float32)   # 눈에 안 보이는 끝자리를 버려 파일을 줄인다(자리 0.1mm)

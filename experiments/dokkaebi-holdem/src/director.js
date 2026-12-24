@@ -241,10 +241,10 @@ export class Director {
     const at = c => { const h = c.home, out = (c.role === 'board') === mine ? -1 : 1, j = i++ % 2; return v3((j - .5) * .014, out * (CARD_H / 2 + .004 + j * .006), .006).multiplyScalar(h.s).applyQuaternion(h.q).add(h.pos); };
     return this.clock.wait(.42).then(() => this.stage.constel.play(sets.map(g => g.map(at)), col, this.clock, (p, k) => { this.stage.sparks.burst(p, 5, col, { speed: .10, up: .08, life: .9, size: .0024, spread: .006, gain: 4 }); this.audio.play('star', { step: k, pan: clamp(p.x) }); }, slow));
   }
-  /** 빈손이 된 도깨비: 마지막 말, 치솟는 불, 그리고 떨어지는 탈을 따라가는 눈 */
+  /** 빈손이 된 도깨비: 마지막 말, 치솟는 불에 제 패가 타고, 떨어지는 탈을 따라가는 눈 */
   async on_bust(e) {
     this.fast = this.rush = false; this.calm(); if (e.seat === 0) { this.out[0] = true; this.hud.seat(0, { out: true }); return; } const i = e.seat, s = this.sp(i), r = this.stage.rig, pan = this.pan(i); this.hud.seat(i, { act: '', hand: null }); this.hud.cine(true); this.gazeAt(i, this.eye); s.setTell({ pitch: -.04, flare: .3, power: 1.1 }); await r.go('s' + i, .9);
-    this.say(i, 'bust', 1); this.out[i] = true; await this.clock.wait(1.0); s.setTell({ pitch: .10, flare: 1.3, power: 1.6 }); this.audio.play('flameWhoosh', { pan, gain: 1 }); await this.clock.wait(1.1); this.audio.play('flameOut', { pan, gain: 1 }); r.go('f' + i, 1.25); const land = this.stage.collapse(i, this.clock, () => { this.audio.play('knock', { pan, gain: 1, rate: .62 }); this.audio.play('cardSlide', { pan, gain: .5, rate: .6 }); });
+    this.say(i, 'bust', 1); this.out[i] = true; await this.clock.wait(1.5); s.setTell({ pitch: .10, flare: 1.3, power: 1.6 }); this.audio.play('flameWhoosh', { pan, gain: 1 }); this.burnHand(i); await this.clock.wait(1.1); this.audio.play('flameOut', { pan, gain: 1 }); this.hud.hush(i); this.clock.wait(.62).then(() => r.go('f' + i, 1.25)); const land = this.stage.collapse(i, this.clock, () => { this.audio.play('knock', { pan, gain: 1, rate: .62 }); this.audio.play('cardSlide', { pan, gain: .5, rate: .6 }); });
     await land; await this.clock.wait(.15); this.hud.banner({ over: '빈손이 된 도깨비', main: SEATS[i].name, sub: '불이 꺼지고 빈 옷만 남았다', kind: 'bust' }, 2.8); await this.hold(2.3); this.hud.seat(i, { out: true }); this.hud.cine(false); await r.go('table', 1.0);
   }
   async on_handEnd(e) {

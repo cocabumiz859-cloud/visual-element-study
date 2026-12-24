@@ -89,7 +89,7 @@ export class Stage {
   /** 빈손이 된 도깨비: 불이 꺼지고, 옷이 무너지고, 갓이 미끄러지고, 탈이 뒤로 떨어져 하늘을 본다. onLand: 탈이 바닥에 닿는 순간 */
   async collapse(i, clock, onLand) {
     const s = this.spirits[i]; s.want.power = 1; const p = s.anchor(1.0); this.sparks.burst(p, 90, s.color, { speed: .5, up: .7, life: 2.0, size: .0042, spread: .24, gain: 7 }); this.flash(p, s.color, 1.6); await clock.to(.5, k => { s.light = 1 + k * .8; }, { ease: Ease.out }); clock.to(1.25, k => { s.light = 1.8 * (1 - k); }, { ease: Ease.out }); s.want.pitch = .12; s.want.arm = 0; await clock.wait(.25); let hit = false; const p1 = () => { hit = true; this.sparks.burst(s.anchor(.20), 46, [.7, .74, .85], { speed: .40, up: .20, life: 1.5, size: .0036, spread: .4, gain: 1.2, rise: .05 }); this.sparks.burst(s.anchor(.26), 12, s.color, { speed: .3, up: .3, life: 1.3, size: .0036, spread: .1, gain: 4 }); this.shake(.40); onLand?.(); };
-    clock.to(1.55, k => { s.fall = k; }, { ease: Ease.in }); clock.to(.85, k => { s.hatOff = k; }, { ease: Ease.io, delay: .30 }); await clock.to(.95, (k, t) => { s.headDrop = k * .87; if (t >= .72 && !hit) p1(); }, { ease: t => { const b = t < .72 ? (t / .72) ** 2 : 1 - .10 * Math.sin((t - .72) / .28 * Math.PI); return b; }, delay: .2 }); s.alive = false; await clock.wait(.5);
+    clock.to(1.15, k => { s.fall = k; }, { ease: t => t ** 2.4 }); clock.to(.85, k => { s.hatOff = k; }, { ease: Ease.io, delay: .30 }); await clock.to(.95, (k, t) => { s.headDrop = k * .87; if (t >= .72 && !hit) p1(); }, { ease: t => { const b = t < .72 ? (t / .72) ** 2 : 1 - .10 * Math.sin((t - .72) / .28 * Math.PI); return b; }, delay: .2 }); s.alive = false; await clock.wait(.5);
   }
   /** 밤의 끝: 새벽이 오거나, 셋이 사라지거나, 내가 빈손이 되거나 */
   async ending(e, dir) {
