@@ -98,15 +98,17 @@ const SPLIT = [2, 5, 2, 5]   // 큰 닢 하나를 바로 아래 닢으로 바꾸
 export function chipsFor(amount, max = 14) {
   let rest = Math.max(0, Math.floor(amount / UNIT) * UNIT)
   if (!rest) return []
-  const target = Math.min(max, 1 + (max > 14 ? 2.6 : 1.4) * Math.log2(rest / UNIT))   // 자리가 넉넉하면 더 수북하게
+  // 자리가 넉넉하면 더 수북하게. 2,000냥을 넘으면 액수에 비례해 쌓여, 큰돈이 한눈에 커 보인다
+  const roomy = max > 26, R = roomy ? 6 : 3
+  const target = Math.min(max, 1 + (max > 14 ? 2.6 : 1.4) * Math.log2(rest / UNIT) + (roomy ? Math.max(0, rest - 2000) / UNIT * 0.08 : 0))
   const base = COINS.map((v) => { const n = Math.floor(rest / v); rest -= n * v; return n })
   let best = base, bestCost = Infinity
-  // 닢마다 0~2 개까지 헐어 보고 가장 보기 좋은 조합을 고른다.
-  for (let code = 0; code < 81; code++) {
+  // 닢마다 0~2 개(자리가 넉넉하면 5 개)까지 헐어 보고 가장 보기 좋은 조합을 고른다.
+  for (let code = 0; code < R ** 4; code++) {
     const n = base.slice()
     let ok = true
-    for (let i = 0, q = code; i < 4 && ok; i++, q = Math.floor(q / 3)) {
-      const broken = q % 3
+    for (let i = 0, q = code; i < 4 && ok; i++, q = Math.floor(q / R)) {
+      const broken = q % R
       n[i] -= broken
       n[i + 1] += broken * SPLIT[i]
       ok = n[i] >= 0

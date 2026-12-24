@@ -52,7 +52,7 @@ export class Hud {
   }
   show(on) { this.shown = on; this.root.classList.toggle('live', on); this.root.inert = !on; }
   /** 클로즈업 동안 이름표와 숫자를 거둔다 */
-  cine(on) { this.root.classList.toggle('cine', on); }
+  cine(on) { this.cineOn = on; this.root.classList.toggle('cine', on); }
   mute(m) { this.$.tools.querySelector('[data-t=sound]').classList.toggle('mute', m); }
   /** 새 밤: 지난밤의 숫자와 흐려진 이름을 지운다 */
   reset(seats, lv) { this.rolls.clear(); seats.forEach((s, i) => { this.seats[i] = {}; if (i) { this.tags[i].className = `who s${i}`; this.tags[i].querySelector('.ac').textContent = ''; } this.seat(i, { name: s.name, stack: s.stack, dealer: false, folded: false, out: false }); this.bet(i, 0); }); this.pot(0); this.mine(null); this.sweat(false); this.skippable(false); this.$.banner.className = 'banner'; if (lv) this.level(lv); }
@@ -154,7 +154,7 @@ export class Hud {
         // 모서리 창을 피하느라 제 주인에게서 너무 멀어지면, 한 줄 내려 주인 위에 앉는다
         if (top && (hi - lo < sw || Math.abs(X + sw / 2 - sx) > sw * .4)) { Y = E.y; X = clamp(sx - sw / 2, E.L, E.R - sw); }
         // 그 자리가 탈을 가리면(좁은 화면) 가슴 앞으로 내린다
-        { const [, my] = proj(stage.faceAt(i)), [, ty] = proj(stage.faceAt(i, .15)); if (s.low ||= Y + sh > ty + (my - ty) * .55 && Y < my) { const [cx, cy] = proj(stage.chestAt(i)); X = clamp(cx - sw / 2, E.L, E.R - sw); Y = Math.min(cy - sh * .2, H - sh - 8); } }
+        { const [, my] = proj(stage.faceAt(i)), [, ty] = proj(stage.faceAt(i, .15)); if (s.low ||= this.cineOn || Y + sh > ty + (my - ty) * .55 && Y < my) { const [cx, cy] = proj(stage.chestAt(i)); X = clamp(cx - sw / 2, E.L, E.R - sw); Y = Math.min(cy - sh * .2, H - sh - 8); } }
         if (B && X < B[2] && X + sw > B[0] && Y < B[3]) { if (wide && i !== 1 && B[2] + sw < E.r) X = Math.max(B[2], X); else if (wide && i === 1) { const [cx, cy] = proj(stage.chestAt(i)); X = clamp(cx - sw / 2, E.L, Math.max(E.L, B[0] - sw)); Y = cy - sh / 2; } else Y = B[3]; }
         // 먼저 한 말과 겹치면 그 위(자리가 없으면 아래)에 앉힌다
         if (s.lift == null) { s.lift = 0; for (const k in this.says) { const o = this.says[k].box; if (this.says[k] !== s && o && X < o[0] + o[2] + 10 && o[0] < X + sw + 10 && Y < o[1] + o[3] + 6 && o[1] < Y + sh + 6) s.lift = Math.min(s.lift, o[1] - sh - 6 - Y); } if (Y + s.lift < E.T) s.lift = -s.lift; }
@@ -167,7 +167,8 @@ export class Hud {
     if (W > H && this.$.banner.classList.contains('on')) { const [a] = proj(stage.headSide(1, .37)), [b] = proj(stage.headSide(2, -.19)), x = clamp((a + b) / 2 / W, .25, .5); this.bx = this.bx ? this.bx + (x - this.bx) * Math.min(1, dt * 4) : x; this.$.banner.style.setProperty('--bx', `${(this.bx * 100).toFixed(2)}%`); } else this.bx = 0;
     // 액수 창이 열려 있으면 그 밑에 깔리는 액수는 숨긴다
     let P = null; if (this.raising) { if (!this.pn || this.frame % 12 === 0) { const o = this.root.getBoundingClientRect(), r = this.$.raise.getBoundingClientRect(); this.pn = [r.left - o.left, r.top - o.top, r.width, r.height]; } P = this.pn; } const pill = (n, x, y) => { put(n, x, y); const q = n.firstElementChild, w = n.offsetWidth ? q.offsetWidth : 0; const c = !!P && hit([x - w / 2, y - 16, w, 32], P); if (n.cov !== c) n.classList.toggle('cov', n.cov = c); };
-    for (let i = 0; i < 4; i++) if (this.bets[i] > 0) { const [x, y] = proj(stage.betLabelAt(i)); pill(this.betEl[i], x, y); } { const [x, y] = proj(stage.potLabelAt()); pill(this.potEl, x, y); }
+    for (let i = 0; i < 4; i++) if (this.bets[i] > 0) { const [x, y] = proj(stage.betLabelAt(i)); pill(this.betEl[i], x, y); } { // 모인 판돈의 이름표는 더미 바로 옆에 붙고, 세로 화면에서는 들고 있는 내 패를 가리지 않는다
+      const q = this.potEl.firstElementChild, a = stage._pa; let [x, y] = proj(stage.potLabelAt()); this.potEl.classList.toggle('near', !wide && a > .5); x += (wide ? -1 : 1) * a * (q.offsetWidth / 2 + 6); if (!wide && a > .02) { const tops = stage.handTops().map(p => proj(p)[1]); if (tops.length) y = Math.min(y, Math.min(...tops) - q.offsetHeight / 2 - 3); } pill(this.potEl, x, y); }
   }
 
   // ── 겹창 ──

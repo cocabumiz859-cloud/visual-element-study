@@ -18,14 +18,19 @@ export class Rig {
     const L = this.stage.layout, S = this.stage.spirits, d = (p, a) => p.distanceTo(a), port = L.port, tall = L.aspect < 1.02;
     if (name === 'title') return tall ? { pos: V(-4.2, .95, 14.8), at: V(-.35, 1.75, 0), fov: 50, focus: 14.9, range: 9, ap: .0018, far: .16 } : { pos: V(-3.4, .71, 13.8), at: V(-1.0, 1.19, 0), fov: 40.5, focus: 13.8, range: 8, ap: .0018, far: .16 };
     if (name === 'sky') return { pos: port ? V(0, 1.55, 2.35) : V(0, 1.16, 1.70), at: port ? V(-.10, 1.42, -.9) : V(-.16, 1.12, -.9), fov: L.cam.fov + 3, focus: 600, range: 590, ap: .0012 };
+    // 내가 빈손이 된 밤: 같은 자리에서 웃는 도깨비들에게 초점을 맞춘다
+    if (name === 'loss') return { ...this.shot('sky'), focus: port ? 3.1 : 2.6, range: 1.5, ap: .009, far: .42 };
     // 바닥과 승부 장면은 지금 중요한 쪽(lookX)으로 조금 기운다
     const lx = this.stage.lookX || 0, lean = c => ({ ...c, pos: c.pos.clone().add(V(lx * .25, 0, 0)), at: c.at.clone().add(V(lx, 0, 0)) });
     if (name === 'allin') return { ...lean(L.camAllin), focus: port ? 2.7 : 2.05, range: port ? 1.5 : 1.12, ap: .013 };
+    // 올인: 턴에는 왼쪽으로 돌아 들어가고, 리버에는 바닥 패 위로 떠오르며 다가간다
+    if (name === 'turn') return { ...this.shot('allin'), ...lean(port ? { pos: V(-.17, 1.76, 2.80), at: V(.02, .73, -.38) } : { pos: V(-.27, .98, 1.72), at: V(.02, .735, -.60) }), fov: L.camAllin.fov - 1 };
+    if (name === 'river') return { ...this.shot('allin'), ...lean(port ? { pos: V(.03, 1.83, 2.72), at: V(0, .69, -.34) } : { pos: V(.05, 1.12, 1.66), at: V(0, .642, -.48) }), fov: L.camAllin.fov - 1 };
     if (name === 'board') return { ...lean(L.camBoard), focus: port ? 2.6 : 1.95, range: port ? 1.1 : .80, ap: .012 };
-    if (name === 'dawn') return { pos: port ? V(0, 1.7, 2.75) : V(-.25, 1.18, 1.85), at: port ? V(.1, .95, -.6) : V(.25, .92, -.6), fov: L.cam.fov + 4, focus: 3, range: 2.2, ap: .008, far: .5 }; if (name === 'daybreak') return { ...this.shot('dawn'), ...(port ? { pos: V(.34, 1.30, 1.62), at: V(.16, 1.30, -.6), fov: 62 } : {}), focus: 600, range: 598, ap: .0012 };
-    if (name[0] === 's' && +name[1]) { const i = +name[1], a = S[i].anchor(1.02), c = L.cam.pos.clone().lerp(a, port ? .36 : .40); c.y = lerp(c.y, 1.05, .55); return { pos: c, at: a.clone().add(V(0, -.02, 0)).lerp(V(0, .6, 0), .10), fov: port ? 40 : 34, focus: d(c, a), range: .55, ap: .018 }; }
+    if (name === 'dawn') return { pos: port ? V(0, 1.7, 2.75) : V(-.25, 1.18, 1.85), at: port ? V(.1, .95, -.6) : V(.25, .92, -.6), fov: L.cam.fov + 4, focus: 3, range: 2.2, ap: .008, far: .5 }; if (name === 'daybreak') return { ...this.shot('dawn'), ...(port ? { pos: V(-.5, 1.30, 1.30), at: V(.914, 1.38, -.385), fov: 62 } : {}), focus: 600, range: 598, ap: .0012 };
+    if (name[0] === 's' && +name[1]) { const i = +name[1], a = S[i].anchor(1.02), c = L.cam.pos.clone().lerp(a, port ? .36 : .40); c.y = lerp(c.y, 1.05, .55); return { pos: c, at: a.clone().add(V(0, port ? -.02 : .11, 0)).lerp(V(0, .6, 0), .10), fov: port ? 40 : 39, focus: d(c, a), range: .55, ap: .018 }; }
     // 빈손이 된 도깨비의 탈이 떨어진 자리
-    if (name[0] === 'f' && +name[1]) { const i = +name[1], a = S[i].anchor(.30), c = L.cam.pos.clone().lerp(a, port ? .34 : .36); c.y = lerp(c.y, 1.12, .5); return { pos: c, at: a, fov: port ? 44 : 40, focus: d(c, a), range: .75, ap: .016 }; }
+    if (name[0] === 'f' && +name[1]) { const i = +name[1], a = S[i].anchor(port ? .18 : .30), c = L.cam.pos.clone().lerp(a, port ? .60 : .36); c.y = port ? 1.10 : lerp(c.y, 1.12, .5); return { pos: c, at: a, fov: port ? 48 : 40, focus: d(c, a), range: .75, ap: .016 }; }
     return { ...L.cam, focus: port ? 2.85 : 2.20, range: port ? 1.70 : 1.18, ap: .010 };
   }
   _set(s) { this.pos.copy(s.pos); this.at.copy(s.at); this.fov = s.fov; this.focus = s.focus; this.range = s.range; this.ap = s.ap; this.far = s.far ?? FAR; }

@@ -15,9 +15,9 @@ export function makeLayout(aspect) {
     camBoard: port ? { pos: V(0, 1.86, 2.72), at: V(0, .665, -.32), fov: fov - 2 } : { pos: V(0, 1.27, 1.78), at: V(0, .590, -.40), fov: fov - 2 },
     // 가로 화면: 바닥 패를 크게 펴려고 도깨비들의 엽전은 상 가장자리로, 판돈은 패의 왼쪽 앞으로 물린다
     bet: i => port ? (i === 0 ? V(.335, TABLE_Y, .455) : dir(i).multiplyScalar(.452).setY(TABLE_Y)) : [V(.275, TABLE_Y, .345), V(-.500, TABLE_Y, -.262), V(.055, TABLE_Y, -.500), V(.500, TABLE_Y, -.262)][i],
-    bank: i => port ? (i === 0 ? V(-.375, TABLE_Y, .440) : dir(i, i === 3 ? -15.5 : 15.5).multiplyScalar(.572).setY(TABLE_Y)) : [V(-.405, TABLE_Y, .395), V(-.566, TABLE_Y, -.045), V(-.115, TABLE_Y, -.560), V(.566, TABLE_Y, -.045)][i],
+    bank: i => port ? (i === 0 ? V(-.485, TABLE_Y, .405) : dir(i, i === 3 ? -15.5 : 15.5).multiplyScalar(.572).setY(TABLE_Y)) : [V(-.405, TABLE_Y, .395), V(-.566, TABLE_Y, -.045), V(-.115, TABLE_Y, -.560), V(.566, TABLE_Y, -.045)][i],
     button: i => (i === 0 ? (port ? V(-.500, TABLE_Y, .340) : V(.425, TABLE_Y, .350)) : dir(i, i === 3 ? 13 : -13).multiplyScalar(port ? .578 : .590).setY(TABLE_Y)),
-    pot: port ? V(-.110, TABLE_Y, .515) : V(-.330, TABLE_Y, .175), deck: { pos: V(-.262, TABLE_Y, -.452), q: Q(0, .52).multiply(Q(Math.PI / 2)) },
+    pot: port ? V(-.240, TABLE_Y, .478) : V(-.330, TABLE_Y, .175), deck: { pos: V(-.262, TABLE_Y, -.452), q: Q(0, .52).multiply(Q(Math.PI / 2)) },
     /** 바닥 카드: 별자리 위에 살짝 떠서 나그네 쪽으로 기운다 */
     board: k => { const s = port ? 1.62 : 1.30, g = port ? .2205 : .1790; return { pos: V((k - 2) * g, TABLE_Y + (port ? .135 : .094), port ? .300 : .006), q: Q(-(90 - (port ? 42 : 40)) * D), s }; },
     /** 나그네의 손패: 상 앞에 들려 있다 */

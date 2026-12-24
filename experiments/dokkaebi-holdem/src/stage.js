@@ -24,7 +24,7 @@ const MOONS = [[9, 5.2], [1.5, 6.6], [-6.5, 7.8], [-13, 7.6], [-19, 6.0]];   // 
 
 export class Stage {
   constructor(canvas, { tier = 'high', reduced = false, url }) {
-    this.eng = new Engine(canvas, tier); this.clock = new Clock(); this.reduced = reduced; this.url = url; this.layout = makeLayout(canvas.clientWidth / Math.max(1, canvas.clientHeight)); this.spirits = []; this.playing = false; this.t = 0; this.drama = 0; this.handLift = 0; this.wisps = new Set(); this.rig = new Rig(this); this.warm = 1; this.warmTo = 1; this.dim = 1; this._flash = 0; this._pa = 0; this.potAside = false; this.lookX = 0;
+    this.eng = new Engine(canvas, tier); this.clock = new Clock(); this.reduced = reduced; this.url = url; this.layout = makeLayout(canvas.clientWidth / Math.max(1, canvas.clientHeight)); this.spirits = []; this.playing = false; this.t = 0; this.drama = 0; this.handLift = 0; this.wisps = new Set(); this.rig = new Rig(this); this.warm = 1; this.warmTo = 1; this.dim = 1; this._flash = 0; this._pa = 0; this._ph = .06; this.potAside = false; this.lookX = 0;
   }
   async load(manifest, step) {
     const e = this.eng, u = this.url, M = manifest, tex = {}; const load = (n, o = {}) => (tex[n] ||= loadTex(u(n + '.webp'), { ...o, name: n }));
@@ -70,7 +70,10 @@ export class Stage {
   faceAt(i, d = 0) { const h = this.spirits[i].head.position; return this.spirits[i].anchor(h.y + .22 + d); }
   betLabelAt(i) { const L = this.layout, p = L.bet(i).clone(); p.y += .012; if (L.port) return i === 0 ? p.add(V(.15, 0, .0)) : p.add(V([0, -.135, 0, .135][i], 0, i === 2 ? -.125 : -.075)); return p.add([V(.135, 0, .012), V(-.185, 0, -.02), V(.13, .065, -.01), V(.17, 0, -.02)][i]); }
   /** 판돈: 엽전이 모이기 전에는 상 한가운데(가로 화면), 모인 뒤에는 더미 옆 */
-  potLabelAt() { const L = this.layout, p = L.pot.clone().add(L.port ? V(.185, 0, -.035) : V(-.215, .0, -.01)); return p.lerp(L.port ? V(0, TABLE_Y, .06) : V(0, TABLE_Y, .01), 1 - this._pa); }
+  potLabelAt() { const L = this.layout, p = L.pot.clone().add(V((L.port ? 1 : -1) * this._ph, 0, L.port ? .004 : -.01)); return p.lerp(L.port ? V(0, TABLE_Y, .06) : V(0, TABLE_Y, .01), 1 - this._pa); }
+
+  /** 들고 있는 내 패의 윗변: 판돈 이름표가 이보다 아래로 내려오지 않는다 */
+  handTops() { const out = []; for (const c of this.cards.live) if (c.owner === 0 && c.role === 'hole' && !c.shown) { c.mesh.updateMatrixWorld(); out.push(V(0, CARD_H / 2, 0).applyMatrix4(c.mesh.matrixWorld)); } return out; }
 
   // ── 연출 감독이 부르는 것들 ──
   moveButton(seat, clock, dur = .7) { const b = this.btn ||= this.world.button, id = this._bm = (this._bm || 0) + 1; this.btnSeat = seat; if (!b) return; const p = this.layout.button(seat), a = b.position.clone(); if (!dur) { b.position.copy(p); return; } clock.to(dur, (k, t) => { if (this._bm !== id) return; b.position.lerpVectors(a, p, k); b.position.y += .10 * 4 * t * (1 - t); b.rotation.y = k * 6.283; }, { ease: Ease.io3 }); }
@@ -96,9 +99,9 @@ export class Stage {
   /** 밤의 끝: 새벽이 오거나, 셋이 사라지거나, 내가 빈손이 되거나 */
   async ending(e, dir) {
     const c = this.clock, a = dir.audio, live = [1, 2, 3].filter(i => this.spirits[i].alive); a.setScene?.(e.reason === 'busted' ? 'lose' : e.won ? 'win' : 'dawn');
-    if (e.reason === 'busted') { this.rig.go('sky', 3); await c.to(3.2, k => { this.warmTo = 1 - .9 * k; }); live.forEach(i => { this.spirits[i].setTell({ pitch: .32, flare: .8, power: 1.2 }); this.spirits[i].nod = 1; }); dir.say(live[0], 'win', 1); await c.wait(2.4); return; }
+    if (e.reason === 'busted') { this.rig.go('loss', 3); await c.to(3.2, k => { this.warmTo = 1 - .9 * k; }); live.forEach(i => { this.spirits[i].setTell({ pitch: .32, flare: .8, power: 1.2 }); this.spirits[i].nod = 1; }); dir.say(live[0], 'win', 1); await c.wait(2.4); return; }
     this.rig.go('dawn', 5); if (e.reason === 'dawn') { a.play('rooster', { gain: 1 }); await c.wait(1.1); live.forEach((i, k) => { this.spirits[i].gaze.set(8, 1.6, -3); this.spirits[i].setTell({ pitch: .05, flare: 0, calm: .8, power: .8 }); }); dir.say(live[(Math.random() * live.length) | 0], 'dawn', 1); }
-    const sun = c.to(9, k => { U.uDawn.value = k; this.warmTo = 1 - .62 * k; this.sky.u.uClear.value = 1 - k; }, { ease: Ease.sine }); await c.wait(4.2);
+    const sun = c.to(9, k => { U.uDawn.value = k; U.uSunDir.value.copy(azel(46, 4.2 + 4.8 * Math.min(1, k * 1.05))); this.warmTo = 1 - .62 * k; this.sky.u.uClear.value = 1 - k; }, { ease: Ease.sine }); await c.wait(4.2);
     await Promise.all(live.map(async (i, n) => { await c.wait(n * .7); const s = this.spirits[i]; a.play('flameOut', { gain: .7 }); let last = 0; c.to(2.4, k => { s.light = 1 - k; }); await c.to(3.0, (k, t) => { s.dissolve = k; if (t - last > .03 && t < .85) { last = t; const p = s.anchor(.15 + (1 - t) * 1.0); this.sparks.burst(p, 12, s.color, { speed: .16, up: .5, life: 2.4, size: .0034, spread: .5, gain: 5, rise: .35 }); } }, { ease: Ease.io }); s.alive = false; }));
     this.rig.go('daybreak', 3.4);   // 모두 떠난 자리: 초점이 먼 산으로 넘어간다
     // 도깨비의 엽전은 낙엽이 된다. 이긴 밤에는 내 앞의 돈만 남아 반짝인다
@@ -115,7 +118,7 @@ export class Stage {
 
   // ── 매 프레임 ──
   update(dt) {
-    const e = this.eng, g = this.clock.tick(dt); this.t += dt; this._pa += ((this.potAside ? 1 : 0) - this._pa) * Math.min(1, dt * 5); const t = this.t; U.uTime.value = t; const fl = 1 + .035 * Math.sin(t * 9.1) * Math.sin(t * 3.7) + .022 * Math.sin(t * 23.7) + .015 * Math.sin(t * 1.3); this.warm += (this.warmTo - this.warm) * Math.min(1, dt * 5); U.uWarm.value = this.warm * fl * WARM;
+    const e = this.eng, g = this.clock.tick(dt); this.t += dt; this._pa += ((this.potAside ? 1 : 0) - this._pa) * Math.min(1, dt * 5); this._ph += ((this.potHalf || .06) - this._ph) * Math.min(1, dt * 5); const t = this.t; U.uTime.value = t; const fl = 1 + .035 * Math.sin(t * 9.1) * Math.sin(t * 3.7) + .022 * Math.sin(t * 23.7) + .015 * Math.sin(t * 1.3); this.warm += (this.warmTo - this.warm) * Math.min(1, dt * 5); U.uWarm.value = this.warm * fl * WARM;
     this._flash = Math.max(0, this._flash - dt * 1.6); U.uFireCol.value[0].set(...(this._fc || [1, .7, .3])).multiplyScalar(this._flash * .9);
     this.rig.update(t, dt); for (let i = 1; i < 4; i++) { const s = this.spirits[i]; s.update(t, dt); const m = this.reflFires[i - 1]; m.position.copy(s.fire.mesh.position); m.visible = s.fire.mesh.visible; m.material.uniforms.uP.value = s.fire.power * s.fire.flicker; }
     // 카드를 받치는 혼불

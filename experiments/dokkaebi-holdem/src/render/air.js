@@ -16,12 +16,12 @@ void main(){ vec3 d=normalize(vD); float az=atan(d.x,-d.z), el=asin(clamp(d.y,-1
   vec3 st=stars(d)*(1.-uDawn)*uClear*smoothstep(.02,.22,d.y); vec3 c=mix(night,dawn,uDawn)+st*.9;
   /* 달 */ vec3 mr=normalize(cross(vec3(0.,1.,0.),uMoonV)), mup=cross(uMoonV,mr); vec2 mq=vec2(dot(d,mr),dot(d,mup))/uMoonR; float md=length(mq); float mAl=0.; vec3 mc=vec3(0.); if(mu>0.&&md<1.02){ vec4 t=texture(tMoon,vec2(mq.x*.5+.5,.5-mq.y*.5)); mAl=smoothstep(1.,.985,md); mc=t.rgb*vec3(3.4,3.5,3.55)*mix(1.,.20,uDawn); } if(mu>0.){ float hl=exp(-max(md-1.,0.)*.62)*.20+exp(-max(md-1.,0.)*.16)*.055; c+=vec3(.62,.80,1.08)*hl*(1.-uDawn*.9); }
   c=mix(c,mc+c*uDawn*.92,mAl); c=mix(c,cl+mc*mAl*.35*(1.-cld),cld*(.90-.25*mAl));
-  if(uHas>.5&&abs(az)<uPano.x&&el<uPano.z){ vec2 pu=vec2(az/uPano.x*.5+.5,1.-sat((el-uPano.y)/(uPano.z-uPano.y))); float al=texture(tPanoA,pu).r; if(al>.003){ vec3 pm=texture(tPanoM,pu).rgb; vec3 pd=texture(tPanoD,pu).rgb;
+  float ridge=0.; if(uHas>.5&&abs(az)<uPano.x&&el<uPano.z){ vec2 pu=vec2(az/uPano.x*.5+.5,1.-sat((el-uPano.y)/(uPano.z-uPano.y))); float al=texture(tPanoA,pu).r; if(al>.003){ vec3 pm=texture(tPanoM,pu).rgb; vec3 pd=texture(tPanoD,pu).rgb;
     /* 살아 있는 산: 골안개가 흐르고, 달 아래 안개가 빛나고, 구름 그림자가 지나가고, 암자의 등불이 떤다 */
     vec3 fx=texture(tPanoF,pu).rgb; float f1=texture(tCloud,vec2(az*.55+uTime*.0016,.55+el*1.1)).b, f2=texture(tCloud,vec2(az*1.3-uTime*.0009,.62+el*2.1)).r, flow=.74+.85*f2+.30*f1, glow=1.+.60*exp(-max(md-1.,0.)*.50)*step(0.,mu), cs=smoothstep(.18,.62,texture(tCloud,vec2(az*.40+uTime*.0011,.30+el*.7)).r);
     pm*=(1.+fx.r*(flow*glow-1.))*(1.-fx.b*cs*.45)*(1.+fx.g*.30*sin(uTime*5.1+sin(uTime*1.7)*2.)); pd*=1.+fx.r*(flow-1.)*.7;
-    float side=smoothstep(uPano.x,uPano.x-.10,abs(az)); c=mix(c,mix(pm,pd,uDawn),al*side); } }
-  if(uDawn>0.){ /* 산마루에 걸린 해: 작은 원반과, 산등성이까지 번지는 빛 */ float sd=acos(clamp(dot(d,sun),-1.,1.)); c+=uDawn*(vec3(16.,8.6,3.4)*smoothstep(.030,.024,sd)+vec3(2.6,1.05,.34)*exp(-sd*13.)*1.1+vec3(1.,.42,.17)*exp(-sd*3.2)*.38); }
+    float side=smoothstep(uPano.x,uPano.x-.10,abs(az)); ridge=al*side; c=mix(c,mix(pm,pd,uDawn),ridge); } }
+  if(uDawn>0.){ /* 산마루 뒤에서 떠오르는 해: 능선에 가려지는 원반과, 산등성이까지 번지는 빛 */ float sd=acos(clamp(dot(d,sun),-1.,1.)); c+=vec3(16.,8.6,3.4)*smoothstep(.030,.024,sd)*sat(uDawn*4.)*(1.-ridge)+uDawn*(vec3(2.6,1.05,.34)*exp(-sd*13.)*1.1+vec3(1.,.42,.17)*exp(-sd*3.2)*.38); }
   if(el<0.)c=mix(c,mix(vec3(.030,.052,.105),vec3(.52,.36,.36),uDawn),smoothstep(0.,-.09,el)); o=vec4(c,1.); }`;
 
 export class Sky {
