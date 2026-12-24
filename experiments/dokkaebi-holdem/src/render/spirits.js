@@ -35,7 +35,7 @@ const DIS_FN = /* glsl */`float disField(vec3 q){return vfbm(q.xy*9.+q.z*7.)*.75
 const DIS_S = /* glsl */`if(uFall.y>0.){ float f=disField(vL)*.72+.28*sat(vL.y*1.1), b=uFall.y*1.10-.05; float e=f-b; if(e<0.)discard; s.albedo*=mix(1.,.04,smoothstep(.10,.01,e)); s.emis+=mix(uFireC*3.,vec3(2.5)+uFireC*8.,smoothstep(.03,0.,e))*smoothstep(.045,0.,e); }`;
 
 export class Spirit {
-  /** pak: char_<key>.pak 의 메시 목록, tex(name,{srgb}) → Texture */
+  /** pak: char_<key>.png 의 메시 목록, tex(name,{srgb}) → Texture */
   constructor(eng, seat, pak, tex) {
     this.eng = eng; this.seat = seat; this.key = KEYS[seat]; this.color = FIRE_COLORS[seat]; this.root = new T.Group(); this.head = new T.Group(); this.head.position.copy(PIVOT); this.root.add(this.head); this.hat = seat === 2 ? null : new T.Group(); if (this.hat) this.root.add(this.hat); eng.scene.add(this.root);
     const C = this.C = { uPose: { value: new T.Vector4() }, uFall: { value: new T.Vector2() }, uNest: { value: new T.Vector4(0, 0, 0, 0) }, uNestN: { value: new T.Vector3(0, 1, 0) }, uBrim: { value: new T.Vector4(0, 0, 0, 0) }, uBrimN: { value: new T.Vector3(0, 1, 0) }, uPh: { value: seat * 2.1 }, uTw: { value: 0 }, uHang: { value: new T.Vector2() }, uFireC: { value: new T.Vector3(...this.color) }, uEye: { value: 1 } }; const col = n => tex(n + '_col', { srgb: true }), dat = n => tex(n);

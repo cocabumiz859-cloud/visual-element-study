@@ -350,7 +350,7 @@ def export(key):
     for d in ms:
         if d['name'].endswith('_robe'): d['pos'] = coarse(d['pos'], 8); d['uv'] = coarse(d['uv'], 4); d['col'] = np.rint(d['col']*255/np.array([4, 8, 8, 255]))*np.array([4, 8, 8, 255])/255; d['col'] = np.clip(d['col'], 0, 1).astype(np.float32)
     for d in ms: rb = d['name'].endswith('_robe'); d['strand'] = d['mat'] == 'chr_fur'; pack.simplify = (lambda tri, q, ex, ue, err, light, bend: sim(tri, q, ex, ue, err, light*3.6, bend*1.55)) if rb else sim; Q.append(pack.quantize(d, None, (.00045 if key == 'beom' else .00051) if rb else .00035, .0025))   # 옷은 넓은 면이라 빛깔·법선 허용치를 넓힌다: 주름마다 삼각형이 몰리지 않게
-    pack.simplify = sim; pack.write_pak(OUT+f'char_{key}.pak', Q); print({o.name: tris([o]) for o in out}, round(time.time()-t0, 1), 's')
+    pack.simplify = sim; pack.write_pak(OUT+f'char_{key}.png', Q); print({o.name: tris([o]) for o in out}, round(time.time()-t0, 1), 's')
 
 if __name__ == '__main__':
     cmd = sys.argv[1]

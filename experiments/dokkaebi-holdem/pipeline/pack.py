@@ -1,7 +1,7 @@
-"""자체 메시 포맷(.pak): 양자화 → 바이트 평면별 델타 → gzip. 브라우저는 DecompressionStream 으로 풀어 WASM 이 필요 없다.
+"""자체 메시 포맷: 양자화 → 바이트 평면별 델타 → 회색 PNG(픽셀 하나가 바이트 하나). 그림이라 어느 웹 호스팅에서든 그대로 전달되고, 브라우저는 DecompressionStream 으로 풀어 WASM 이 필요 없다.
 머리말: 'DKP1' + JSON 길이(u32) + JSON. 메시마다 pos(u16×3) nrm(i8×3) uv(u16×2) 그리고 있으면 col(u8×4) la/lb/lc(u8×3) idx(u32 → 지그재그 델타 4바이트 평면)"""
 from kit import *
-import ctypes, gzip, struct
+import ctypes, struct, zlib
 
 def corner_arrays(o, ints=()):
     """평가된 메시 → 재질별 {mat, pos, nrm, uv, col, la, lb, lc, idx}. 좌표는 three.js(Y-up)."""
@@ -84,6 +84,11 @@ def planes(a):
 def index_planes(I):
     D = np.diff(I.astype(np.int64), prepend=0); D = np.where(D < 0, -2*D-1, 2*D).astype(np.uint32); return b''.join(((D >> (8*z)) & 255).astype(np.uint8).tobytes() for z in range(3))
 
+def picture(raw, w=4096):
+    """바이트 열 → 회색 PNG. 줄 필터는 쓰지 않는다(이미 델타라 이득이 없고, 읽는 쪽이 단순해진다). 모자라는 끝은 0 으로 채운다."""
+    h = -(-len(raw)//w); B = np.frombuffer(raw.ljust(w*h, b'\0'), np.uint8).reshape(h, w); rows = np.pad(B, ((0, 0), (1, 0))).tobytes(); chunk = lambda t, d: struct.pack('>I', len(d))+t+d+struct.pack('>I', zlib.crc32(t+d))
+    return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', struct.pack('>II5B', w, h, 8, 0, 0, 0, 0))+chunk(b'IDAT', zlib.compress(rows, 9))+chunk(b'IEND', b'')
+
 def write_pak(path, meshes, meta=None):
     head, body, off = [], [], 0; tot = [0, 0, 0]
     for m in meshes:
@@ -93,4 +98,4 @@ def write_pak(path, meshes, meta=None):
         if 'lod' in m: J = m['lod'].ravel(); jb = index_planes(J); e['nl'] = len(J); e['at']['lod'] = [off, len(jb)]; body.append(jb); off += len(jb); tot[2] += len(J)//3
         else: tot[2] += len(I)//3
         head.append(e); tot[0] += m['nv']; tot[1] += len(I)//3
-    js = json.dumps(dict(meshes=head, meta=meta or {}), separators=(',', ':')).encode(); js += b' '*((4-len(js) % 4) % 4); raw = b'DKP1'+struct.pack('<I', len(js))+js+b''.join(body); z = gzip.compress(raw, 9, mtime=0); os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True); open(path, 'wb').write(z); print(f'PAK {path} {len(z)//1024} KB (원본 {len(raw)//1024} KB) 정점 {tot[0]} 삼각형 {tot[1]}(가벼운 것 {tot[2]}) 메시 {len(meshes)}', flush=True)
+    js = json.dumps(dict(meshes=head, meta=meta or {}), separators=(',', ':')).encode(); js += b' '*((4-len(js) % 4) % 4); raw = b'DKP1'+struct.pack('<I', len(js))+js+b''.join(body); z = picture(raw); os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True); open(path, 'wb').write(z); print(f'PAK {path} {len(z)//1024} KB (원본 {len(raw)//1024} KB) 정점 {tot[0]} 삼각형 {tot[1]}(가벼운 것 {tot[2]}) 메시 {len(meshes)}', flush=True)

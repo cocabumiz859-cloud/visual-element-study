@@ -8,7 +8,7 @@ import { NARRATION } from './game/lines.js';
 import { LEVELS } from './game/holdem.js';
 import { decide, outlook } from './game/ai.js';
 
-const $ = s => document.querySelector(s), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), Q = new URLSearchParams(location.search), url = n => new URL(`../assets/${n}`, import.meta.url).href, wait = ms => new Promise(r => setTimeout(r, ms));
+const $ = s => document.querySelector(s), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), Q = new URLSearchParams(location.search), url = n => new URL(`../assets/${n}`, import.meta.url).href, half = n => new URL(`../assets/half/${n}.webp`, import.meta.url).href, wait = ms => new Promise(r => setTimeout(r, ms));
 const store = { get() { try { return JSON.parse(localStorage.getItem('dokkaebi-holdem') || '{}'); } catch { return {}; } }, set(v) { try { localStorage.setItem('dokkaebi-holdem', JSON.stringify(v)); } catch { /* 저장이 막힌 곳에서도 놀 수 있어야 한다 */ } } };
 const cfg = { tier: 'auto', vol: .8, mute: false, odds: true, fast: false, ...store.get() }; const save = () => store.set(cfg), TIERS = ['high', 'medium', 'low'];
 // 저장해 둔 값이 상했어도 판은 열려야 한다
@@ -40,7 +40,7 @@ async function boot() {
   canvas.addEventListener('webglcontextlost', e => { // 절전·드라이버 재시작으로도 잃을 수 있다. 십 분 안에 또 잃으면 화질을 낮춘다
     e.preventDefault(); if (paused === 'lost') return; paused = 'lost'; audio.suspend(); const soon = Date.now() - (cfg.lostAt || 0) < 6e5; cfg.lostAt = Date.now(); if (soon) { cfg.tier = 'auto'; cfg.hint = 'low'; cfg.hintAt = Date.now(); delete cfg.lostAt; } delete cfg.lost; boots.set(0); save(); notice(cfg.lostAt ? '바람에 등불이 꺼졌습니다.' : '바람에 등불이 또 꺼졌습니다.<br>가벼운 화질로 다시 켜 드리겠습니다.');
   });
-  const M = await (await grab(url('manifest.json'))).json(), light = TEX.scale <= .5 && M.half; let got = 0; const talk = [[0, '눈길을 걷는 중…'], [.22, '정자에 등을 거는 중…'], [.48, '상에 자개를 놓는 중…'], [.72, '도깨비들이 탈을 고르는 중…'], [.93, '패를 섞는 중…']]; TEX.onBytes = n => { got += n; const p = clamp(got / (light ? M.totalHalf : M.total) * .92, 0, .92); meter.set(p); say(talk.filter(t => t[0] <= p).pop()[1]); }; if (light) useHalf(url('half.bin'), M.half);
+  const M = await (await grab(url('manifest.json'))).json(), light = TEX.scale <= .5 && M.half; let got = 0; const talk = [[0, '눈길을 걷는 중…'], [.22, '정자에 등을 거는 중…'], [.48, '상에 자개를 놓는 중…'], [.72, '도깨비들이 탈을 고르는 중…'], [.93, '패를 섞는 중…']]; TEX.onBytes = n => { got += n; const p = clamp(got / (light ? M.totalHalf : M.total) * .92, 0, .92); meter.set(p); say(talk.filter(t => t[0] <= p).pop()[1]); }; if (light) useHalf(half, M.half);
   const hud = new Hud($('#hud'), { mini: url('cards_mini.webp'), cb: { ui: n => audio.play(n, { gain: .5 }), mute: () => toggleMute(), settings: () => settings(), sheet: on => { held += on ? 1 : -1; }, skip: () => dir.hurry() } }); const dir = new Director({ stage, hud, audio }); stage.onLayout = () => dir.relayout(); hud.mute(cfg.mute);
   const game = $('#game'), fit = () => stage.resize(Math.max(1, game.clientWidth), Math.max(1, game.clientHeight)); if (Q.has('ratio')) stage.eng.forceRatio = +Q.get('ratio'); fit(); new ResizeObserver(fit).observe(game);
   await Promise.all([stage.load(M, meter.set), document.fonts.ready, ...['DK Title', 'DK Body', 'DK Heo', 'DK Gaksi', 'DK Beom'].map(f => document.fonts.load(`20px "${f}"`, '도깨비').catch(() => {}))]); if (paused === 'lost') return; say('불을 붙이는 중…'); stage.titleView(); stage.update(1 / 60); if (!Q.has('nowarm')) await stage.eng.warm?.(); meter.set(1);

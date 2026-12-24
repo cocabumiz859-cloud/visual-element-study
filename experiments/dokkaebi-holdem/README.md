@@ -29,7 +29,7 @@
 4. 화면은 three.js(WebGL2) 위에 직접 쓴 물리 기반 셰이더: 옻칠 상과 얼음의 평면 반사, 부드러운 등불 그림자, 자개의 박막 간섭, 피사계 심도, 블룸, AgX 톤매핑
 
 기기 성능에 맞춰 해상도와 효과를 스스로 낮춥니다. 설정에서 고정할 수도 있습니다.
-휴대폰은 반으로 줄인 그림 묶음(`assets/half.bin`)을 받아, 내려받는 양이 34MB 에서 18MB 로 줄어듭니다.
+휴대폰은 반으로 줄인 그림(`assets/half/`)을 받아, 내려받는 양이 34MB 에서 18MB 로 줄어듭니다.
 
 다시 만들 때는 `pipeline/` 에서 `table.py`·`characters.py`·`pavilion.py`·`garden.py` 로 모델을 짓고, `bake.py` 로 빛을 구운 뒤, `package.py chars scene env mini half manifest` 로 `assets/` 에 담습니다. 중간 결과는 `pipeline/work/`(환경 변수 `HOLDEM_WORK` 로 바꿀 수 있음)에 쌓입니다. 화면 글을 고쳤다면 `ui_assets.py fonts` 로 글꼴을 다시 추려야 합니다.
 
@@ -38,7 +38,7 @@
 ```
 index.html      시작점
 src/            게임 (game 규칙·AI / render 렌더러 / audio 소리 / ui 화면)
-assets/         구운 메시(.bin)·텍스처(.webp)·글꼴
+assets/         구운 메시(.png, 픽셀 하나가 바이트 하나)·텍스처(.webp)·글꼴
 vendor/three.js 필요한 부분만 묶은 three.js
 pipeline/       에셋을 만든 Blender·파이썬 코드 (실행에는 필요 없음)
 ```

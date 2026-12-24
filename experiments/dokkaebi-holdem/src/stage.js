@@ -30,9 +30,9 @@ export class Stage {
     const e = this.eng, u = this.url, M = manifest, tex = {}; const load = (n, o = {}) => (tex[n] ||= loadTex(u(n + '.webp'), { ...o, name: n }));
     // 도깨비 옷감·탈
     const spiritTex = {}; const want = (n, o) => { spiritTex[n] ||= load(n, { ...o, scale: TEX.scale }); return n; }; for (const n of M.chars) want(n, { srgb: /_col$/.test(n) });
-    const paks = Promise.all([1, 2, 3].map(i => loadPak(u(`char_${KEYS[i]}.bin`))));
+    const paks = Promise.all([1, 2, 3].map(i => loadPak(u(`char_${KEYS[i]}.png`))));
     const cards = Promise.all([...'shdc'].flatMap(s => [load(`sheet_${s}`, { srgb: true, repeat: false, scale: Math.max(TEX.scale, .71) }), load(`sheet_${s}_foil`, { repeat: false })]).concat([load('back', { srgb: true, repeat: false }), load('back_foil', { repeat: false }), load('back_nrm', { repeat: false })]));
-    const coin = Promise.all([loadPak(u('coin.bin')), load('coin_nrm'), load('coin_mask')]);
+    const coin = Promise.all([loadPak(u('coin.png')), load('coin_nrm'), load('coin_mask')]);
     const pano = Promise.all(['pano_moon', 'pano_dawn'].map(n => load(n, { srgb: true, repeat: false, aniso: false })).concat([load('pano_alpha', { repeat: false, aniso: false }), load('moon', { srgb: true, repeat: false }), load('clouds', { repeat: true, repeatY: false }), load('pano_fx', { repeat: false, mips: false, aniso: false })]));
     this.table = new TableFx(e); this.world = new World(this, M); await Promise.all([this.world.load(u), paks, cards, coin, pano, ...Object.values(spiritTex)]); step?.(.9);
     const T_ = {}; for (const k in spiritTex) T_[k] = await spiritTex[k]; const pk = await paks; for (let i = 1; i < 4; i++) this.spirits[i] = new Spirit(e, i, pk[i - 1], n => T_[n] || (console.warn('텍스처 없음', n), null));

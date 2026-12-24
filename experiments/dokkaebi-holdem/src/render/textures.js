@@ -16,8 +16,8 @@ export async function fetchBlob(url) {
     } catch (e) { if (got) TEX.onBytes(-got); if (k > 1) throw e; await new Promise(r => setTimeout(r, [500, 1500][k])); }
   }
 }
-/** 휴대폰·저사양: 반으로 줄인 그림을 한 묶음(half.bin)으로 받는다. map: { 이름: [시작, 길이, 배율] } */
-export function useHalf(url, map) { TEX.half = { map, blob: fetchBlob(url) }; }
+/** 휴대폰·저사양: 반으로 줄여 둔 그림(assets/half/)이 있으면 그것을 받는다. url: 이름 → 주소, map: { 이름: 배율 } */
+export function useHalf(url, map) { TEX.half = { url, map }; }
 export async function bitmap(blob, { scale = TEX.scale, crop } = {}) {
   const base = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
   let b = crop ? await createImageBitmap(blob, ...crop, base) : await createImageBitmap(blob, base); const s = Math.min(scale, TEX.maxSize / Math.max(b.width, b.height));
@@ -29,7 +29,7 @@ export function texFrom(img, { srgb = false, repeat = true, repeatY = repeat, mi
   t.generateMipmaps = mips; t.minFilter = mips ? LinearMipmapLinearFilter : LinearFilter; t.magFilter = LinearFilter; t.anisotropy = aniso ? TEX.aniso : 1; t.needsUpdate = true; return t;
 }
 export async function loadTex(url, o = {}) {
-  const h = TEX.half?.map[o.name], blob = h ? (await TEX.half.blob).slice(h[0], h[0] + h[1], 'image/webp') : await fetchBlob(url); return slot(async () => {
-    const img = await bitmap(blob, h ? { ...o, scale: Math.min(1, (o.scale ?? TEX.scale) / h[2]) } : o), t = texFrom(img, o); if (TEX.init) { const { width, height } = img; TEX.init(t); img.close?.(); t.image = { width, height }; } return t;
+  const k = TEX.half?.map[o.name], blob = await fetchBlob(k ? TEX.half.url(o.name) : url); return slot(async () => {
+    const img = await bitmap(blob, k ? { ...o, scale: Math.min(1, (o.scale ?? TEX.scale) / k) } : o), t = texFrom(img, o); if (TEX.init) { const { width, height } = img; TEX.init(t); img.close?.(); t.image = { width, height }; } return t;
   });
 }

@@ -1,4 +1,4 @@
-"""모듈 산출물 → assets/ (webp·bin·manifest.json). `python package.py [chars cards matte coin scene env] manifest`  — 부분만 다시 해도 된다.
+"""모듈 산출물 → assets/ (텍스처 webp·메시 png·manifest.json). `python package.py [chars cards matte coin scene env] manifest`  — 부분만 다시 해도 된다.
 텍스처는 두 장으로 줄인다: _col (색 × 미세 음영), _nr (법선 xy + 거칠기). 금속이 섞인 재질만 _orm 을 따로 둔다."""
 import os, sys, json, glob, hashlib, time
 from concurrent.futures import ThreadPoolExecutor
@@ -21,7 +21,7 @@ def chars():
     for p in sorted(glob.glob(WORK+'/chars/tex/chr_*.png')): n = os.path.basename(p)[:-4]; im = Image.open(p); big = max(im.size) > 1024; names.append(n); J.append(((im, n), dict(q=88 if n.endswith('_nrm') else 84, size=(im.size[0], im.size[1]) if not big else im.size)))
     for k in ('yangban', 'gaksi', 'beom'):
         for m, q in (('col', 90), ('nrm', 90), ('orm', 86)): n = f'mask_{k}_{m}'; names.append(n); J.append(((WORK+f'/masks/tex/{n}.png', n), dict(q=q)))
-        shutil.copy(WORK+f'/chars/char_{k}.pak', OUT+f'char_{k}.bin')
+        shutil.copy(WORK+f'/chars/char_{k}.png', OUT+f'char_{k}.png')
     pool(J); part('chars', names)
 
 def cards():
@@ -31,7 +31,7 @@ def cards():
 
 def coin():
     from kit import reset, bpy; import pack
-    reset(); bpy.ops.import_scene.gltf(filepath=WORK+'/cards/coin.glb'); o = [o for o in bpy.data.objects if o.type == 'MESH'][0]; d = pack.merge(pack.corner_arrays(o), 'coin'); d['mat'] = 'coin'; pack.write_pak(OUT+'coin.bin', [pack.quantize(d)])
+    reset(); bpy.ops.import_scene.gltf(filepath=WORK+'/cards/coin.glb'); o = [o for o in bpy.data.objects if o.type == 'MESH'][0]; d = pack.merge(pack.corner_arrays(o), 'coin'); d['mat'] = 'coin'; pack.write_pak(OUT+'coin.png', [pack.quantize(d)])
 
 def matte():
     M = WORK+'/matte/'; J = [((M+n+'.webp', n), dict(q=q)) for n, q in (('pano_moon', 90), ('pano_dawn', 88), ('pano_alpha', 90), ('pano_fx', 86), ('moon', 92), ('clouds', 86))]; pool(J)
@@ -50,24 +50,22 @@ def mini():
     print(webp(S, 'cards_mini', q=88))
 
 def half():
-    """휴대폰·저사양용: 긴 변이 1024 이상인 그림을 줄여 half.bin 한 파일에 잇는다. 카드는 글자가 또렷하도록 덜 줄인다"""
-    import io; J = []
+    """휴대폰·저사양용: 긴 변이 1024 이상인 그림을 줄여 half/ 에 같은 이름으로 담는다. 카드는 글자가 또렷하도록 덜 줄인다"""
+    J = []; os.makedirs(OUT+'half', exist_ok=True)
     for p in sorted(glob.glob(OUT+'*.webp')):
         n = os.path.basename(p)[:-5]; im = Image.open(p)
         if max(im.size) < 1024 or n.startswith(('ui_', 'gar_ground_l')) or n in ('env', 'ink', 'ink_h', 'cards_mini'): continue
         J.append((n, p, .71 if n.startswith('sheet_') and not n.endswith('foil') else .5))
-    def one(j): n, p, k = j; im = Image.open(p); b = io.BytesIO(); im.resize((round(im.size[0]*k), round(im.size[1]*k)), Image.LANCZOS).save(b, 'WEBP', quality=88 if n.endswith(('_nr', '_nrm', '_orm')) or k > .5 else 84, method=5, alpha_quality=88, exact=True); return n, b.getvalue(), k
-    with ThreadPoolExecutor(3) as ex: R = list(ex.map(one, J))
-    head = b'DKHALF1\0'.ljust(16, b'\0'); at, m = len(head), {}   # 머리표: 첫 그림의 표식 때문에 묶음 전체가 그림 파일로 오인되지 않게 한다
-    with open(OUT+'half.bin', 'wb') as f:
-        f.write(head)
-        for n, b, k in R: f.write(b); m[n] = [at, len(b), k]; at += len(b)
-    part('half', m); print('half', len(m), '장', round(at/1e6, 2), 'MB')
+    def one(j): n, p, k = j; im = Image.open(p); im.resize((round(im.size[0]*k), round(im.size[1]*k)), Image.LANCZOS).save(OUT+f'half/{n}.webp', quality=88 if n.endswith(('_nr', '_nrm', '_orm')) or k > .5 else 84, method=5, alpha_quality=88, exact=True); return n, k
+    with ThreadPoolExecutor(3) as ex: m = dict(ex.map(one, J))
+    for p in glob.glob(OUT+'half/*.webp'):
+        if os.path.basename(p)[:-5] not in m: os.remove(p)
+    part('half', m); print('half', len(m), '장', round(sum(map(os.path.getsize, glob.glob(OUT+'half/*')))/1e6, 2), 'MB')
 
 def manifest():
     d = json.load(open(PART)); lost = [k for k in ('chars', 'mats', 'scene', 'lm', 'nodes', 'spots', 'ground') if k not in d]
     if lost: raise SystemExit(f'manifest 에 빠진 조각: {lost} (package.py scene 을 다시 돌릴 것)')
-    files = {os.path.basename(p): os.path.getsize(p) for p in sorted(glob.glob(OUT+'*')) if not p.endswith('manifest.json')}; skip = lambda f: f.startswith('font_') or f in ('ink.webp', 'half.bin', 'cards_mini.webp'); d['total'] = sum(v for k, v in files.items() if not skip(k)); H = d.get('half', {}); d['totalHalf'] = sum(v for k, v in files.items() if not skip(k) and k[:-5] not in H)+files.get('half.bin', 0); json.dump(d, open(OUT+'manifest.json', 'w'), separators=(',', ':'), ensure_ascii=False); print('manifest', len(files), '파일', round(sum(files.values())/1e6, 1), 'MB')
+    files = {os.path.basename(p): os.path.getsize(p) for p in sorted(glob.glob(OUT+'*')) if os.path.isfile(p) and not p.endswith('manifest.json')}; skip = lambda f: f.startswith('font_') or f in ('ink.webp', 'cards_mini.webp'); d['total'] = sum(v for k, v in files.items() if not skip(k)); H = d.get('half', {}); d['totalHalf'] = sum(v for k, v in files.items() if not skip(k) and k[:-5] not in H)+sum(map(os.path.getsize, glob.glob(OUT+'half/*'))); json.dump(d, open(OUT+'manifest.json', 'w'), separators=(',', ':'), ensure_ascii=False); print('manifest', len(files), '파일', round(sum(files.values())/1e6, 1), 'MB')
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
