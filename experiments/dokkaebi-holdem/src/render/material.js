@@ -19,16 +19,16 @@ const VERT = o => /* glsl */`
 precision highp float; precision highp sampler2D;
 in vec3 position; in vec3 normal; in vec2 uv;
 #ifdef BAKED
-in vec3 la, lb, lc; out vec3 vLA, vLB, vLC;
+in vec3 la, lb, lc; centroid out vec3 vLA, vLB, vLC; /* centroid: 가는 조각의 가장자리에서 값이 삼각형 밖으로 뻗어 흰 점이 튀지 않게 */
 #endif
 #ifdef VCOL
-in vec4 color; out vec4 vC;
+in vec4 color; centroid out vec4 vC;
 #endif
 #ifdef INSTANCED
 in mat4 instanceMatrix;
 #endif
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float uTime;
-out vec3 vP; out vec3 vN; out vec2 vUv;
+out vec3 vP; centroid out vec3 vN; out vec2 vUv;
 ${COMMON}
 ${o.vertPars || ''}
 void main(){ vec3 p=position, n=normal; vUv=uv; mat4 M=modelMatrix;
@@ -48,12 +48,12 @@ void main(){ vec3 p=position, n=normal; vUv=uv; mat4 M=modelMatrix;
 
 const FRAG = o => /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
-in vec3 vP; in vec3 vN; in vec2 vUv;
+in vec3 vP; centroid in vec3 vN; in vec2 vUv;
 #ifdef BAKED
-in vec3 vLA, vLB, vLC;
+centroid in vec3 vLA, vLB, vLC;
 #endif
 #ifdef VCOL
-in vec4 vC;
+centroid in vec4 vC;
 #endif
 uniform mat4 viewMatrix; uniform vec3 cameraPosition;
 uniform vec3 uColor, uSheenCol, uEmis; uniform float uRough, uMetal, uNrm, uCoat, uCoatRough, uSheen, uAlpha, uTrans, uSpecOcc;
@@ -138,6 +138,6 @@ export function lit(o) {
   const mat = new RawShaderMaterial({ name: o.name || 'lit', glslVersion: GLSL3, defines: D, uniforms, vertexShader: VERT(o), fragmentShader: FRAG(o), side: o.side ?? FrontSide, transparent: !!o.transparent, blending: o.blending ?? NormalBlending, depthWrite: o.depthWrite ?? true, alphaToCoverage: !!o.a2c });
   if (o.polygonOffset) { mat.polygonOffset = true; mat.polygonOffsetFactor = o.polygonOffset; mat.polygonOffsetUnits = o.polygonOffset; }
   if (o.cast !== false) mat.userData.depth = new RawShaderMaterial({ name: (o.name || 'lit') + ':depth', glslVersion: GLSL3, defines: { ...D, DEPTH_PASS: 1 }, uniforms, side: o.shadowSide ?? DoubleSide, vertexShader: VERT(o),
-    fragmentShader: `precision highp float; precision highp sampler2D; precision highp sampler3D; in vec3 vP; in vec3 vN; in vec2 vUv;\n#ifdef VCOL\nin vec4 vC;\n#endif\nuniform sampler2D tCol; uniform float uAlpha; uniform float uTime; ${COMMON} ${o.discardPars || ''} out vec4 o_; void main(){ vec2 uv=vUv; ${o.discard || ''} o_=vec4(1.); }` });
+    fragmentShader: `precision highp float; precision highp sampler2D; precision highp sampler3D; in vec3 vP; centroid in vec3 vN; in vec2 vUv;\n#ifdef VCOL\ncentroid in vec4 vC;\n#endif\nuniform sampler2D tCol; uniform float uAlpha; uniform float uTime; ${COMMON} ${o.discardPars || ''} out vec4 o_; void main(){ vec2 uv=vUv; ${o.discard || ''} o_=vec4(1.); }` });
   return mat;
 }
