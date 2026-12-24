@@ -96,7 +96,9 @@ export class Engine {
         { tA: { value: null }, tBloom: { value: null }, uRes: this.fxU.uRes, uExp: { value: 1 }, uBloom: { value: .05 }, uVig: { value: .3 }, uSat: { value: 1 }, uCon: { value: 1 }, uGrain: { value: .02 }, uCA: { value: 0 }, uFade: { value: 0 }, uT: { value: 0 }, uHi: { value: 0 }, uLo: { value: 0 }, uTint: { value: this.look.tint }, uLift: { value: this.look.lift } }),
       fxaa: new Pass(`uniform sampler2D tA; uniform vec2 uPx; float L(vec2 d){return dot(textureLod(tA,vUv+d*uPx,0.).rgb,vec3(.299,.587,.114));}
         void main(){vec3 m=texture(tA,vUv).rgb;float M=dot(m,vec3(.299,.587,.114)),nw=L(vec2(-1,-1)),ne=L(vec2(1,-1)),sw=L(vec2(-1,1)),se=L(vec2(1,1));float mn=min(M,min(min(nw,ne),min(sw,se))),mx=max(M,max(max(nw,ne),max(sw,se)));if(mx-mn<max(.045,mx*.11)){o=vec4(m,1.);return;}
-        vec2 d=vec2(-((nw+ne)-(sw+se)),(nw+sw)-(ne+se));float k=max((nw+ne+sw+se)*.03125,.0078125);d=clamp(d/(min(abs(d.x),abs(d.y))+k),-8.,8.)*uPx;vec3 a=.5*(textureLod(tA,vUv+d*(1./3.-.5),0.).rgb+textureLod(tA,vUv+d*(2./3.-.5),0.).rgb);vec3 b=a*.5+.25*(textureLod(tA,vUv-d*.5,0.).rgb+textureLod(tA,vUv+d*.5,0.).rgb);float lb=dot(b,vec3(.299,.587,.114));o=vec4(lb<mn||lb>mx?a:b,1.);}`, { tA: { value: null }, uPx: V2() }),
+        vec2 d=vec2(-((nw+ne)-(sw+se)),(nw+sw)-(ne+se));float k=max((nw+ne+sw+se)*.03125,.0078125);d=clamp(d/(min(abs(d.x),abs(d.y))+k),-8.,8.);
+        // 고른 하늘에 뜬 눈송이·별 같은 작은 점은 테두리가 아니니 깎지 않는다(털끝처럼 둘레가 어수선한 곳은 다듬는다)
+        vec2 n=d/max(length(d),1e-4);float e1=L(n),e2=L(-n),f1=L(n*2.5),f2=L(n*-2.5),pt=smoothstep(.10,.36,(M-max(e1,e2))/(mx-mn))*(1.-smoothstep(.06,.22,(max(f1,f2)-min(min(f1,f2),mn))/(mx-mn)));d*=uPx;vec3 a=.5*(textureLod(tA,vUv+d*(1./3.-.5),0.).rgb+textureLod(tA,vUv+d*(2./3.-.5),0.).rgb);vec3 b=a*.5+.25*(textureLod(tA,vUv-d*.5,0.).rgb+textureLod(tA,vUv+d*.5,0.).rgb);float lb=dot(b,vec3(.299,.587,.114));o=vec4(mix(lb<mn||lb>mx?a:b,m,pt),1.);}`, { tA: { value: null }, uPx: V2() }),
     };
   }
 

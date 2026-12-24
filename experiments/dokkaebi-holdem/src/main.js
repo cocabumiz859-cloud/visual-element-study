@@ -10,9 +10,12 @@ import { decide, outlook } from './game/ai.js';
 
 const $ = s => document.querySelector(s), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), Q = new URLSearchParams(location.search), url = n => new URL(`../assets/${n}`, import.meta.url).href, wait = ms => new Promise(r => setTimeout(r, ms));
 const store = { get() { try { return JSON.parse(localStorage.getItem('dokkaebi-holdem') || '{}'); } catch { return {}; } }, set(v) { try { localStorage.setItem('dokkaebi-holdem', JSON.stringify(v)); } catch { /* 저장이 막힌 곳에서도 놀 수 있어야 한다 */ } } };
-const cfg = { tier: 'auto', vol: .8, mute: false, odds: true, fast: false, ...store.get() }; const save = () => store.set(cfg);
+const cfg = { tier: 'auto', vol: .8, mute: false, odds: true, fast: false, ...store.get() }; const save = () => store.set(cfg), TIERS = ['high', 'medium', 'low'];
+// 저장해 둔 값이 상했어도 판은 열려야 한다
+if (!TIERS.includes(cfg.tier)) cfg.tier = 'auto'; if (!TIERS.includes(cfg.hint)) delete cfg.hint; if (!(cfg.vol >= 0 && cfg.vol <= 1)) cfg.vol = .8;
 /** 치다 만 밤. 판을 돌릴 때마다 적어 두고, 이레가 지나면 잊는다 */
-const NIGHT = 'dokkaebi-holdem-night', kept = { get() { try { const v = JSON.parse(localStorage.getItem(NIGHT)); return v?.v === 1 && Date.now() - v.t < 7 * DAY && v.from.handNo > 0 && v.from.stacks[0] > 0 ? v : null; } catch { return null; } }, set(v) { try { v ? localStorage.setItem(NIGHT, JSON.stringify({ v: 1, t: Date.now(), ...v })) : localStorage.removeItem(NIGHT); } catch { /* 저장이 막힌 곳 */ } } };
+const fine = f => Number.isInteger(f.handNo) && f.handNo > 0 && f.handNo < LEVELS.length * 3 && Array.isArray(f.out) && f.stacks.length === 4 && f.stacks.every(v => Number.isInteger(v) && v >= 0) && f.stacks[0] > 0 && f.stacks.reduce((a, b) => a + b) === SEATS.reduce((a, s) => a + s.stack, 0) && f.stacks[f.button] > 0 && f.stacks.filter(Boolean).length > 1;
+const NIGHT = 'dokkaebi-holdem-night', kept = { get() { try { const v = JSON.parse(localStorage.getItem(NIGHT)); return v?.v === 1 && Date.now() - v.t < 7 * DAY && fine(v.from) && v.stats ? v : null; } catch { return null; } }, set(v) { try { v ? localStorage.setItem(NIGHT, JSON.stringify({ v: 1, t: Date.now(), ...v })) : localStorage.removeItem(NIGHT); } catch { /* 저장이 막힌 곳 */ } } };
 /** 여는 중이라는 표시. 이 창에만 남겨 두어, 새로 고침과 진짜 꺼짐을 가린다 */
 const boots = { get() { try { return +sessionStorage.getItem('dokkaebi-holdem-boot') || 0; } catch { return 0; } }, set(v) { try { v ? sessionStorage.setItem('dokkaebi-holdem-boot', v) : sessionStorage.removeItem('dokkaebi-holdem-boot'); } catch { /* 저장이 막힌 곳 */ } } };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches, DAY = 864e5;
@@ -32,7 +35,7 @@ async function boot() {
   const tier0 = guessTier(), say = t => { const p = $('#load p'); if (p) p.textContent = t; }; if (!tier0) return notice('이 브라우저에서는 정자에 불을 켤 수 없습니다.<br>최신 크롬이나 사파리, 파이어폭스에서 열어 주세요.', '');
   // 지난번에 여는 도중 꺼졌다면(그래픽 메모리 부족) 가벼운 화질로 연다. 자동으로 낮춘 화질은 일주일이 지나면 잊는다
   const crashed = Date.now() - boots.get() < DAY; delete cfg.booting; if (cfg.hint && !(Date.now() - (cfg.hintAt || 0) < 7 * DAY)) delete cfg.hint; if (crashed) { cfg.tier = 'auto'; cfg.hint = 'low'; cfg.hintAt = Date.now(); } boots.set(Date.now()); addEventListener('pagehide', () => boots.set(0)); save();
-  const tier = Q.get('tier') || (crashed ? 'low' : cfg.tier === 'auto' ? cfg.hint || tier0 : cfg.tier); TEX.scale = tier === 'low' || (touch && tier !== 'high') ? .5 : tier === 'medium' || touch ? .71 : 1; if (touch) TEX.limit = 2; TEX.maxSize = Math.min(TEX.maxSize, { low: 2048, medium: 4096 }[tier] || 8192); TEX.aniso = tier === 'high' ? 8 : 4; const meter = moonMeter(), canvas = $('#view'); let paused = false, held = 0;
+  const tier = Q.get('tier') || (crashed ? 'low' : cfg.tier === 'auto' ? cfg.hint || tier0 : cfg.tier); TEX.scale = tier === 'low' || (touch && tier !== 'high') ? .5 : tier === 'medium' || touch ? .71 : 1; if (touch) TEX.limit = 2; TEX.maxSize = Math.min(TEX.maxSize, { low: 2048, medium: 4096 }[tier] || 8192); TEX.aniso = tier === 'high' ? 8 : 4; const meter = moonMeter(), canvas = $('#view'); let paused = false, held = 0, asked = null;
   const audio = new GameAudio(); audio.setVolume({ master: cfg.vol }); audio.setMuted(cfg.mute); const stage = new Stage(canvas, { tier, reduced: reducedMotion, url }); stage.eng.auto = cfg.tier === 'auto' && !Q.has('tier');
   canvas.addEventListener('webglcontextlost', e => { // 절전·드라이버 재시작으로도 잃을 수 있다. 십 분 안에 또 잃으면 화질을 낮춘다
     e.preventDefault(); if (paused === 'lost') return; paused = 'lost'; audio.suspend(); const soon = Date.now() - (cfg.lostAt || 0) < 6e5; cfg.lostAt = Date.now(); if (soon) { cfg.tier = 'auto'; cfg.hint = 'low'; cfg.hintAt = Date.now(); delete cfg.lostAt; } delete cfg.lost; boots.set(0); save(); notice(cfg.lostAt ? '바람에 등불이 꺼졌습니다.' : '바람에 등불이 또 꺼졌습니다.<br>가벼운 화질로 다시 켜 드리겠습니다.');
@@ -62,11 +65,11 @@ async function boot() {
     row('승산 보기', seg('odds', [[true, '켜기'], [false, '끄기']], '승산 보기'), '도깨비들이 이번 판에 건 돈을 보고 짐작한, 끝까지 갔을 때 이길 확률입니다. 허풍까지 꿰뚫지는 못합니다.'); row('진행', seg('fast', [[false, '느긋하게'], [true, '빠르게']], '진행'), '빈 곳을 누르면 그 장면만 건너뜁니다.'); hud.sheetOpen('설정', body, { cls: 'mini' });
   }
   function setTier(t) { stage.eng.setTier(t); for (let i = 1; i < 4; i++) stage.spirits[i].fire.setSteps(stage.eng.q.fireSteps); }
-  function apply(key) { if (key === 'tier') { delete cfg.hint; save(); stage.eng.auto = cfg.tier === 'auto'; setTier(cfg.tier === 'auto' ? tier0 : cfg.tier); } if (key === 'fast') { dir.base = cfg.fast ? 1.55 : 1; dir.calm(); } if (key === 'odds' && !cfg.odds) hud.odds(null); }
+  function apply(key) { if (key === 'tier') { delete cfg.hint; save(); stage.eng.auto = cfg.tier === 'auto'; setTier(cfg.tier === 'auto' ? tier0 : cfg.tier); } if (key === 'fast') { dir.base = cfg.fast ? 1.55 : 1; dir.calm(); } if (key === 'odds') { if (!cfg.odds) hud.odds(null); else if (hud.req && asked) dir.onAsk(...asked); } }
   stage.eng.onStruggle = () => { // 해상도를 끝까지 낮춰도 버거우면 한 단계 가벼운 화질로. 다음에는 처음부터 그 화질로 연다
     if (cfg.tier !== 'auto' || Q.has('tier')) return; const t = { high: 'medium', medium: 'low' }[stage.eng.tierName]; if (!t) return; cfg.hint = t; cfg.hintAt = Date.now(); save(); setTier(t);
   };
-  dir.base = cfg.fast ? 1.55 : 1; dir.onAsk = (view, need) => { if (cfg.odds) hud.odds(outlook(view, 1400), need); }; if (Q.has('auto')) dir.autoplay = view => decide(view, Q.get('auto') || 'gaksi').action;
+  dir.base = cfg.fast ? 1.55 : 1; dir.onAsk = (view, need) => { asked = [view, need]; if (cfg.odds) hud.odds(outlook(view, 1400), need); }; if (Q.has('auto')) dir.autoplay = view => decide(view, Q.get('auto') || 'gaksi').action;
 
   // ── 첫 화면과 하룻밤 ──
   const old = Q.has('dev') && !Q.has('keep') ? null : kept.get(), per = 3; dir.onSave = v => { if (!Q.has('dev') || Q.has('keep')) kept.set(v); };

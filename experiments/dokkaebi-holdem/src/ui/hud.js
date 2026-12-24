@@ -19,7 +19,7 @@ const FLOW = `<h3>한 판의 흐름</h3><p>내 손패 두 장과 바닥 패 다
 <dl class="does"><dt>접기</dt><dd>패를 버리고 이번 판에서 물러납니다</dd><dt>체크</dt><dd>돈을 내지 않고 차례를 넘깁니다</dd><dt>콜</dt><dd>앞사람이 건 만큼 맞춰 냅니다</dd><dt>걸기</dt><dd>아무도 걸지 않았을 때 먼저 돈을 겁니다</dd><dt>올리기</dt><dd>앞사람보다 더 크게 겁니다. 남들은 다시 맞추거나 접어야 합니다</dd><dt>올인</dt><dd>가진 엽전을 모두 겁니다. 상대마다 내가 건 만큼까지만 가져올 수 있고, 그보다 넘친 돈은 곁돈(사이드 팟)이 되어 남은 이들끼리 겨룹니다</dd></dl>
 <h3>하룻밤</h3><p>한 경(更)에 세 판, 다섯 경이면 첫닭이 웁니다. 경이 바뀔 때마다 블라인드가 오릅니다. 셋을 모두 빈손으로 만들거나, 닭이 울 때 가장 많은 엽전을 쥐면 이깁니다.</p>`;
 const READ = `<h3>도깨비 읽는 법</h3><p class="s1"><b>허생원</b> 허풍을 칠 때 고개를 젖히고 불이 치솟습니다. 진짜일 때는 오히려 점잖아집니다.</p><p class="s2"><b>연화 각시</b> 패가 좋으면 불꽃이 얼어붙은 듯 멎습니다. 조용할 때가 무섭습니다.</p><p class="s3"><b>범 영감</b> 패가 나쁘면 불이 꺼질 듯 까물거리고, 좋으면 활활 탑니다. 좀처럼 접지 않습니다.</p><p class="dimt">열에 여덟쯤은 참말입니다. 나머지 둘은 속임수고요.</p>`;
-const WORDS = `<h3>자주 나오는 말</h3><dl class="does"><dt>블라인드</dt><dd>판마다 두 사람이 패를 보기 전에 먼저 내는 밑돈. 딜러의 다음 자리가 작은 것(스몰), 그다음 자리가 큰 것(빅)을 냅니다. 둘만 남으면 딜러가 작은 것을 냅니다</dd><dt>딜러</dt><dd>옥고리가 놓인 자리. 판마다 한 자리씩 돌고, 가장 나중에 차례가 와서 유리합니다</dd><dt>키커</dt><dd>족보가 같을 때 승부를 가르는 나머지 높은 패. 무늬에는 높낮이가 없고, 키커까지 같으면 판돈을 똑같이 나누어 가집니다</dd><dt>승산</dt><dd>도깨비들이 건 돈을 보고 짐작한, 끝까지 갔을 때 이길 확률입니다</dd><dt>본전</dt><dd>콜이 본전이 되는 승산(팟 오즈). 내 승산이 이보다 높으면 길게 보아 이득입니다</dd></dl>
+const WORDS = `<h3>자주 나오는 말</h3><dl class="does"><dt>블라인드</dt><dd>판마다 두 사람이 패를 보기 전에 먼저 내는 밑돈. 딜러의 다음 자리가 작은 것(스몰), 그다음 자리가 큰 것(빅)을 냅니다. 둘만 남으면 딜러가 작은 것을 냅니다</dd><dt>딜러</dt><dd>옥고리가 놓인 자리. 판마다 한 자리씩 돌고, 바닥 패가 깔린 뒤로는 가장 나중에 차례가 와서 유리합니다</dd><dt>키커</dt><dd>족보가 같을 때 승부를 가르는 나머지 높은 패. 무늬에는 높낮이가 없고, 키커까지 같으면 판돈을 똑같이 나누어 가집니다</dd><dt>승산</dt><dd>도깨비들이 건 돈을 보고 짐작한, 끝까지 갔을 때 이길 확률입니다</dd><dt>본전</dt><dd>콜이 본전이 되는 승산(팟 오즈). 내 승산이 이보다 높으면 길게 보아 이득입니다</dd></dl>
 <div class="kb"><h3>자판</h3><p class="keys"><span><kbd>F</kbd>접기</span><span><kbd>C</kbd>체크 · 콜</span><span><kbd>R</kbd>걸기 · 올리기</span><span><kbd>←</kbd><kbd>→</kbd>액수</span><span><kbd>Enter</kbd>확정</span><span><kbd>Esc</kbd>닫기</span><span><kbd>Space</kbd>장면 넘기기</span><span><kbd>H</kbd>족보</span><span><kbd>M</kbd>소리</span></p></div>`;
 const NAME = ['나', '허생원', '연화 각시', '범 영감'];
 
@@ -50,7 +50,7 @@ export class Hud {
     if (e.ctrlKey || e.metaKey || e.altKey || !this.req || document.querySelector('.sheet')) return; const k = e.code, arrow = /^Arrow/.test(k); if (e.repeat && !arrow) return; if ((k === 'Enter' || k === 'Space') && e.target.closest?.('button')) return; if (performance.now() < this.armed) return;
     if (k === 'KeyF') this._act('fold'); else if (k === 'KeyC') this._act('call'); else if (k === 'KeyR') { this._act('raise'); if (this.raising) this.$.row.querySelector('.up').focus({ preventScroll: true }); } else if (k === 'Enter' && this.raising) this._act('raise'); else if (k === 'Escape' && this.raising) this._raise(false); else if (this.raising && arrow) { e.preventDefault(); this._step(/Up|Right/.test(k) ? 1 : -1); }
   }
-  show(on) { this.shown = on; this.root.classList.toggle('live', on); this.root.inert = !on; }
+  show(on) { this.shown = on; this.cine(false); this.root.classList.toggle('live', on); this.root.inert = !on; }
   /** 클로즈업 동안 이름표와 숫자를 거둔다 */
   cine(on) { this.cineOn = on; this.root.classList.toggle('cine', on); }
   mute(m) { this.$.tools.querySelector('[data-t=sound]').classList.toggle('mute', m); }
@@ -77,7 +77,7 @@ export class Hud {
   /** d.shared: 바닥 패만으로 된 족보(모두의 것) */
   mine(d) { const m = this.$.mine; m.classList.toggle('on', !!d); this.curCat = d ? d.cat ?? -1 : -1; if (d) { m.classList.toggle('shared', !!d.shared); m.querySelector('b').textContent = d.name; m.querySelector('span').innerHTML = [d.shared ? '바닥 패라 모두의 것' : brief(d.detail), d.draw].filter(Boolean).join(' · ').split(' · ').map(t => `<i>${t}</i>`).join('<u> · </u>'); this.d = d; } else this.odds(null); }
   /** 승산(0..1)과 본전: 콜하려면 넘어야 하는 확률 */
-  odds(p, need = null) { const o = this.$.odds; this.p = p; o.classList.toggle('on', p != null); if (p == null) return; o.style.setProperty('--p', p); o.classList.toggle('need', need != null); o.classList.toggle('good', need != null && p >= need); if (need != null) o.style.setProperty('--b', need); o.querySelector('span').innerHTML = `승산 <b>${Math.round(p * 100)}</b>%`; o.querySelector('small').textContent = need != null ? `본전 ${Math.round(need * 100)}%` : ''; }
+  odds(p, need = null) { const o = this.$.odds; this.p = p; o.classList.toggle('on', p != null); if (p == null) return; o.style.setProperty('--p', p); o.classList.toggle('need', need != null); o.classList.toggle('good', need != null && p >= need); if (need != null) o.style.setProperty('--b', need); o.querySelector('span').innerHTML = `<i>승산</i> <b>${Math.round(p * 100)}</b>%`; o.querySelector('small').textContent = need != null ? `본전 ${Math.round(need * 100)}%` : ''; }
   /** 모두 올인한 뒤 바닥만 까는 동안: 세 사람의 승산을 크게 */
   sweat(on) { this.root.classList.toggle('sweat', on); }
   skippable(on) { this.root.classList.toggle('skippable', on); }
@@ -88,8 +88,10 @@ export class Hud {
     up.style.display = L.canRaise ? '' : 'none'; this.word = L.currentBet > 0 ? '올리기' : '걸기'; up.querySelector('b').textContent = this.word; fold.classList.toggle('dim', !!L.canCheck); this.bb = ctx.bb;
     if (L.canRaise) { const base = L.currentBet, p = L.pot + L.toCall, c = v => clamp(Math.round(v / 10) * 10, L.minRaiseTo, L.maxRaiseTo), list = [['최소', L.minRaiseTo], ['판돈 ½', c(base + p * .5)], ['판돈 ¾', c(base + p * .75)], ['판돈만큼', c(base + p)], ['올인', L.maxRaiseTo]].filter(([, v], i, a) => i === 0 || i === 4 || (v > L.minRaiseTo && v < L.maxRaiseTo && v !== a[i - 1][1])); this.$.pre.innerHTML = list.map(([n, v]) => `<button data-v="${v}">${n}<small>${won(v)}</small></button>`).join(''); this._amount(c(base + p * .6)); }
     this.$.peek.innerHTML = `${(ctx.hole || []).map(c => this.card(c)).join('')}${ctx.board?.length ? `<s></s>${ctx.board.map(c => this.card(c)).join('')}` : ''}<span><b>${this.d?.name || ''}</b><small></small></span>`;
-    this.$.acts.classList.add('on'); this.root.classList.add('myturn'); this._lift(); return new Promise(res => { this.req = r => { this.req = null; if (this.raising) this.onRaising?.(false); this.raising = false; this.$.acts.classList.remove('on', 'raising'); this.root.classList.remove('myturn', 'raisingnow'); if (this.$.acts.contains(document.activeElement)) document.activeElement.blur(); res(r); }; });
+    this.$.acts.classList.add('on'); this.root.classList.add('myturn'); this._lift(); return new Promise(res => { this.req = r => { this.req = null; if (this.raising) this.onRaising?.(false); this.raising = false; this.$.acts.classList.remove('on', 'raising'); this.root.classList.remove('myturn', 'raisingnow'); if (this.$.acts.contains(document.activeElement)) document.activeElement.blur(); this._used(); res(r); }; });
   }
+  /** 고르고 나면 '한 번 더' 같은 물음과 길잡이는 할 일을 다했으니 거둔다 */
+  _used() { const old = x => x.now || x.hint; this._tq = (this._tq || []).filter(x => !old(x)); if (this._tOn && old(this._tOn)) this._tEnd(.01); }
   /** 되돌릴 수 없는 일은 한 번 더 누르게 한다 */
   _confirm(key, sel, text, note) { if (this._sure === key) { this._sure = ''; return true; } this._sure = key; const b = this.$.row.querySelector(sel), t = b.querySelector('b'), old = t.innerHTML; t.textContent = text; b.classList.add('sure'); this.toast(note, 2.8, false, true); clearTimeout(this._st); this._st = setTimeout(() => { if (this._sure === key) this._sure = ''; if (t.textContent === text) t.innerHTML = old; b.classList.remove('sure'); }, 2800); return false; }
   _act(a) {
@@ -120,7 +122,7 @@ export class Hud {
   /** 다음 장면이 시작되면 앞 장면의 큰 글씨를 거둔다 */
   unbanner() { this._bn = (this._bn || 0) + 1; this.$.banner.classList.add('bye'); }
   /** 알림은 차례를 지킨다: 앞의 것은 적어도 1.6초 보이고 물러난다. now: 줄을 서지 않고 바로 */
-  toast(t, dur = 2.4, hint = false, now = false) { const q = this._tq ||= []; if (now) q.length = 0; else if (q.length > 2) q.shift(); q.push({ t, dur, hint }); if (!this._tOn || now) this._toast(); else this._tEnd(Math.max(.06, 1.6 - (this.now - this._tAt))); }
+  toast(t, dur = 2.4, hint = false, now = false) { const q = this._tq ||= []; if (now) q.length = 0; else if (q.length > 2) q.shift(); q.push({ t, dur, hint, now }); if (!this._tOn || now) this._toast(); else this._tEnd(Math.max(.06, 1.6 - (this.now - this._tAt))); }
   _toast() {
     const x = this._tq.shift(), n = this.$.toast; this.jobs.delete(this._tt); this._tOn = x; if (!x) return; n.textContent = x.t; n.classList.remove('on'); n.classList.toggle('hint', x.hint); n.classList.toggle('up', this.root.classList.contains('myturn')); void n.offsetWidth; n.classList.add('on'); this._tAt = this.now;
     this._tEnd = s => { this.jobs.delete(this._tt); this._tt = this.later(s, () => { n.classList.remove('on'); this._tt = this.later(.24, () => this._toast()); }); }; this._tEnd(this._tq.length ? Math.min(x.dur, 1.6) : x.dur);
@@ -168,7 +170,7 @@ export class Hud {
     // 액수 창이 열려 있으면 그 밑에 깔리는 액수는 숨긴다
     let P = null; if (this.raising) { if (!this.pn || this.frame % 12 === 0) { const o = this.root.getBoundingClientRect(), r = this.$.raise.getBoundingClientRect(); this.pn = [r.left - o.left, r.top - o.top, r.width, r.height]; } P = this.pn; } const pill = (n, x, y) => { put(n, x, y); const q = n.firstElementChild, w = n.offsetWidth ? q.offsetWidth : 0; const c = !!P && hit([x - w / 2, y - 16, w, 32], P); if (n.cov !== c) n.classList.toggle('cov', n.cov = c); };
     for (let i = 0; i < 4; i++) if (this.bets[i] > 0) { const [x, y] = proj(stage.betLabelAt(i)); pill(this.betEl[i], x, y); } { // 모인 판돈의 이름표는 더미 바로 옆에 붙고, 세로 화면에서는 들고 있는 내 패를 가리지 않는다
-      const q = this.potEl.firstElementChild, a = stage._pa; let [x, y] = proj(stage.potLabelAt()); this.potEl.classList.toggle('near', !wide && a > .5); x += (wide ? -1 : 1) * a * (q.offsetWidth / 2 + 6); if (!wide && a > .02) { const tops = stage.handTops().map(p => proj(p)[1]); if (tops.length) y = Math.min(y, Math.min(...tops) - q.offsetHeight / 2 - 3); } pill(this.potEl, x, y); }
+      const q = this.potEl.firstElementChild, a = stage._pa; let [x, y] = proj(stage.potLabelAt()); this.potEl.classList.toggle('near', (!wide || innerHeight <= 460) && a > .5); x += (wide ? -1 : 1) * a * (q.offsetWidth / 2 + 6); if (!wide && a > .02) { const tops = stage.handTops().map(p => proj(p)[1]); if (tops.length) y = Math.min(y, Math.min(...tops) - q.offsetHeight / 2 - 3); } pill(this.potEl, x, y); }
   }
 
   // ── 겹창 ──
