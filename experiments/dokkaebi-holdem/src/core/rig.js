@@ -24,8 +24,8 @@ export class Rig {
     const lx = this.stage.lookX || 0, lean = c => ({ ...c, pos: c.pos.clone().add(V(lx * .25, 0, 0)), at: c.at.clone().add(V(lx, 0, 0)) });
     if (name === 'allin') return { ...lean(L.camAllin), focus: port ? 2.7 : 2.05, range: port ? 1.5 : 1.12, ap: .013 };
     // 올인: 턴에는 왼쪽으로 돌아 들어가고, 리버에는 바닥 패 위로 떠오르며 다가간다
-    if (name === 'turn') return { ...this.shot('allin'), ...lean(port ? { pos: V(-.17, 1.76, 2.80), at: V(.02, .73, -.38) } : { pos: V(-.27, .98, 1.72), at: V(.02, .735, -.60) }), fov: L.camAllin.fov - 1 };
-    if (name === 'river') return { ...this.shot('allin'), ...lean(port ? { pos: V(.03, 1.83, 2.72), at: V(0, .69, -.34) } : { pos: V(.05, 1.12, 1.66), at: V(0, .642, -.48) }), fov: L.camAllin.fov - 1 };
+    if (name === 'turn') return { ...this.shot('allin'), ...lean(port ? { pos: V(-.17, 1.76, 2.80), at: V(.02, .73, -.38) } : { pos: V(-.27, .98, 1.72), at: V(.02, .695, -.60) }), fov: L.camAllin.fov - 1 };
+    if (name === 'river') return { ...this.shot('allin'), ...lean(port ? { pos: V(.03, 1.83, 2.72), at: V(0, .69, -.34) } : { pos: V(.05, 1.12, 1.66), at: V(0, .582, -.48) }), fov: L.camAllin.fov - 1 };
     if (name === 'board') return { ...lean(L.camBoard), focus: port ? 2.6 : 1.95, range: port ? 1.1 : .80, ap: .012 };
     if (name === 'dawn') return { pos: port ? V(0, 1.7, 2.75) : V(-.25, 1.18, 1.85), at: port ? V(.1, .95, -.6) : V(.25, .92, -.6), fov: L.cam.fov + 4, focus: 3, range: 2.2, ap: .008, far: .5 }; if (name === 'daybreak') return { ...this.shot('dawn'), ...(port ? { pos: V(-.5, 1.30, 1.30), at: V(.914, 1.38, -.385), fov: 62 } : {}), focus: 600, range: 598, ap: .0012 };
     if (name[0] === 's' && +name[1]) { const i = +name[1], a = S[i].anchor(1.02), c = L.cam.pos.clone().lerp(a, port ? .36 : .40); c.y = lerp(c.y, 1.05, .55); return { pos: c, at: a.clone().add(V(0, port ? -.02 : .11, 0)).lerp(V(0, .6, 0), .10), fov: port ? 40 : 39, focus: d(c, a), range: .55, ap: .018 }; }
