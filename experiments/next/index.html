@@ -105,7 +105,7 @@ h2{font:900 var(--t1)/1.22 var(--serif);letter-spacing:-.035em}
 .lit i:not(.me){animation:in .05s both;animation-delay:calc(.2s + (40 - var(--k))*42ms)!important}.lit .dots i.me{opacity:0;animation:in .05s 3.6s forwards}
 .dots i.go{animation:go .4s both}@keyframes go{to{background:transparent;box-shadow:inset 0 0 0 5px var(--dim);opacity:.5}}
 .dots i.me{background:var(--lamp);animation:me 1.6s infinite ease-in-out}@keyframes me{50%{transform:scale(.72)}}
-.fill{position:absolute;inset:-16px -84px 0;overflow:hidden;display:flex;align-items:flex-end;font:900 100px/1.02 var(--serif);letter-spacing:-.05em;color:#e8eee2;filter:blur(1.2px)}.fill div{padding-left:20px;width:104%}
+.fill{position:absolute;inset:-16px -84px 44px;overflow:hidden;display:flex;align-items:flex-end;font:900 100px/1.02 var(--serif);letter-spacing:-.05em;color:#e8eee2;filter:blur(1.2px)}.fill div{padding-left:20px;width:104%}
 .fill span{display:inline-block;margin-right:.1em}
 .xxx{font:600 440px/.78 var(--num);letter-spacing:.02em}
 .bars{display:flex;align-items:flex-end;gap:10px;height:240px;border-bottom:4px solid var(--ink)}
@@ -115,7 +115,7 @@ h2{font:900 var(--t1)/1.22 var(--serif);letter-spacing:-.035em}
 .rec b{display:block;font:600 200px/1 var(--num)}.rec b i{font:600 .4em/1 var(--sans);margin-left:.1em}
 .crit{display:grid;grid-template-columns:1fr 1fr;gap:40px 86px;margin-top:44px}
 .crit h3{font-size:58px;font-weight:600;line-height:1.3;letter-spacing:-.02em;margin-bottom:10px}
-.crit p{font-size:43px;line-height:1.4;font-weight:500;color:#1f2a25}
+.crit p{text-wrap:pretty;font-size:44px;line-height:1.4;font-weight:500;color:#1f2a25}
 .src{position:absolute;bottom:-84px;left:0;right:260px;font-size:31px;line-height:1.5;color:var(--dim)}
 #here{position:absolute;right:var(--pad);top:300px;text-align:right}
 
@@ -189,13 +189,13 @@ const D=[
 {lum:.44,room:1,h:()=>`<div class="io b" style="--d:.5s;--e:3.7s"><span class="tag">실험자의 실제 대사</span><p class="say">“학습자가 좋아하든 싫어하든,<br>단어를 다 외울 때까지 계속하셔야 합니다.”</p></div><div class="c">${V('당신들은 날 여기<br>붙잡아 둘 권리가 없어!',178,4,.92)}</div>`},
 {lum:.43,room:1,h:()=>`<div class="t" style="text-align:right">${V('이제 됐어요.<br>이 실험, 더는 안 해요.',160,.45,0)}</div><div class="b">${say('1963년에 보고된 참가자는 40명.<br>몇 명이 여기까지 눌렀을까요?<br>답은 다음 장에 있습니다.',2.7)}</div>`},
 {lum:.42,room:1,h:()=>`<div class="t lit">${dots(0,0,1)}</div><div class="b"><p class="at" style="--d:2.1s;font:900 178px/1.08 var(--serif);letter-spacing:-.04em">40명 전원.</p>${say('그리고 당신.',3.6)}</div>`,on(){for(let k=0;k<40;k+=2)at(200+k*42,()=>clack(.18));at(3600,()=>clack(1))}},
-{lum:.41,room:1,h:()=>`<div class="t" style="text-align:right">${V('윽!',170,.4,0)}</div><div class="c"><h2 class="at" style="--d:.9s;margin-bottom:24px">혹시, 옆에서<br>보고만 계십니까?</h2>${say('스위치는 남이 누르고, 자신은 거들기만 한 조건.<br>40명 중 37명이 끝까지 남았습니다.',3)}</div>`},
+{lum:.41,room:1,h:()=>`<div class="t" style="text-align:right">${V('윽!',170,.4,0)}</div><div class="c"><h2 class="at" style="--d:.9s;margin-bottom:24px">혹시, 옆에서<br>보고만 계십니까?</h2>${say('남이 누르고, 곁에서 거들기만 한 다른 40명.<br>37명이 끝까지 거들었습니다.',2.6)}</div>`},
 {lum:.4,room:1,h:()=>`<div class="t" style="text-align:right">${V('꺼내 줘요.',150)}</div><div class="b">${say('아무도 당신에게<br>강요하지 않았습니다.',1.6)}<h2 class="at" style="--d:3.7s;margin-top:18px">궁금하셨을 뿐입니다.</h2></div>`},
 {lum:.38,room:1,h:()=>{const a=S.times.filter(Boolean),m=a.reduce((x,y)=>x+y,0)/(a.length||1);return `<div class="t">${V('들려요? 내보내 줘요!',180,.45,.22)}</div><div class="b">${say('당신이 다음을 누르기까지',1.6)}<p class="at" style="--d:2.3s;font:900 180px/1.1 var(--serif);letter-spacing:-.04em">평균 ${sec(m||0)}초.</p></div>`}},
 {lum:.36,room:1,h:()=>`<div class="t" style="text-align:right">${V('(비명)',210,.45,.3)}</div><div class="b"><h2 class="at" style="--d:1.6s">지금 멈춰도<br>잃는 것은 없습니다.</h2>${say('참가자들도, 그만둔다고<br>돈을 돌려줄 필요는 없었습니다.',3.6)}</div>`},
 {lum:.34,room:1,th:[500,1050,1600],h:()=>`<div class="t">${V('더는 대답하지 않겠어!',172,.5,0)}</div><div class="b"><div class="at" style="--d:2.9s;margin-bottom:34px">${dots(0,5,0,3.7)}</div>${say('여기서 처음으로<br>멈춘 사람이 나왔습니다. 5명.',3.5)}</div>`},
 {lum:.32,room:1,th:[350,800,1250,1700],h:()=>`<div class="t">${V('나는 이제 이 실험의<br>참가자가 아니야!',176,.4,0)}</div><div class="b">${say('4명이 더 멈췄습니다.',2.9)}<h2 class="at" style="--d:4.6s;font-size:calc(var(--t1)*1.45)">당신은 눌렀습니다.</h2></div>`},
-{lum:.27,room:1,h:()=>'<div class="fill"><div id="cry"></div></div>',on(){let k=0;const cry=()=>{const c=$('cry');if(!c)return;const e=document.createElement('span');e.textContent='내보내 줘'+(k%3==2?'!':'');e.style.fontSize=(.7+Math.min(k,34)*.045)+'em';c.append(e,' ');while(c.childNodes.length>90)c.firstChild.remove();if(k%4==0)thud(Math.min(1.15,.55+k*.012));k++;at(Math.max(150,250-k*4),cry)};at(120,cry)}},
+{lum:.27,room:1,h:()=>'<div class="fill"><div id="cry"></div></div>',on(){let k=0;const cry=()=>{const c=$('cry');if(!c)return;const e=document.createElement('span');e.textContent='내보내 줘'+(k%3==2?'!':'');e.style.fontSize=(.7+Math.min(k,27)*.045)+'em';c.append(e,' ');while(c.childNodes.length>90)c.firstChild.remove();if(k%4==0)thud(Math.min(1.15,.55+k*.012));k++;at(Math.max(150,250-k*4),cry)};at(120,cry)}},
 // 345V ── 침묵
 {lum:.22,room:1,quiet:1,h:()=>`<div class="b"><h2 class="at" style="--d:2.6s;margin-bottom:22px">조용해졌습니다.</h2>${say('대답이 없으면, 오답입니다.',5)}${say('오답이면, 다음입니다.',6.6)}</div>`},
 {lum:.2,room:1,quiet:1,lx:.8,ly:.95,h:()=>`<div class="c"><h2>저 구석의 점은<br>숨을 쉬고 있었습니다.</h2><div style="height:22px"></div>${say('330볼트까지는.',2.4)}</div>`,on(){$('stat').style.cssText='color:#fff;transform:scale(1.9);transform-origin:100% 0;transition:transform 1.4s,color 1s'}},
@@ -211,7 +211,7 @@ const D=[
 {lum:.93,end:1,h:()=>recHTML()},
 {lum:.95,end:1,h:()=>`<h2 class="t" style="font-size:98px">이 실험이 받은 비판</h2><div class="crit" style="padding-top:150px;margin:0">
 <div><h3>속이고, 몰아붙였다</h3><p>3명은 걷잡을 수 없는 발작을 일으켰다. 실험자는 대본에 없는 말로도 재촉했고, 속았다는 사실을 바로 듣지 못한 사람도 있었다.</p></div>
-<div><h3>26명은 한 조건의 숫자다</h3><p>40명은 모두 뉴헤이븐 일대의 남성이었다. 21개 조건 740명을 합치면, 끝까지 간 비율은 43.6%였다.</p></div>
+<div><h3>26명은 한 조건의 숫자다</h3><p>40명은 모두 뉴헤이븐 일대의 남성이었다. 21개 조건 740명을 합치면 43.6%가 끝까지 갔다.</p></div>
 <div><h3>가짜라고 의심한 사람도 있었다</h3><p>23개 조건 중 18개에서, 진짜라고 완전히 믿은 사람들이 평균적으로 더 낮은 전압에서 멈췄다.</p></div>
 <div><h3>‘복종’이 아닐 수도 있다</h3><p>과학을 돕는다는 믿음 때문이었다는 해석이 있다. 150볼트에서 끝낸 2009년 재현에서, ‘다른 선택은 없다’는 말까지 들은 사람은 모두 멈췄다.</p></div></div>`},
 {lum:.95,end:1,h:()=>`<h2 class="t" style="font-size:98px">이 발표가 지어낸 것</h2><div class="crit" style="padding-top:150px;margin:0">
