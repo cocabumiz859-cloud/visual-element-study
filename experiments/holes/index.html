@@ -17,7 +17,7 @@ section{position:fixed;inset:0;pointer-events:none;visibility:hidden}
 section.on{visibility:visible}
 h1,h2{position:absolute;left:clamp(20px,5vw,84px);top:clamp(24px,9vh,96px);margin:0;font:400 clamp(44px,7.4vw,124px)/1.08 "Gasoek One","Black Han Sans","Apple SD Gothic Neo",sans-serif;letter-spacing:-.01em}
 h1 span,h2 span{display:inline-block;white-space:pre;will-change:transform,opacity}
-section p{position:absolute;left:clamp(20px,5vw,84px);bottom:clamp(96px,14vh,140px);width:min(25em,34vw);margin:0;opacity:0;transform:translateY(18px);transition:opacity .35s,transform .35s}
+section p{position:absolute;left:clamp(20px,5vw,84px);bottom:clamp(96px,14vh,140px);font-size:clamp(16px,1.35vw,23px);width:min(25em,34vw);margin:0;opacity:0;transform:translateY(18px);transition:opacity .35s,transform .35s}
 section p b{display:block;margin-top:.7em;font-weight:700}
 section.in p{opacity:1;transform:none;transition:opacity .8s .55s,transform .9s .55s cubic-bezier(.2,.8,.2,1)}
 nav{position:fixed;left:clamp(12px,calc(5vw - 10px),74px);right:clamp(12px,calc(5vw - 10px),74px);bottom:clamp(14px,3.4vh,34px);display:flex;align-items:center;gap:2px}
@@ -107,7 +107,7 @@ vec2 eye(vec3 p){
  float ay=abs(p.y),s=abs(length(c)-2.08)-.13;
  s=smax(s,(op-ay)*.75,.12);
  if(p.y>0.)s+=.05*exp(-pow((ay-op-.3)/.05,2.))*smoothstep(1.5,.8,abs(p.x));
- return vec2(d,smin(s,p.z+.95+.12*sin(p.x*.8)*sin(p.y*.7+1.),.7)*.8);}
+ return vec2(d,smin(s,max(p.z+.95+.12*sin(p.x*.8)*sin(p.y*.7+1.),1.8-length(c)),.7)*.8);}
 float one(int i,vec3 p){
  if(i==0){vec4 d=donut(p);return min(d.x,min(d.y,d.z))*.85;}
  if(i==1){vec2 d=needle(p);return min(d.x,d.y);}
@@ -202,7 +202,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 // column-major rotation : Rz*Ry*Rx
 const rot=(x,y,z)=>{const a=Math.cos(x),b=Math.sin(x),c=Math.cos(y),d=Math.sin(y),e=Math.cos(z),f=Math.sin(z);
   return[e*c,f*c,-d,e*d*b-f*a,f*d*b+e*a,c*b,e*d*a+f*b,f*d*a-e*b,c*a]};
-const pose=(i,t)=>i==0?rot(.5-sy*.5+Math.sin(t*.6)*.07,-.42+sx*.7+Math.sin(t*.4)*.1,t*.06)
+const pose=(i,t)=>i==0?rot(.5-sy*.5+Math.sin(t*.6)*.07,-.3+sx*.5+Math.sin(t*.4)*.1,t*.06)
  :i==1?rot(-sy*.35,.28+sx*.6+Math.sin(t*.5)*.08,innerWidth>innerHeight?-.5:-1.08):i==2?rot(.12-sy*.4,sx*.4,.24+Math.sin(t*.5)*.03)
  :i==3?rot(.5-sy*.5,-.62+sx*.7+Math.sin(t*.22)*.3,0):rot(-sy*.05,sx*.05,0);
 const off=()=>{const a=innerWidth/innerHeight;return a>1.05?[Math.min(.42*a,.62),0.02]:[0,.12/Math.max(a,.5)]};
