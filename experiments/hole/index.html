@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>구멍</title>
+<meta name="claude:search" content="구멍에 관한 다섯 장면짜리 실시간 3D 웹 프레젠테이션. 글자 '구멍'의 이응이 컵 손잡이, 피리, 뼈, 눈동자로 이어서 변한다. 마우스나 손가락으로 공을 움직여 물체를 누르고, 피리를 연주하고, 눈을 깜빡이게 할 수 있다. An interactive raymarched WebGL presentation about holes, with generative sound.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#ff5a36;overscroll-behavior:none}
+body{--ink:#2a0710;color:var(--ink);font:400 17px/1.65 "IBM Plex Sans KR",sans-serif;user-select:none;-webkit-user-select:none;word-break:keep-all;transition:color .9s}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none;display:block}
+section{position:fixed;left:clamp(22px,6vw,96px);bottom:clamp(104px,17vh,170px);width:min(500px,40vw);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
+section.on{opacity:1;visibility:visible;transition:opacity .9s .15s,visibility 0s}
+h1,h2{font:400 clamp(36px,4.7vw,72px)/1.12 "Gasoek One","IBM Plex Sans KR",sans-serif;margin:0 0 .4em;text-wrap:balance}
+h2 span{display:inline-block;transform:translateY(.5em) scale(.86);opacity:0;transition:transform .5s,opacity .3s}
+.on h2 span{transform:none;opacity:1;transition:transform .9s cubic-bezier(.2,1.5,.4,1) calc(.25s + var(--i)*45ms),opacity .4s calc(.25s + var(--i)*45ms)}
+p{margin:0;text-wrap:pretty}p+p{margin-top:.55em;font-weight:600}
+#s0{left:0;right:0;width:auto;text-align:center;padding:0 24px;bottom:clamp(78px,13vh,140px)}
+#s0 p:first-of-type{font:400 clamp(21px,2.3vw,32px)/1.3 "Gasoek One",sans-serif}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+nav{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:2px}
+button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;color:inherit;border-radius:50%}
+button:focus-visible{outline:3px solid currentColor;outline-offset:-3px}
+nav i{width:13px;height:13px;border:6.5px solid currentColor;border-radius:50%;transition:all .6s cubic-bezier(.2,1.5,.4,1)}
+nav [aria-current=true] i{width:30px;height:30px;border-width:7px}
+#snd{position:fixed;right:clamp(14px,3vw,40px);top:clamp(14px,3vw,34px);width:auto;padding:0 18px;border-radius:22px;background:var(--ink);transition:background .9s}
+#snd b{font-weight:600;font-size:15px;color:var(--bg);transition:color .9s}
+#err{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:30px}
+@media(max-aspect-ratio:1/1){section{width:auto;right:22px;bottom:92px}h2{font-size:clamp(31px,8.6vw,60px)}body{font-size:16px;line-height:1.55}}
+@media(max-height:480px){body{font-size:14px;line-height:1.45}section{bottom:66px}h2{font-size:28px}nav{bottom:8px}}
+@media(prefers-reduced-motion:reduce){h2 span,section{transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="실시간 3D 장면"></canvas>
+<section id="s0"><h1 class="sr">구멍</h1><p>아무것도 없는데, 일을 한다.</p><p style="font-weight:400">공을 움직여 글자를 눌러 보세요. 아래로 넘기면 이응이 변합니다.</p></section>
+<section id="s1"><h2>컵과 도넛은 같은 모양이다</h2><p>위상수학에서는 늘이고 구부린 것을 같은 것으로 친다. 세는 것은 구멍의 수뿐이다. 방금 ‘멍’의 이응이 손잡이가 됐다.</p><p>하나였고, 여전히 하나다.</p></section>
+<section id="s2"><h2>소리는 열린 구멍에서 끝난다</h2><p>피리 속 공기는 대략 처음 열린 구멍까지만 떨린다. 손가락이 여닫는 것은 구멍이고, 바뀌는 것은 공기의 길이다.</p><p>피리 위를 좌우로 움직여 연주해 보세요.</p></section>
+<section id="s3"><h2>뼈는 비어 있어서 가볍다</h2><p>뼈 안쪽의 해면뼈는 절반이 넘게 빈 공간이다. 힘이 지나는 길만 남기고 나머지는 비웠다.</p><p>꾹 눌러 더 파내 보세요.</p></section>
+<section id="s4"><h2>눈동자는 점이 아니라 구멍이다</h2><p>빛이 들어가서 거의 나오지 않으니 까맣게 보일 뿐이다. 이 문장도 방금 그 구멍으로 들어갔다.</p><p>누르면 깜빡입니다. 한 번 더 넘기면 안으로 들어갑니다.</p></section>
+<nav aria-label="장면"></nav>
+<button id="snd" aria-pressed="false"><b>소리 켜기</b></button>
+<div id="err"><p>이 화면은 WebGL2가 필요합니다. 다른 브라우저에서 열어 주세요.</p></div>
+<script id="fs" type="x-shader">#version 300 es
+precision highp float;
+out vec4 O;
+uniform vec2 R,shift,gaze;uniform float tw,br,nf,T,K,L,wob,pup,lid,fl,dent,amp;uniform int I,J;
+uniform vec4 tor,rg[3];uniform vec3 ro,ta,ball,bgA,bgB,bcol,mcol;uniform float op[6];
+#define rot(a) mat2(cos(a),-sin(a),sin(a),cos(a))
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float smax(float a,float b,float k){return -smin(-a,-b,k);}
+float cap(vec3 p,vec2 a,vec2 b){vec3 q=p-vec3(a,0);vec2 d=b-a;float h=clamp(dot(q.xy,d)/dot(d,d),0.,1.);return length(q-vec3(d*h,0));}
+float cyl(vec3 p,float r,float h,float e){vec2 d=abs(vec2(length(p.xz),p.y))-vec2(r,h)+e;return min(max(d.x,d.y),0.)+length(max(d,0.))-e;}
+vec3 wb(vec3 p){p.z+=sin(p.x*1.7+T*1.1)*.09*wob;p.y+=sin(p.x*1.2+T*1.3)*.06*wob;return p;}
+float letters(vec3 p){
+ float f=1.-L;f=f*f*5.;float r=.185*smoothstep(0.,.35,L);
+ float d=cap(p+vec3(f,-f*.6,f*.3),vec2(-2.,.9),vec2(-.5,.9));
+ d=min(d,cap(p+vec3(f,-f*.6,f*.3),vec2(-.5,.9),vec2(-.6,.4)));
+ d=min(d,cap(p+vec3(f*1.3,f*.2,-f*.4),vec2(-2.25,-.12),vec2(-.25,-.12)));
+ d=min(d,cap(p+vec3(f*.8,f*.9,-f*.2),vec2(-1.25,-.12),vec2(-1.25,-1.)));
+ vec3 q=p-vec3(.78,.55,0)+vec3(-f*.2,-f*1.1,f*.3);vec2 b=abs(q.xy)-vec2(.42,.37)+.22;
+ d=min(d,length(vec2(length(max(b,0.))+min(max(b.x,b.y),0.)-.22,q.z)));
+ q=p+vec3(-f*1.2,-f*.4,-f*.4);
+ d=min(d,cap(q,vec2(2.05,1.),vec2(2.05,-.12)));
+ d=min(d,cap(q,vec2(1.65,.5),vec2(2.05,.5)));
+ return d-r;}
+float cup(vec3 p){p.y+=.12;
+ float d=cyl(p,.86+p.y*.1,.86,.12);
+ float h=length(vec2(length((p.xy-vec2(1.02,.02))*vec2(1.,.86))-.43,p.z))-.135;
+ d=smin(d,h,.14);
+ d=smax(d,-cyl(p-vec3(0,.3,0),.74+p.y*.1,.95,.16),.05);
+ return min(d,cyl(p,.76+p.y*.1,.42,.02));}
+vec3 fq(vec3 p){p.xy=rot(-.3)*p.xy;p.yz=rot(.12*sin(T*.7))*p.yz;return p;}
+float flute(vec3 p){p=fq(p);
+ float r=length(p.yz),n=p.x+1.05,m=p.x-.0;
+ float e=.03*exp(-n*n*260.)+.03*exp(-(p.x-2.02)*(p.x-2.02)*260.)+.03*exp(-(p.x+2.05)*(p.x+2.05)*260.);
+ float d=smax(abs(r-.27)-.065-e,abs(p.x)-2.2,.05);
+ vec2 a=vec2(.55,.835);float up=dot(p.yz,a),sd=dot(p.yz,vec2(a.y,-a.x));
+ if(up>0.){float i=clamp(round((p.x+.55)/.44),0.,5.);
+  d=smax(d,-(length(vec2(p.x+.55-i*.44,sd))-.17*op[int(i)]+.04),.05);
+  d=smax(d,-(length(vec2((p.x+1.6)*.75,sd))-.13),.05);}
+ return d;}
+float bone(vec3 p){p.xz=rot(T*.16)*p.xz;p.yz=rot(.35)*p.yz;float s=4.4+.0*T;
+ float l=length(p*vec3(1.,1.06,1.));
+ float g=dot(sin(p*s),cos(p.zxy*s))/s;
+ return smax(l-1.32,abs(g)-.052-.012*sin(T*1.3+l*5.),.07)*.8;}
+vec3 eq(vec3 p){p.xz=rot(-gaze.x)*p.xz;p.yz=rot(gaze.y)*p.yz;return p;}
+float eye(vec3 p){vec3 q=eq(p);float l=length(q.xy);
+ float d=length(p)-1.1;
+ if(q.z>0.)d=smax(d,-(length(q-vec3(0,0,1.62))-.72),.07);
+ d=smax(d,-max(l-pup,-q.z-.5),.03);
+ float s=abs(length(p)-1.21)-.055;
+ vec2 y=p.yz;float o=max(dot(y,vec2(cos(lid),-sin(lid))),dot(y,vec2(-cos(lid*.8),-sin(lid*.8))));
+ return min(d,smax(s,-o,.06));}
+float torus(vec3 p){return length(vec2(length(p.xy-tor.xy)-tor.z,p.z))-tor.w;}
+float grow(vec3 p){float s=mix(.12,1.,smoothstep(.12,.92,K));vec3 c=vec3(tor.x-tor.z*(1.-.25*K),tor.y,0),q=(p-c)/s+vec3(.6,0,0);
+ float y=q.y+.12,d=cyl(vec3(q.x,y,q.z),.86+y*.1,.86,mix(.7,.12,smoothstep(.3,.9,K)));
+ d=smin(d*s,torus(p),.16);float o=smoothstep(.35,.95,K);
+ d=smax(d,-cyl(vec3(q.x,y-.3-1.3*(1.-o),q.z),(.74+y*.1)*mix(.3,1.,o),.95,.16)*s,.05);
+ return mix(d,cup(p),smoothstep(.72,1.,K));}
+float shape(int i,vec3 p){return i==0?torus(p):i==1?cup(p):i==2?flute(p):i==3?bone(p):eye(p);}
+float obj(vec3 p){vec3 q=wb(p);
+ if(K>0.)q.xz=rot(q.y*sin(K*3.1416)*tw)*q.xz;
+ float d=shape(I,q);
+ if(K>0.)d=I==0?grow(q):mix(d,shape(J,q),K)-(I==4?0.:.2*sin(K*3.1416));
+ if(L>.01)d=min(d,letters(q));
+ d=smax(d,-(length(p-ball)-dent),.16);
+ return d;}
+float gnd(vec3 p){float h=p.y+1.42;if(h>.4)return h-.12;
+ vec2 id=round(p.xz/.66),c=p.xz-.66*id;float l=length(id*.66);
+ float r=(.15+.075*sin(l*1.5-T*1.6)+amp*.05)*smoothstep(17.,7.,l)*(1.-nf*smoothstep(1.6,3.6,dot(id*.66,normalize(ro.xz))));
+ return smax(h,-(length(vec3(c.x,h-.03,c.y))-r),.07);}
+float rings(vec3 p){float d=9.;for(int i=0;i<3;i++)if(rg[i].w>.001){vec3 q=fq(p)-vec3(rg[i].x,vec2(.55,.835)*rg[i].y);
+  q.yz=vec2(dot(q.yz,vec2(.835,-.55)),dot(q.yz,vec2(.55,.835)));d=min(d,length(vec2(length(q.xy)-rg[i].z,q.z))-rg[i].w);}return d;}
+float map(vec3 p){float d=min(gnd(p),length(p-ball)-br);float b=length(p)-3.4;
+ d=min(d,(b>1.)?b:obj(p));if(fl>.01)d=min(d,rings(p));return d;}
+vec3 nrm(vec3 p,float e){vec2 k=vec2(1,-1);return normalize(k.xyy*map(p+k.xyy*e)+k.yyx*map(p+k.yyx*e)+k.yxy*map(p+k.yxy*e)+k.xxx*map(p+k.xxx*e));}
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+float h1(float n){return fract(sin(n*127.1)*43758.5);}
+float vn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
+vec3 alb(int i,vec3 p){
+ if(i==0)return lin(vec3(1.,.78,.86));
+ if(i==1){p.y+=.12;float r=length(p.xz);if(p.y<.44&&p.y>.38&&r<.77)return lin(vec3(.42,.09,.03));
+  vec3 c=lin(vec3(.98,.27,.15));float s=smoothstep(.02,.0,abs(abs(p.y+.12)-.3)-.045);return mix(c,lin(vec3(1.,.9,.86)),max(p.x<.88?s:0.,smoothstep(.03,.0,r-.785-p.y*.1)*step(-.7,p.y)));}
+ if(i==2){vec3 q=fq(p);float r=length(q.yz);if(r<.225)return lin(vec3(.35,.06,.05));vec3 c=lin(vec3(1.,.77,.13));
+  return mix(c,lin(vec3(1.,.36,.2)),smoothstep(.02,0.,abs(abs(q.x+.015)-2.03)-.09)+smoothstep(.02,0.,abs(q.x+1.05)-.05));}
+ if(i==3){float l=length(p);return mix(lin(vec3(.95,.12,.25)),lin(vec3(1.,.95,.9)),smoothstep(.78,1.28,l));}
+ float lp=length(p);if(lp>1.13)return lin(vec3(.97,.27,.17));
+ vec3 q=eq(p);float l=length(q.xy);if(l<pup+.014&&(q.z<0.||length(q-vec3(0,0,1.62))>.735||l<pup))return vec3(.0015);if(q.z<0.)return vec3(.9);
+ float a=atan(q.y,q.x),t=clamp((l-pup)/(.6-pup),0.,1.);
+ float f=vn(a*22.+40.+sin(l*18.)*.5)*.6+vn(a*47.+90.)*.4;
+ vec3 c=mix(lin(vec3(1.,.72,.1)),lin(vec3(.05,.35,.85)),smoothstep(0.,.55,t+f*.35-.1));
+ c*=.45+f*1.1;c=mix(c,lin(vec3(.02,.05,.3)),smoothstep(.72,1.,t));
+ vec3 w=vec3(.95,.93,.92);w=mix(w,lin(vec3(.95,.5,.52)),smoothstep(.75,1.15,l)*.5);
+ return mix(c,w,smoothstep(.585,.635,l));}
+vec3 sky(vec3 r,vec3 b){vec3 c=mix(b*.55,mix(b,vec3(1),.55),smoothstep(-.4,.9,r.y));
+ float w=smoothstep(.34,.28,abs(r.x-.42))*smoothstep(.3,.24,abs(r.z-.35))*step(0.,r.y);
+ w*=.25+.75*smoothstep(.0,.03,abs(r.x-.42));
+ float s=smoothstep(.09,.05,abs(r.x+.75))*smoothstep(.55,.4,abs(r.y-.25));
+ return c+w*4.5+s*2.2;}
+float shd(vec3 p,vec3 l){float t=.05,s=1.;for(int i=0;i<22;i++){float d=map(p+l*t);s=min(s,7.*d/t);t+=clamp(d,.05,.35);if(s<.01||t>5.)break;}s=clamp(s,0.,1.);return s*s*(3.-2.*s);}
+void main(){
+ vec2 uv=(2.*gl_FragCoord.xy-R)/min(R.x,R.y)-shift;
+ vec3 f=normalize(ta-ro),r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f);
+ vec3 rd=normalize(uv.x*r+uv.y*u+2.3*f);
+ float t=0.,d=0.;bool hit=false;vec3 p;
+ for(int i=0;i<96;i++){p=ro+rd*t;d=map(p);if(d<.0009*t+.0003){hit=true;break;}t+=d*.86;if(t>42.)break;}
+ float w=K>0.?K*K*30.:-1.;float rad=hit?length(p.xz):40.;
+ vec3 bg=mix(bgA,bgB,K>0.?smoothstep(-.12,.12,w-rad):0.),amb=mix(bgA,bgB,smoothstep(.1,.6,K));
+ vec3 far=mix(bgA,bgB,smoothstep(.7,.88,K));
+ vec3 col=mix(far,vec3(1),.05);
+ if(hit){
+  vec3 n=nrm(p,.0012+.0006*t),l=normalize(vec3(-.45,.95,.6)),v=-rd;
+  float g=gnd(p),b=length(p-ball)-br,o=obj(p),q=fl>.01?rings(p):9.;
+  float m=min(min(g,b),min(o,q));
+  float ao=0.,s=1.;for(int i=1;i<5;i++){float h=.09*float(i);ao+=(h-map(p+n*h))*s;s*=.68;}ao=mix(.32,1.,clamp(1.-1.7*ao,0.,1.));
+  float dif=max(dot(n,l),0.);dif*=dif>0.?shd(p+n*.012,l):0.;
+  float fr=pow(1.-max(dot(n,v),0.),5.);vec3 rf=reflect(rd,n);
+  if(m==g){
+   col=bg*(.60+.48*dif*1.1)*mix(vec3(1),bg*.5+.35,1.-ao)*mix(.62,1.,ao);
+   col+=bg*.12*fr*ao;
+   col=mix(col,mix(far,vec3(1),.05),smoothstep(7.,26.,length(p.xz)));
+   if(K>0.)col+=.5*exp(-pow((w-rad)*5.,2.))*bgB;
+  }else{
+   vec3 c;float gl=1.;
+   if(m==b)c=bcol;else if(m==q){c=vec3(1);}else{
+    vec3 z=wb(p);if(K>0.)z.xz=rot(z.y*sin(K*3.1416)*tw)*z.xz;
+    c=alb(I,z);if(K>0.)c=mix(mix(c,alb(J,z),smoothstep(.3,.7,K)),mcol,I==4?0.:smoothstep(.0,.3,K)*smoothstep(1.,.72,K));
+    if(L>.01&&letters(z)<.004)c=alb(0,z);
+    if(I==3&&K==0.)gl=.5;if((I==4||J==4&&K>.5)&&dot(c,c)<.0001)gl=.04;}
+   vec3 hemi=mix(amb*.75,vec3(1.),.42+.4*n.y);
+   float sss=pow(clamp(1.+dot(rd,n),0.,1.),2.)*.22;
+   col=c*(dif*1.05+hemi*.62*mix(vec3(ao),vec3(1),c*.35*ao+.0))+c*sss*ao;
+   col+=sky(rf,amb)*(.045+.75*fr)*gl*mix(.25,1.,ao);
+  }}
+ vec2 e=gl_FragCoord.xy/R-.5;col*=1.-.34*dot(e,e);
+ col=col/(1.+max(max(col.r,max(col.g,col.b))-.92,0.));
+ col=pow(max(col,0.),vec3(1./2.2));
+ col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2))+T)*43758.5)-.5)*.014;
+ O=vec4(col,1);}
+</script>
+<script>{
+const $=s=>document.querySelector(s),N=5,TAU=Math.PI*2,names=['hole','cup','flute','bone','eye'];
+const S=[ // 바닥색, 잉크, 공 색, 카메라[yaw,pitch,dist], 필요한 반폭
+ {bg:'#ff5a36',obj:'#ffc7db',ink:'#2a0710',ball:'#2440e0',cam:[-.16,.16,6.1],w:2.75,ko:'구멍'},
+ {bg:'#ffc21a',obj:'#fa4526',ink:'#2a1204',ball:'#2440e0',cam:[.42,.5,5.5],w:1.75,ko:'컵'},
+ {bg:'#2440e0',obj:'#ffc421',ink:'#ffffff',ball:'#ff9dbb',cam:[.1,.26,6.2],w:2.35,ko:'피리'},
+ {bg:'#bfa6ff',obj:'#fff2e6',ink:'#22104a',ball:'#ffc21a',cam:[-.3,.2,5.5],w:1.6,ko:'뼈'},
+ {bg:'#ff9dbb',obj:'#fff0ee',ink:'#3b0620',ball:'#ffc21a',cam:[.0,.08,5.2],w:1.6,ko:'눈동자'}];
+const hex=h=>[1,3,5].map(i=>Math.pow(parseInt(h.substr(i,2),16)/255,2.2));
+const mix=(a,b,k)=>a+(b-a)*k,mx=(a,b,k)=>a.map((v,i)=>mix(v,b[i],k)),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+const mod=(a,n)=>((a%n)+n)%n;
+document.querySelectorAll('h2').forEach(h=>{let i=0;h.setAttribute('aria-label',h.textContent);h.innerHTML=h.textContent.split(' ').map(w=>'<span aria-hidden="true" style="--i:'+(i++*2)+'">'+w+'</span>').join(' ')});
+const nav=$('nav');nav.innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-label="${s.ko}"><i></i></button>`).join('');
+const cv=$('#c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+if(!gl)$('#err').style.display='grid';else{
+const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x},pr=gl.createProgram();
+const f=sh(gl.FRAGMENT_SHADER,$('#fs').textContent.trim());
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0,1);}'));gl.attachShader(pr,f);gl.linkProgram(pr);
+if(!gl.getProgramParameter(pr,gl.LINK_STATUS))console.error(gl.getShaderInfoLog(f),gl.getProgramInfoLog(pr));
+gl.useProgram(pr);const U={},u=n=>U[n]??=gl.getUniformLocation(pr,n);
+const f1=(n,v)=>gl.uniform1f(u(n),v),f2=(n,v)=>gl.uniform2fv(u(n),v),f3=(n,v)=>gl.uniform3fv(u(n),v);
+
+// ── 상태 ──
+let P=0,from=0,to=0,tw=1,cur=0,scale=Math.min(devicePixelRatio||1,1.5),W=0,H=0;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,DUR=calm?.01:2.9;
+const m={x:.35,y:.1,tx:.35,ty:.1,down:0,press:0,sp:0,idle:9},ball=[0,0,2],op=[1,1,1,1,1,1],rg=[0,1,2].map(()=>({x:0,a:9})),gz=[0,0];
+let blink=0,nextBlink=3,beat=0,note=-1,ri=0,lvl=0;
+const txt=v=>document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',v&&i===cur));
+const ink=()=>{document.body.style.setProperty('--ink',S[cur].ink);document.body.style.setProperty('--bg',S[cur].bg)};
+const ui=()=>{cur=mod(to,N);txt(tw>=1);if(tw>=1)ink();
+ nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',i===cur));
+ try{history.replaceState(null,'','#'+names[cur])}catch(e){}};
+const go=d=>{if(tw<1){if(tw>.4&&!jump)jump=d;return}from=to;to+=d;tw=0;ui();snd.go(d)};
+let jump=0;const goto=i=>{const d=i-cur;if(!d||tw<1)return;jump=d>0?d-1:d+1;go(Math.sign(d))};
+nav.onclick=e=>{const b=e.target.closest('button');if(b)goto(+b.dataset.i)};
+
+// ── 소리: 흰 잡음이 공명 구멍을 지나는 소리 + 피리 + 심장 ──
+const snd=(()=>{let ac,out,res=[],rg2,fg,fo,ff,on=false,pan,wind,rv,mel=0;
+ const ch=[[110,165,220,330],[131,196,262,392],[98,147,220,294],[87,131,175,330],[55,82,110,165]],pent=[0,2,4,7,9,12,14,16];
+ const start=()=>{if(ac)return;ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=0;
+  const cp=ac.createDynamicsCompressor();out.connect(cp).connect(ac.destination);
+  rv=ac.createConvolver();const n=ac.sampleRate*3,ib=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}rv.buffer=ib;const rvg=ac.createGain();rvg.gain.value=.5;rv.connect(rvg).connect(out);
+  pan=ac.createStereoPanner();pan.connect(out);pan.connect(rv);
+  const nb=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const ns=ac.createBufferSource();ns.buffer=nb;ns.loop=true;ns.start();
+  for(let i=0;i<4;i++){const b=ac.createBiquadFilter();b.type='bandpass';b.Q.value=70;b.frequency.value=ch[0][i];const g=ac.createGain();g.gain.value=1.6;ns.connect(b).connect(g).connect(pan);
+   const o=ac.createOscillator(),og=ac.createGain();o.type='sine';o.frequency.value=ch[0][i];og.gain.value=.035;o.connect(og).connect(pan);o.start();res.push({b,g,o,og})}
+  wind=ac.createBiquadFilter();wind.type='bandpass';wind.Q.value=1.4;wind.frequency.value=400;rg2=ac.createGain();rg2.gain.value=0;ns.connect(wind).connect(rg2).connect(pan);
+  fo=ac.createOscillator();fo.type='triangle';fg=ac.createGain();fg.gain.value=0;ff=ac.createBiquadFilter();ff.type='lowpass';ff.frequency.value=1800;fo.connect(ff).connect(fg).connect(pan);fo.start();
+  const fb=ac.createBiquadFilter();fb.type='bandpass';fb.Q.value=9;fb.frequency.value=880;const fbg=ac.createGain();fbg.gain.value=.5;ns.connect(fb).connect(fbg).connect(fg);fo._b=fb};
+ const pluck=(f,v=.12,l=.9)=>{if(!on)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+l);o.connect(g).connect(pan);o.start();o.stop(t+l+.05)};
+ return{set(v){start();ac.resume();on=v;out.gain.setTargetAtTime(v?.85:0,ac.currentTime,.25);const b=$('#snd');b.setAttribute('aria-pressed',v);b.firstChild.textContent=v?'소리 끄기':'소리 켜기'},get on(){return on},
+ go(d){if(!on)return;[0,1,2,3].forEach(i=>setTimeout(()=>pluck(ch[cur][i]*2*(1),.07,1.6),i*170+500))},
+ pop(){pluck(ch[cur][1]*(1+Math.round(m.y+1)),.3,.3)},thump(){pluck(52,.55,.28);setTimeout(()=>pluck(46,.38,.3),230)},
+ tick(dt,A,B,k,v){if(!on)return;const t=ac.currentTime;res.forEach((r,i)=>{const f=ch[A][i]*Math.pow(ch[B][i]/ch[A][i],k)*(1+.012*m.y);r.b.frequency.setTargetAtTime(f,t,.06);r.o.frequency.setTargetAtTime(f,t,.06);r.g.gain.setTargetAtTime(1.2+m.sp*3+v*2,t,.1)});
+  pan.pan.setTargetAtTime(cl(m.x*.6,-.8,.8),t,.1);rg2.gain.setTargetAtTime(cl(v*.32+m.sp*.05,0,.4),t,.08);wind.frequency.setTargetAtTime(260+v*1500+m.press*500,t,.08);
+  const F=tw>=1&&cur===2&&note>=0,fr=392*Math.pow(2,-(note<0?0:[0,2,4,7,9,12][note])/12)*1.5;if(F){fo.frequency.setTargetAtTime(fr,t,.025);fo._b.frequency.setTargetAtTime(fr,t,.03)}fg.gain.setTargetAtTime(F?.16:0,t,F?.05:.2);
+  mel-=dt;if(mel<0){mel=.55+Math.random()*1.5;if(tw>=1&&cur!==2)pluck(ch[cur][0]*4*Math.pow(2,pent[Math.random()*8|0]/12)/(cur===4?2:1),.035,1.8)}}}})();
+$('#snd').onclick=e=>{e.stopPropagation();snd.set(!snd.on)};
+let first=1;const wake=()=>{if(first){first=0;if(!snd.on)snd.set(true)}};
+
+// ── 입력 ──
+const mv=e=>{m.tx=e.clientX/innerWidth*2-1;m.ty=1-e.clientY/innerHeight*2;m.idle=0};
+addEventListener('pointermove',mv);let pd=null;
+cv.addEventListener('pointerdown',e=>{mv(e);m.down=1;pd={x:e.clientX,y:e.clientY,t:performance.now()};wake();snd.pop();if(cur===4)blink=1});
+addEventListener('pointerup',e=>{m.down=0;if(pd&&performance.now()-pd.t<450){const dx=e.clientX-pd.x,dy=e.clientY-pd.y;if(e.pointerType!=='mouse'&&Math.max(Math.abs(dx),Math.abs(dy))>48)go((Math.abs(dy)>Math.abs(dx)?dy:dx)<0?1:-1)}pd=null});
+addEventListener('pointercancel',()=>{m.down=0;pd=null});
+let wl=0;addEventListener('wheel',e=>{const n=performance.now();if(Math.abs(e.deltaY)+Math.abs(e.deltaX)>6&&n-wl>260)go((e.deltaY||e.deltaX)>0?1:-1);wl=n},{passive:true});
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const d={ArrowDown:1,ArrowRight:1,PageDown:1,' ':1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1}[e.key];if(d){e.preventDefault();first&&wake();go(d)}});
+addEventListener('hashchange',()=>{const i=names.indexOf(location.hash.slice(1));if(i>=0)goto(i)});
+
+// ── 그리기 ──
+const near=(a,b)=>{let d=mod(b-a,N);return d};
+let last=performance.now(),T=0,slow=0,fast=0;
+const TOR=[[1.32,-.72,.36,.185],[1.02,-.1,.45,.2]],TB=[0,0,.72,.4];
+function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;T+=dt;
+ // 느린 기기에서는 해상도를 낮추고 여유가 있으면 되돌린다
+ if(raw>.03&&raw<1)slow++;else slow=Math.max(0,slow-.5);if(raw<.0185)fast++;else fast=0;
+ if(slow>14&&scale>.45){scale*=.84;slow=0}if(fast>150&&scale<Math.max(devicePixelRatio||1,1.5)){scale=Math.min(scale*1.1,2);fast=0}
+ const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale);if(w!==W||h!==H){cv.width=W=w;cv.height=H=h;gl.viewport(0,0,w,h)}
+ let v=0;if(tw<1){const a=tw;tw=Math.min(1,tw+dt/DUR);v=Math.sin(Math.PI*tw);if(a<.45&&tw>=.45)ink();if(a<.72&&tw>=.72&&!jump)txt(true);if(tw>=1){from=to;if(jump){const s=Math.sign(jump);jump-=s;go(s)}}}
+ const e=tw<.5?4*tw**3:1-Math.pow(-2*tw+2,3)/2;P=mix(from,to,tw>=1?1:e);
+ const base=Math.floor(P+1e-6),k=tw>=1?0:cl(P-base),A=mod(base,N),B=mod(base+1,N),a=S[A],b=S[B],bell=Math.sin(Math.PI*k);
+ const asp=innerWidth/innerHeight,land=asp>1;
+ // 포인터
+ m.idle+=dt;if(m.idle>4){m.tx=Math.sin(T*.55)*.5+(land&&cur?.3:0);m.ty=Math.sin(T*.8)*.35+(land?0:.3)}
+ const ox=m.x,oy=m.y,s=1-Math.exp(-dt*9);m.x+=(m.tx-m.x)*s;m.y+=(m.ty-m.y)*s;m.sp=mix(m.sp,cl(Math.hypot(m.x-ox,m.y-oy)/Math.max(dt,.001)*.4),.15);m.press+=((m.down?1:0)-m.press)*(1-Math.exp(-dt*7));
+ // 카메라
+ const fit=q=>Math.max(q.cam[2],q.w*2.3/(land?Math.min(asp,q===S[0]?asp:asp*.62):1)),sc=mx([...a.cam.slice(0,2),fit(a)],[...b.cam.slice(0,2),fit(b)],k);
+ let yaw=sc[0]+m.x*.22+bell*(A===4?0:1.1),pit=cl(sc[1]-m.y*.12+bell*.12,.02,1.2),dist=sc[2]*(1-bell*(A===4?.72:.24));
+ const ro=[Math.sin(yaw)*Math.cos(pit)*dist,Math.sin(pit)*dist,Math.cos(yaw)*Math.cos(pit)*dist],ta=[0,0,0];
+ const so=i=>i?(land?[asp*(i===2?.36:.4),.06]:[0,.42/asp*.8]):(land?[0,.27]:[0,.3/asp*.6]),sf=mx(so(A),so(B),k);
+ // 공을 카메라를 마주 보는 평면으로 옮긴다
+ const fw=ro.map(x=>-x/dist),rl=Math.hypot(fw[2],fw[0]),rt=[-fw[2]/rl,0,fw[0]/rl],up=[rt[1]*fw[2]-rt[2]*fw[1],rt[2]*fw[0]-rt[0]*fw[2],rt[0]*fw[1]-rt[1]*fw[0]];
+ const mn=Math.min(1,asp),ux=m.x*asp/mn-sf[0],uy=m.y/mn-sf[1];
+ const dep=mix(cur===2?.95:cur===0?.62:cur===4?1.95:1.5,cur===2?.55:cur===0?-.1:.25,m.press)+bell*.6,D=dist-dep;
+ for(let i=0;i<3;i++)ball[i]=ro[i]+(fw[i]*2.3+rt[i]*ux+up[i]*uy)/2.3*D;ball[1]=Math.max(ball[1],-1.18);
+ // 피리: 포인터의 x가 처음 열린 구멍을 정한다
+ const c=Math.cos(.3),q=(ball[0]*c+ball[1]*Math.sin(.3)+.55)/.44,act=cur===2&&tw>=1,n=act&&Math.abs(-ball[0]*Math.sin(.3)+ball[1]*c)<1.15?cl(Math.round(q),0,5):-1;
+ for(let i=0;i<6;i++)op[i]+=((n<0||i>=n?1:0)-op[i])*(1-Math.exp(-dt*14));
+ if(n!==note){note=n;if(n>=0){rg[ri]={x:-.55+n*.44,a:0};ri=(ri+1)%3}}else if(n>=0&&T-beat>1.1){beat=T;rg[ri]={x:-.55+n*.44,a:0};ri=(ri+1)%3}
+ const ra=new Float32Array(12);rg.forEach((r,i)=>{r.a+=dt;const z=r.a/1.9;if(z<1)ra.set([r.x,.3+z*1.5,.1+z*.42,.07*Math.sin(Math.PI*Math.sqrt(z))+.0011],i*4)});
+ // 눈
+ if(cur===4&&T-beat>1.05){beat=T;snd.thump()}
+ nextBlink-=dt;if(nextBlink<0){blink=1;nextBlink=2.5+Math.random()*3}blink=Math.max(0,blink-dt*3.4);
+ const eyeK=A===4?1-k:B===4?k:0;gz[0]+=((A===4&&k>0?0:cl(ux*.42,-.6,.6))-yaw*.0-gz[0])*s;gz[1]+=((A===4&&k>0?0:cl(uy*.42,-.5,.5))-gz[1])*s;
+ const bt=Math.exp(-(T-beat)*5),pup=(.25+.035*bt+.05*Math.sin(T*.6)+m.press*.1)+(A===4?sm(0,.6,k)*.42:0),lid=mix(.02,.80,1-Math.sin(Math.PI*blink)*(A===4&&k>0?0:1))+(A===4?k*.6:0);
+ const L=A===0?1-sm(0,.55,k):B===0?sm(.45,1,k):0,tr=A===0?mx(TOR[0],TOR[1],sm(0,.8,k)):B===0?mx(TB,TOR[0],sm(.4,1,k)):TOR[0];
+ lvl=mix(lvl,v+m.sp,.1);
+ f2('R',[W,H]);f2('shift',sf);f2('gaze',gz);f1('T',T);f1('nf',land?.35:.85);f1('br',.2*(1-bell*.75));f1('tw',A===0||A===4?0:1.1);f1('K',k);f1('L',L);f1('wob',A===0?1-k:B===0?k:0);f1('pup',pup);f1('lid',lid);f1('fl',act?1:0);f1('dent',mix(.27,.36,m.press)*(1-bell));f1('amp',lvl);
+ gl.uniform1i(u('I'),A);gl.uniform1i(u('J'),B);gl.uniform4fv(u('tor'),tr);gl.uniform4fv(u('rg'),ra);gl.uniform1fv(u('op'),op);
+ f3('ro',ro);f3('ta',ta);f3('ball',ball);f3('bgA',hex(a.bg));f3('bgB',hex(b.bg));f3('mcol',mx(hex(a.obj),hex(b.obj),k));f3('bcol',mx(hex(a.ball),hex(b.ball),k));
+ gl.drawArrays(gl.TRIANGLES,0,3);snd.tick(dt,A,B,k,v);
+ if(!window.__hold)requestAnimationFrame(frame)}
+// 점검용: 특정 시점의 장면을 한 장 그린다
+window.__shot=(p,t=3,x=.3,y=.1,press=0)=>{window.__hold=1;T=t;from=Math.floor(p);const fr=p-from;to=fr?from+1:from;const inv=y=>{let l=0,h=1;for(let i=0;i<30;i++){const c=(l+h)/2;(c<.5?4*c**3:1-Math.pow(-2*c+2,3)/2)<y?l=c:h=c}return l};tw=fr?inv(fr):1;m.x=m.tx=x;m.y=m.ty=y;m.idle=0;m.down=press;m.press=press;blink=0;nextBlink=9;beat=t;jump=0;ui();last=performance.now();for(let i=0;i<1;i++)frame(last)};
+const i0=names.indexOf(location.hash.slice(1));if(i0>0)from=to=i0;ui();requestAnimationFrame(frame);
+}}</script></body></html>
