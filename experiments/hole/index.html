@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>구멍</title>
+<meta name="claude:search" content="구멍(없는 것)에 대한 다섯 장면짜리 실시간 3D 웹 프레젠테이션. 돌, 뼈 피리, 뼛속, 눈동자, 한글 '안녕'이 하나의 WebGL 세계에서 서로 변해 이어진다. 스크롤, 화살표 키, 드래그로 넘기고, 마우스와 터치로 구멍을 뚫고 피리를 불고 글자에게 인사를 시킨다. Interactive raymarched 3D presentation about holes, with generative sound.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#d93416;color:#fff;font:400 17px/1.65 Hahmlet,"Nanum Myeongjo",serif;word-break:keep-all;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
+section{position:fixed;left:clamp(20px,4.5vw,72px);right:clamp(76px,8vw,120px);bottom:clamp(28px,6vh,64px);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px 5vw;align-items:end;pointer-events:none;visibility:hidden}
+h1,h2{font-weight:700;font-size:clamp(38px,6.4vw,104px);line-height:1.08;letter-spacing:-.045em}
+section>div{max-width:23em;justify-self:end}
+section p+p{margin-top:10px;font-weight:700}
+nav{position:fixed;right:clamp(10px,2.4vw,36px);top:50%;transform:translateY(-50%);display:grid}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-width:44px;height:44px;display:grid;place-items:center;padding:0}
+nav i{display:block;width:10px;height:10px;border-radius:50%;background:#fff;transition:all .6s cubic-bezier(.2,1.6,.4,1)}
+nav [aria-current=true] i{width:26px;height:26px;background:transparent;box-shadow:inset 0 0 0 4px #fff}
+button:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:22px}
+#snd{position:fixed;right:clamp(16px,2.4vw,36px);top:20px;padding:0 6px;font-size:16px}
+#cur{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px;border-radius:50%;border:2px solid #fff;pointer-events:none;transition:width .25s,height .25s,margin .25s;opacity:0}
+#cur.on{width:60px;height:60px;margin:-30px}
+@media(max-width:760px){section{grid-template-columns:minmax(0,1fr);right:60px;bottom:26px}section>div{justify-self:start}body{font-size:16px;line-height:1.55}h1,h2{font-size:clamp(34px,10.5vw,60px)}nav{top:40%}}
+@media(max-height:480px){h1,h2{font-size:34px}body{font-size:14px}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="구멍이 뚫린 돌이 피리, 뼛속, 눈동자, 글자로 변하는 3D 장면"></canvas>
+<section><h1 id="count">구멍 하나</h1><div><p>아무것도 없는 자리인데, 셀 수 있다.</p><p>돌을 눌러 하나 더 뚫어 보세요.</p></div></section>
+<section><h2>뚫자,<br>노래했다</h2><div><p>약 4만 년 전, 누군가 독수리 날개뼈에 구멍 다섯 개를 냈다. 독일 홀레 펠스 동굴에서 나온 피리다.</p><p>구멍을 하나씩 짚어 보세요.</p></div></section>
+<section><h2>비워서<br>버틴다</h2><div><p>뼈 속은 그물처럼 비어 있다. 덕분에 가볍고, 힘은 가지를 따라 나뉜다.</p><p>빈칸을 가리키면 더 넓어집니다.</p></div></section>
+<section><h2>지금, 구멍으로<br>보고 있다</h2><div><p>눈동자는 홍채 한가운데 뚫린 자리다. 들어간 빛이 거의 돌아 나오지 않아 검게 보인다.</p><p>빛을 가까이 가져가 보세요. 움츠러듭니다.</p></div></section>
+<section><h2>안녕은<br>구멍으로 시작한다</h2><div><p>ㅇ은 목구멍을 본뜬 글자다. 첫 ㅇ은 소리가 없고, 끝 ㅇ은 길게 울린다.</p><p>글자를 누르면 인사합니다.</p></div></section>
+<nav aria-label="장면"></nav>
+<button id="snd" aria-pressed="false">소리 켜기</button>
+<div id="cur"></div>
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+out vec4 O;
+uniform vec2 uR,uM,uOf;uniform float uT,uS,uD,uPort,uPupil,uBeat,uV,uN[5];
+uniform vec3 uH[6],uA,uB,uC,uI;uniform vec4 uW[4];
+float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
+ mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float smax(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return max(a,b)+h*h*k*.25;}
+float smin(float a,float b,float k){return -smax(-a,-b,k);}
+float cap(vec3 p,vec2 a,vec2 b,float g,float r){vec3 A=vec3(a,0),B=vec3(mix(a,b,g),0);vec3 q=p-A,e=B-A;return length(q-e*clamp(dot(q,e)/max(dot(e,e),1e-4),0.,1.))-r;}
+float gIn; // 구멍 안쪽 벽까지의 거리
+float gRing;
+float stone(vec3 p){
+ float a=smoothstep(.08,.85,uS);
+ p.xy=rot(a*mix(-.16,1.35,uPort))*p.xy;
+ float L=3.25*a;vec3 q=p;q.x-=clamp(q.x,-L,L);
+ vec3 k=mix(vec3(1.5,1.22,.62),vec3(.35,.4,.36),a);
+ k.yz*=1.+a*(.2*smoothstep(2.3,3.3,abs(p.x))+.07*sin(p.x*1.7+.6)+.05*p.x*p.x*.16);
+ float k0=length(q/k),k1=length(q/(k*k));float d=k0*(k0-1.)/max(k1,.001);
+ d=mix(d,smax(d,abs(p.x+.05)-3.3+.05*sin(p.y*9.)+(p.x<0.?.55*smoothstep(.3,.0,abs(p.y))*step(0.,p.z):0.),.1),a);d+=(1.-a)*.07*sin(p.x*2.1+1.)*sin(p.y*2.6)+a*.012*sin(p.x*7.+sin(p.y*5.));
+ float ho=length(p.yz)-mix(-.4,.215,a);
+ for(int i=0;i<6;i++){vec3 h=uH[i];float c=length(p.xy-h.xy)-h.z;c=max(c,-p.z-mix(3.,0.,a));if(h.z>.005)ho=min(ho,c);}
+ gIn=ho;return smax(d,-ho,.16);
+}
+float lattice(vec3 p){
+ vec3 q=p*3.3;q.z-=uT*.42;q+=.55*sin(q.yzx*.55+1.3);
+ float g=dot(sin(q),cos(q.yzx));
+ vec2 dir=p.xy/max(-p.z,.6)*1.6;float open=exp(-dot(dir-uM*vec2(uR/min(uR.x,uR.y)),dir-uM*vec2(uR/min(uR.x,uR.y)))*2.2)*smoothstep(1.6,2.,uS)*smoothstep(2.6,2.2,uS);
+ float d=(g+.62+open*.75-uBeat*.13)/6.8;
+ float cl=smoothstep(2.05,2.6,uS);
+ d=smax(d,-(length(p.xy)-.72*(1.-cl)),.25);
+ gIn=.3+g*.2;
+ return smax(d,length(p)-mix(14.,1.7,cl),.2);
+}
+float iris(vec3 p,float e){
+ float r=length(p.xy);vec2 dir=p.xy/max(r,.001);
+ float ro=mix(1.72,.58,e),ri=mix(uPupil,.36,e),th=mix(.13,.13,e);
+ float w=max((ro-ri)*.5-th,0.),m=(ro+ri)*.5;
+ float f=(ns(vec3(dir*11.,r*1.3))-.5)*.16+(ns(vec3(dir*30.,r*2.2))-.5)*.07;
+ float col=smoothstep(.24,0.,abs(r-ri-.33))*.13;
+ float z=p.z-(1.-e)*(col-.22*(r-.8)*(r-.8));
+ vec2 q=vec2(max(abs(r-m)-w,0.),z);
+ gRing=r;return (length(q)-th-f*(1.-e)*smoothstep(ri-.05,ri+.2,r))*mix(.72,1.,e);
+}
+float letters(vec3 p){
+ float e=smoothstep(3.08,3.75,uS),g=smoothstep(3.5,3.95,uS),t=.15;
+ vec2 c1=mix(vec2(-1.42,0),vec2(-.05,1.5),uPort),c2=mix(vec2(1.3,0),vec2(0,-1.35),uPort);
+ float v=uV*.05;
+ vec2 o1=mix(vec2(0),c1+vec2(-.42,.5),e),o2=mix(vec2(0),c2+vec2(.1,-.72),e);
+ float d=iris(p-vec3(o1,0),e)-v;float R=d;
+ if(e>.001){float d2=iris(p-vec3(o2,0),e)-v*1.6;R=smin(d,d2,.35*(1.-e)+.01);float pr=mix(uPupil,.36,e);R=smax(R,-(length(p.xy-o1)-pr),.1);R=smax(R,-(length(p.xy-o2)-pr),.1);d=R;}
+ float s=9.;
+ if(g>.001){t*=g;vec3 a=p-vec3(c1,0),b=p-vec3(c2,0);
+ s=min(s,cap(a,vec2(.5,1.05),vec2(.5,-.2),g,t));s=min(s,cap(a,vec2(.5,.45),vec2(.95,.45),g,t));
+ s=min(s,cap(a,vec2(-.72,-.45),vec2(-.72,-1.05),g,t));s=min(s,cap(a,vec2(-.72,-1.05),vec2(.75,-1.05),g,t));
+ s=min(s,cap(b,vec2(-.85,1.),vec2(-.85,.2),g,t));s=min(s,cap(b,vec2(-.85,.2),vec2(.0,.2),g,t));
+ s=min(s,cap(b,vec2(.72,1.05),vec2(.72,-.12),g,t));s=min(s,cap(b,vec2(.72,.82),vec2(.3,.82),g,t));s=min(s,cap(b,vec2(.72,.47),vec2(.3,.47),g,t));}
+ gIn=s<R?1.:0.;return min(d,s);
+}
+float map(vec3 p){
+ float d;
+ if(uS<1.45)d=stone(p);
+ else if(uS<1.9){float a=stone(p),i=gIn,b=lattice(p);float k=smoothstep(1.45,1.9,uS);d=smin(a+k*k*k*1.5,b+(1.-k)*(1.-k)*.17,.2*(1.-k)+.01);gIn=mix(i,gIn,k);}
+ else if(uS<2.5)d=lattice(p);
+ else if(uS<2.95){float a=lattice(p),i=gIn,b=letters(p);float k=smoothstep(2.5,2.95,uS);d=mix(a,b,k);gIn=mix(i,gIn,k);}
+ else d=letters(p);
+ return d;
+}
+vec3 bg(vec2 u){vec3 c=mix(uB,uA,smoothstep(-1.3,1.1,u.y+.25*u.x));
+ c+=uA*.35*exp(-dot(u-vec2(.1,.25),u-vec2(.1,.25))*1.1);return c;}
+vec3 pit(vec2 u,float amt){
+ vec3 c=bg(u);vec2 o=uOf+vec2(0,.02);float a=atan(u.y-o.y,u.x-o.x);
+ for(int k=0;k<6;k++){float f=float(k);vec2 q=u-o+uM*(f+1.)*.035;
+  float R=(2.35-.33*f)*(1.+.02*sin(uT*.5-f*.8))+.05*sin(a*3.+f*1.7+uT*.13)+.03*sin(a*5.-f*2.1-uT*.1);
+  float d=length(q)-R;float in_=smoothstep(.004,-.004,d);
+  float shd=exp(-max(-d-dot(normalize(q),normalize(vec2(-.5,.85)))*.0,0.)*mix(9.,26.,.5-.5*dot(normalize(q),normalize(vec2(-.45,.9)))));
+  c=mix(c,c*mix(1.,.86,amt)+uA*.02*amt,in_);c*=1.-in_*shd*.42*amt;
+  c+=(1.-in_)*exp(-max(d,0.)*150.)*uA*.22*amt;}
+ return c;}
+float soft(vec3 r){vec3 q=r;q.xz=rot(.6)*q.xz;float a=smoothstep(.02,.1,.34-abs(q.x+.15))*smoothstep(.02,.1,.26-abs(q.y-.62))*step(0.,q.z);
+ float b=smoothstep(.02,.12,.1-abs(q.x-.72))*smoothstep(.02,.2,.5-abs(q.y-.1));return a*(.75+.5*q.y)+b*.55;}
+void main(){
+ vec2 u=(2.*gl_FragCoord.xy-uR)/min(uR.x,uR.y);vec2 u0=u;float ring=0.;
+ for(int i=0;i<4;i++){vec4 w=uW[i];vec2 v=u0-w.xy;float r=length(v),x=(r-w.z*1.5)*7.;float g=exp(-x*x)*w.w;ring+=g;u-=v/max(r,.01)*g*.07;}
+ vec3 ro=vec3(0,0,uD),rd=normalize(vec3(u-uOf,-1.6));
+ float sw=smoothstep(1.3,1.7,uS)*smoothstep(2.9,2.4,uS);
+ float ya=uM.x*mix(.42,-.3,sw)+.12*sin(uT*.35)*(1.-sw)-.34*smoothstep(.4,1.,uS)*smoothstep(1.5,1.1,uS)*(1.-uPort),pi=-uM.y*mix(.3,-.22,sw)+.08*cos(uT*.28)*(1.-sw);
+ ro.yz=rot(pi)*ro.yz;rd.yz=rot(pi)*rd.yz;ro.xz=rot(ya)*ro.xz;rd.xz=rot(ya)*rd.xz;
+ vec3 F=bg(u),B=pit(u,1.-sw)+ring*.16*(uI*.6+.4);
+ float t=.05,d=0.,mn=9.;bool hit=false;float far=mix(uD+3.5,9.,sw);
+ for(int i=0;i<96;i++){d=map(ro+rd*t);if(d<.0012*t+.0006){hit=true;break;}mn=min(mn,d);t+=d*.82;if(t>far)break;}
+ vec3 c=B;
+ float eye=smoothstep(2.6,2.95,uS)*smoothstep(3.75,3.2,uS);
+ if(hit){
+  vec3 p=ro+rd*t;map(p);float inn=gIn;float rr=length(p.xy);
+  vec2 e=vec2(.0018,-.0018)*max(1.,t*.6);
+  vec3 n=normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));
+  vec3 l=normalize(mix(vec3(-.5+uM.x*.5,.85+uM.y*.3,.75),vec3(-.35,.7,.55)-p*.22,sw));
+  float ao=0.,k=1.;for(int i=1;i<5;i++){float h=.07*float(i)*float(i)*.6;ao+=max(h-map(p+n*h),0.)*k;k*=.62;}ao=exp(-ao*3.4);
+  float sh=1.,st=.06;for(int i=0;i<12;i++){float h=map(p+n*.02+l*st);sh=min(sh,.5+.5*h/(.11*st));if(sh<0.)break;st+=clamp(h,.05,.3);}sh=max(sh,0.);sh=sh*sh*(3.-2.*sh);
+  float sss=smoothstep(0.,.5,map(p+l*.35)+.35);
+  float dif=max(dot(n,l),0.),wr=.5+.5*dot(n,l),fr=pow(1.-max(dot(n,-rd),0.),4.);
+  float im=uS<2.5?smoothstep(.05,-.005,abs(inn)-.012):0.;
+  if(uS>1.6&&uS<2.6)im=smoothstep(.34,.1,inn)*.0+.35*(1.-ao);
+  vec3 al=mix(uC,uI,im);
+  if(uS<2.2){float g1=ns(p*vec3(3.,14.,14.)+4.),g2=ns(p*42.);al*=1.-.2*g1*smoothstep(.3,1.,uS)*(1.-im)-.1*(g2-.5)*(1.-im)*(1.-sw);al=mix(al,al*vec3(.72,.46,.27),smoothstep(.55,.95,ns(p*1.7+9.))*.55*smoothstep(.4,1.,uS)*(1.-im)*(1.-sw));}
+  if(uS<.7){float v=abs(ns(p*1.5+ns(p*3.2)*1.6)-.5),v2=abs(ns(p*3.4+7.+ns(p*5.)*1.2)-.5);al=mix(al,vec3(1.,.86,.72),(smoothstep(.035,.0,v)*.85+smoothstep(.02,.0,v2)*.4)*(1.-im)*smoothstep(.6,.1,uS));}
+  float em=im*.22*(1.-smoothstep(1.4,1.7,uS));
+  if(uS<1.7&&uS>.5){vec3 q=p;q.xy=rot(smoothstep(.08,.85,uS)*mix(-.16,1.35,uPort))*q.xy;for(int i=0;i<5;i++)em+=uN[i]*exp(-dot(q.xy-uH[i].xy,q.xy-uH[i].xy)*9.)*1.1;}
+  if(uS>2.6){
+   vec2 dr=p.xy/max(rr,.001);float f=ns(vec3(dr*24.,rr*1.6)),f2=ns(vec3(dr*8.,rr*2.5+3.));
+   vec3 ic=mix(vec3(1.,.5,.1),vec3(.05,.55,.55),smoothstep(uPupil+.12,uPupil+.62,rr+f2*.35-.1));
+   ic=mix(ic,vec3(.75,1.,.85),pow(f,3.)*.75);ic*=mix(.25,1.25,f)*smoothstep(1.86,1.45,rr)*smoothstep(uPupil-.12,uPupil+.1,rr);
+   vec3 lt=mix(uI,uC,smoothstep(.4,.6,inn));
+   lt*=1.18;al=mix(al,mix(ic,lt,smoothstep(3.2,3.8,uS)),smoothstep(2.6,2.95,uS));em=smoothstep(3.6,4.,uS)*(1.-inn)*uV*.7;
+  }
+  vec3 key=vec3(1.,.96,.9)*1.15;
+  c=al*(key*dif*sh+mix(uA,vec3(1),.35)*wr*.42*ao+uI*sss*.16*(1.-dif)+mix(uB,uA,.5)*max(-n.y,0.)*.35*ao);
+  vec3 hv=normalize(l-rd);c+=pow(max(dot(n,hv),0.),mix(70.,140.,eye))*sh*mix(.45,.8,eye);
+  vec3 rf=reflect(rd,n);c+=soft(rf)*(.13+.6*fr)*ao*(1.-sw)*(1.-eye*.7);c+=fr*mix(uA,vec3(1),.3)*.6*ao;c+=al*uI*em*2.;c+=uI*em*.5;
+  float fog=sw*(1.-exp(-max(t-.6,0.)*.3));c=mix(c,F*1.3+uI*.14,fog);c*=mix(vec3(1),mix(vec3(.2,.045,.08),vec3(1),smoothstep(.55,2.3,t)),sw);
+ }
+ if(uS<1.75){float a=smoothstep(.08,.85,uS),j=fract(sin(dot(gl_FragCoord.xy,vec2(41.3,289.1))+uT)*4375.5),acc=0.;mat2 m=rot(a*mix(-.16,1.35,uPort));
+  float t0=max(uD-2.6,.2),t1=min(uD+.5,hit?t:99.);
+  if(t1>t0)for(int i=0;i<16;i++){vec3 p=ro+rd*mix(t0,t1,(float(i)+j)/16.);p.xy=m*p.xy;if(p.z<.1)continue;float z=p.z;
+   for(int k=0;k<6;k++){vec3 h=uH[k];if(h.z<.02)continue;float q=length(p.xy-h.xy-vec2(.34,-.62)*(z-.3))-h.z*(.72+z*.22);
+    acc+=smoothstep(.16,-.12,q)*exp(-z*.95)*(k<5?mix(1.,.45+uN[k]*2.6,a):1.);}}
+  c+=mix(uI,vec3(1.,.72,.22),a)*acc/16.*max(t1-t0,0.)*mix(1.1,1.5,a)*(1.-smoothstep(1.3,1.7,uS));}
+ if(eye>.01){float ek=smoothstep(3.3,3.05,uS);vec3 oc=ro-vec3(0,0,-1.25);float b=dot(oc,rd),h=b*b-dot(oc,oc)+5.3;if(h>0.){vec3 p=ro+rd*(-b-sqrt(h)),n=normalize(p-vec3(0,0,-1.25));float m=smoothstep(1.9,1.5,length(p.xy)),fr=pow(1.-max(dot(n,-rd),0.),3.);
+  c+=(soft(reflect(rd,n))*.5*vec3(.85,.95,1.)+fr*.5*uA)*m*eye*ek;}}
+ // 동공 가장자리에 고인 빛
+ if(!hit&&eye>.01){vec3 p=ro+rd*(-ro.z/rd.z);c*=1.-.93*eye*smoothstep(uPupil+.25,uPupil-.02,length(p.xy));}
+ if(!hit)c+=uI*exp(-mn*26.)*.12*(1.-eye*.7);
+ c*=1.-mix(.32,.55,sw)*smoothstep(.1,-1.,u0.y)*(1.-eye);c*=1.-.1*dot(u0,u0)*.35;
+ c=c*(1.+c*.08)/(1.+c*.22);c=pow(max(c,0.),vec3(.4545));
+ c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+uT)*43758.5453)-.5)*.022;
+ O=vec4(c,1);
+}</script>
+<script>
+{
+const $=s=>document.querySelector(s),N=5,cv=$('#c'),secs=[...document.querySelectorAll('section')];
+const mix=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+const names=['stone','flute','bone','eye','hello'],kor=['돌','피리','뼛속','눈동자','안녕'],num=['하나','둘','셋','넷','다섯','여섯'];
+let s=0,to=0,last=0,mx=.35,my=.15,sx=.35,sy=.15,speed=0,T=0,beat=0,voice=0,pupil=.6,scale=1,waves=[],note=[0,0,0,0,0],lastNote=-1,fixed=[];
+const hx=s=>[1,3,5].map(i=>Math.pow(parseInt(s.slice(i,i+2),16)/255,2.2));
+const pal=[ // 위 배경, 아래 배경, 몸, 구멍 안
+ ['#ff5a2e','#c41f0c','#1a1c33','#ffb400'],['#1b9a94','#043f4c','#ffe9c4','#ff5426'],['#ff5f3f','#7a0628','#fff0dc','#ff3a2e'],['#123a3a','#041012','#f7ead2','#ffae3b'],['#5aa2ff','#1a2fd8','#ffffff','#ff5a1f']].map(r=>r.map(hx));
+const mid=[['#ffb52e','#a83c00'],['#6a4bd8','#1b0f52'],['#c81f6e','#2b0522'],['#1f6fc4','#07124a']].map(r=>r.map(hx));
+const nav=$('nav');nav.innerHTML=kor.map((k,i)=>`<button aria-label="${i+1}. ${k}"><i></i></button>`).join('');
+const btn=[...nav.children];btn.forEach((b,i)=>b.onclick=()=>go(i));
+function go(i){to=cl(i,0,N-1);last=0}
+/* ---------- 화면 ---------- */
+const gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});let U={},pr;
+function sh(t,src){const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o}
+if(gl){pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}'));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,$('#fs').textContent));gl.linkProgram(pr);gl.useProgram(pr);
+for(const n of['uR','uM','uOf','uT','uS','uD','uPort','uPupil','uBeat','uV','uN','uH','uA','uB','uC','uI','uW'])U[n]=gl.getUniformLocation(pr,n)}
+else secs[0].querySelector('div p').textContent='이 브라우저에서는 3D 화면(WebGL2)을 켤 수 없습니다.';
+const Q=window.__q||0;
+function size(){const d=Q||Math.min(devicePixelRatio||1,1.5)*scale;cv.width=Math.max(2,innerWidth*d|0);cv.height=Math.max(2,innerHeight*d|0)}
+addEventListener('resize',size);size();
+const port=()=>innerWidth<innerHeight*.85?1:0;
+const cam=[3.55,4.7,.0,3.75,4.6];
+function view(){const i=Math.min(3,Math.floor(s)),f=ss(0,1,s-i),P=port();let D=mix(cam[i],cam[i+1],f)*(P?1+.1*ss(2,3,s)-.06*ss(3,4,s):1);
+ const o=[.2,.3,0,.16,.34].map(v=>P?v*1.6:v);const X=[.12,0,0,.42,0].map(v=>P?0:v);return{D,ox:mix(X[i],X[i+1],f),oy:mix(o[i],o[i+1],f),P}}
+const uv=(x,y)=>{const m=Math.min(innerWidth,innerHeight);return[(2*x-innerWidth)/m,(innerHeight-2*y)/m]};
+let W=[0,0];
+/* ---------- 소리 ---------- */
+let A=null,on=false,G={};
+const chords=[[73.4,110,146.8,220],[73.4,146.8,220,293.7],[55,110,164.8,196],[41.2,82.4,123.5,185],[65.4,130.8,196,329.6]];
+function audio(){if(A){A.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;A=new C();
+ G.out=A.createGain();G.out.gain.value=0;const comp=A.createDynamicsCompressor();G.out.connect(comp).connect(A.destination);
+ const len=A.sampleRate*2.6,ir=A.createBuffer(2,len,A.sampleRate);for(let c=0;c<2;c++){const b=ir.getChannelData(c);for(let i=0;i<len;i++)b[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
+ G.rev=A.createConvolver();G.rev.buffer=ir;const rg=A.createGain();rg.gain.value=.55;G.rev.connect(rg).connect(G.out);
+ G.pan=A.createStereoPanner();G.pan.connect(G.out);G.pan.connect(G.rev);
+ G.lp=A.createBiquadFilter();G.lp.type='lowpass';G.lp.frequency.value=500;G.lp.connect(G.pan);
+ G.v=chords[0].map((f,i)=>{const o=A.createOscillator(),g=A.createGain();o.type=i%2?'triangle':'sawtooth';o.frequency.value=f;o.detune.value=i*4-6;g.gain.value=[.09,.1,.05,.05][i];o.connect(g).connect(G.lp);o.start();return o});
+ const nb=A.createBuffer(1,A.sampleRate*2,A.sampleRate),b=nb.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1;G.nb=nb;
+ const ns=A.createBufferSource();ns.buffer=nb;ns.loop=true;G.bp=A.createBiquadFilter();G.bp.type='bandpass';G.bp.Q.value=9;G.wind=A.createGain();G.wind.gain.value=0;ns.connect(G.bp).connect(G.wind).connect(G.pan);ns.start()}
+const set=(p,v,t=.12)=>p.setTargetAtTime(v,A.currentTime,t);
+function setOn(v){on=v;if(v)audio();if(A)set(G.out.gain,v?.85:0,.25);$('#snd').textContent=v?'소리 끄기':'소리 켜기';$('#snd').setAttribute('aria-pressed',v)}
+let touched=false;$('#snd').onclick=e=>{e.stopPropagation();touched=true;setOn(!on)};
+const wake=e=>{if(!touched&&!(e.target.closest&&e.target.closest('#snd'))){touched=true;setOn(true)}};addEventListener('pointerup',wake);addEventListener('keydown',wake);
+function env(g,a,pk,d,t=A.currentTime){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+function blow(f){if(!A||!on)return;const t=A.currentTime,o=A.createOscillator(),o2=A.createOscillator(),g=A.createGain(),v=A.createOscillator(),vg=A.createGain(),n=A.createBufferSource(),nf=A.createBiquadFilter(),ng=A.createGain();
+ o.type='sine';o2.type='triangle';o.frequency.setValueAtTime(f*.96,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);o2.frequency.value=f*2;v.frequency.value=5.2;vg.gain.value=f*.008;v.connect(vg).connect(o.frequency);
+ const g2=A.createGain();g2.gain.value=.14;env(g,.06,.26,1.5);o.connect(g);o2.connect(g2).connect(g);n.buffer=G.nb;nf.type='bandpass';nf.frequency.value=f*2;nf.Q.value=5;env(ng,.03,.3,.5);n.connect(nf).connect(ng).connect(G.pan);g.connect(G.pan);[o,o2,v,n].forEach(x=>{x.start();x.stop(t+1.8)})}
+function thump(f,k,dl=0){if(!A||!on)return;const t=A.currentTime+dl,o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(f*1.8,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);env(g,.012,k,.32,t);o.connect(g).connect(G.out);o.start(t);o.stop(t+.5)}
+function pluck(f,k=.12){if(!A||!on)return;const t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.type='triangle';o.frequency.value=f;env(g,.004,k,.9);o.connect(g).connect(G.pan);o.start();o.stop(t+1)}
+function drill(i){if(!A||!on)return;thump(95+i*14,.6);pluck([293.7,349.2,440,523.3,587.3,698.5][i%6],.22)}
+let vT=-9;function hello(){vT=T;if(!A||!on)return;const t=A.currentTime,m=A.createGain();
+ [[1,.5],[1.498,.24],[2.003,.16]].forEach(([r,k])=>{const o=A.createOscillator(),g=A.createGain();o.type='sawtooth';const f=o.frequency;f.setValueAtTime(185*r,t);f.linearRampToValueAtTime(196*r,t+.15);f.setValueAtTime(196*r,t+.55);f.linearRampToValueAtTime(261.6*r,t+.78);f.linearRampToValueAtTime(247*r,t+2.6);g.gain.value=k;o.connect(g).connect(m);o.start();o.stop(t+3)});
+ const K=[[0,820,1250,2700],[.36,820,1250,2700],[.5,280,1100,2300],[.68,300,2100,2800],[.86,620,1020,2600],[1.25,600,1000,2600],[1.5,270,900,2200],[2.8,250,850,2200]];
+ const out=A.createGain();[[.02,0],[.08,1],[.4,1],[.52,.45],[.7,.8],[.9,1.05],[1.3,.95],[1.55,.7],[2.2,.5],[2.9,0]].forEach(([d,v])=>out.gain.linearRampToValueAtTime(v,t+d));out.gain.setValueAtTime(0,t);
+ [1,2,3].forEach(i=>{const b=A.createBiquadFilter(),g=A.createGain();b.type='bandpass';b.Q.value=[5,8,9][i-1];K.forEach(k=>b.frequency.linearRampToValueAtTime(k[i],t+k[0]+.01));g.gain.value=[.95,.6,.25][i-1];m.connect(b).connect(g).connect(out)});out.connect(G.pan)}
+/* ---------- 손 ---------- */
+let drag=null;
+function move(e){const[a,b]=uv(e.clientX,e.clientY);speed+=Math.hypot(e.movementX||0,e.movementY||0)*.004;mx=cl(e.clientX/innerWidth*2-1,-1,1);my=cl(1-e.clientY/innerHeight*2,-1,1);W=[a,b];
+ const c=$('#cur');if(e.pointerType==='mouse'){c.style.opacity=.9;c.style.transform=`translate(${e.clientX}px,${e.clientY}px)`}}
+cv.onpointermove=e=>{move(e);if(drag){const dy=drag.y-e.clientY,dx=drag.x-e.clientX;if(Math.hypot(dx,dy)>12)drag.moved=1;if(e.pointerType!=='mouse'&&drag.moved&&Math.abs(dy)>Math.abs(dx)*1.2||drag.v){drag.v=1;to=cl(drag.s+dy/innerHeight*1.5,0,4);last=T+9}}
+ if(Math.abs(s-1)<.3)flute()};
+cv.onpointerdown=e=>{move(e);cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,s:to};$('#cur').classList.add('on');lastNote=-1};
+cv.onpointerup=e=>{$('#cur').classList.remove('on');const d=drag;drag=null;if(!d)return;if(d.v){to=to>d.s+.12?Math.ceil(d.s+.01):to<d.s-.12?Math.floor(d.s-.01):Math.round(d.s);to=cl(to,0,4);last=0;return}if(!d.moved)tap()};
+cv.onpointercancel=()=>{drag=null;to=Math.round(to);last=0};
+function wave(x,y,k=1){waves.unshift({x,y,t:T,k});waves.length=Math.min(4,waves.length)}
+function flutePos(i){const P=port(),a=P?1.35:-.16,x=(i-2)*.95,{D,oy}=view(),k=1.6/D;return[Math.cos(a)*x*k,Math.sin(a)*x*k+oy]}
+function flute(tapx){let bi=-1,bd=tapx?.5:.26;for(let i=0;i<5;i++){const p=flutePos(i),d=Math.hypot(W[0]-p[0],W[1]-p[1]);if(d<bd){bd=d;bi=i}}
+ if(bi>=0&&(bi!==lastNote||tapx)){note[bi]=1;const p=flutePos(bi);wave(p[0],p[1],.8);blow([440,523.3,587.3,698.5,784][port()?bi:bi])}lastNote=bi}
+function tap(){const i=Math.round(s);if(Math.abs(s-1)<.35){setTimeout(()=>flute(1),30);return}
+ wave(W[0],W[1]);
+ if(i===0){if(fixed.length>=5)fixed=[];else fixed.push({x:f0[0],y:f0[1],r:.05});$('#count').textContent='구멍 '+num[fixed.length];setTimeout(()=>drill(fixed.length),40)}
+ else if(i===2)setTimeout(()=>[0,1,2].forEach(k=>setTimeout(()=>pluck([329.6,392,493.9,587.3,659.3][Math.random()*5|0]),k*90)),30);
+ else if(i===3){beat=1;setTimeout(()=>thump(50,.8),30)}
+ else if(i===4)setTimeout(hello,30)}
+function hp(){const{D,oy}=view(),k=D/1.6;let x=(W[0]-view().ox)*k,y=(W[1]-oy)*k;const q=Math.hypot(x/.98,y/.68);if(q>1){x/=q;y/=q}return[x,y]}
+let wl=0;addEventListener('wheel',e=>{e.preventDefault();to=cl(to+cl(e.deltaY*(e.deltaMode?30:1),-90,90)*.0021,0,4);last=T;wl=Math.sign(e.deltaY);wake(e)},{passive:false});
+addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)&&e.target.tagName!=='BUTTON'||e.key==='ArrowRight'||e.key==='ArrowDown')go(Math.floor(to+.01)+1);else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key))go(Math.ceil(to-.01)-1);else if(e.key==='Home')go(0);else if(e.key==='End')go(4);else if(e.key==='Enter'&&e.target===document.body)tap()});
+const hh=()=>{const i=names.indexOf(location.hash.slice(1));if(i>=0)go(i)};addEventListener('hashchange',hh);hh();s=to;
+/* ---------- 시간 ---------- */
+let pt=performance.now(),slow=0,fast=0,hb=0,pl=0,cur=-1,f0=[.3,.1],greet=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function frame(now){const raw=(now-pt)/1000,dt=Math.min(raw,.05);pt=now;T+=dt;
+ if(last&&T-last>.45&&last<T){const r=Math.floor(to),f=to-r;to=wl>0?(f>.12?r+1:r):(f<.88?r:r+1);last=0}
+ const v=cl((to-s)*2.2,-.62,.62);s+=v*dt;if(Math.abs(to-s)<.0004)s=to;
+ sx+=(mx-sx)*(1-Math.exp(-dt*4));sy+=(my-sy)*(1-Math.exp(-dt*4));speed*=Math.exp(-dt*3);beat*=Math.exp(-dt*5);
+ const vt=T-vT,va=vt<3?ss(0,.1,vt)*(1-ss(1.6,3,vt))*(.75+.25*Math.sin(vt*30)):0;voice+=(va-voice)*.3;
+ if(s>3.97&&!greet){greet=1;if(on)hello();else vT=T}if(s<3.5)greet=0;
+ const{D,ox,oy,P}=view();
+ const dist=Math.hypot(W[0]-ox,W[1]-oy);const pt2=cl(.3+dist*.42,.3,.98)+beat*.12;pupil+=(pt2-pupil)*(1-Math.exp(-dt*(pt2<pupil?6:2)));
+ hb-=dt;if(hb<0&&s>1.7&&s<3.4){hb=s<2.5?1.05:1.35;beat=1;thump(48,.7);thump(40,.45,.24)}
+ pl-=dt*(1+speed*5);if(pl<0&&s>1.55&&s<2.6){pl=.5+Math.random();pluck([329.6,392,493.9,587.3,659.3,784][Math.random()*6|0],.07)}
+ if(A&&on){const i=Math.min(3,Math.floor(s)),f=ss(.1,.9,s-i);G.v.forEach((o,k)=>set(o.frequency,chords[i][k]*Math.pow(chords[i+1][k]/chords[i][k],f)));
+  const mv=Math.abs(v);set(G.lp.frequency,s>2.6&&s<3.4?120+pupil*900:380+(sy+1)*330+mv*1500);set(G.pan.pan,cl(sx*.7,-1,1));
+  set(G.bp.frequency,260+(sy+1)*420+mv*900+s*40);set(G.wind.gain,(s<1.5?.12:.03)+Math.min(speed,.6)*.55+mv*.9,.18)}
+ fixed.forEach(h=>h.r+=(.17-h.r)*(1-Math.exp(-dt*9)));for(let i=0;i<5;i++)note[i]*=Math.exp(-dt*2.2);
+ if(s<.1){const h=hp();for(let n=0;n<14;n++)for(const q of fixed){let dx=h[0]-q.x,dy=h[1]-q.y,d=Math.hypot(dx,dy);if(d<.56){if(d<.02){dx=q.x>0?-.02:.02;dy=.005;d=.0206}const ux=dx/d,uy=dy/d;h[0]=q.x+(ux*.9-uy*.44)*.56;h[1]=q.y+(uy*.9+ux*.44)*.56;const e=Math.hypot(h[0]/.98,h[1]/.68);if(e>1){h[0]/=e;h[1]/=e}}}const k=1-Math.exp(-dt*5);f0[0]+=(h[0]-f0[0])*k;f0[1]+=(h[1]-f0[1])*k}
+ const a=ss(.08,.8,s),H=[],all=[{x:f0[0],y:f0[1],r:.33},...fixed];const ord=all.map((h,i)=>i).sort((i,j)=>all[i].x-all[j].x),slot=[];
+ const free=all.length>=5?[0,1,2,3,4,5]:all.length===1?[2]:all.length===2?[1,3]:all.length===3?[0,2,4]:[0,1,3,4];ord.forEach((o,k)=>slot[o]=free[k]);const used=new Set(slot);
+ const arr=Array(6).fill(0);all.forEach((h,i)=>{const j=slot[i];arr[j]=[mix(h.x,(j-2)*.95,a),mix(h.y,0,a),j<5?mix(h.r,.155,a):h.r*(1-a)]});
+ for(let j=0;j<6;j++)H.push(...(arr[j]||[(j-2)*.95,0,j<5?.155*ss(.5,.95,s):0]));
+ if(gl&&!gl.isContextLost()){gl.viewport(0,0,cv.width,cv.height);const i=Math.min(3,Math.floor(s)),f=ss(.15,.85,s-i),c=k=>pal[i][k].map((x,n)=>{const y=mix(x,pal[i+1][k][n],f);return k<2?mix(y,mid[i][k][n],4*f*(1-f)*.8):y});
+  gl.uniform2f(U.uR,cv.width,cv.height);gl.uniform2f(U.uM,sx,sy);gl.uniform2f(U.uOf,ox,oy);gl.uniform1f(U.uT,still?0:T);gl.uniform1f(U.uS,s);gl.uniform1f(U.uD,D);gl.uniform1f(U.uPort,P);gl.uniform1f(U.uPupil,pupil);gl.uniform1f(U.uBeat,beat);gl.uniform1f(U.uV,voice);
+  gl.uniform1fv(U.uN,note);gl.uniform3fv(U.uH,H);['uA','uB','uC','uI'].forEach((n,k)=>gl.uniform3fv(U[n],c(k)));
+  const w=[];for(let k=0;k<4;k++){const q=waves[k];w.push(...(q?[q.x,q.y,T-q.t,q.k*Math.exp(-(T-q.t)*2.1)]:[0,0,9,0]))}gl.uniform4fv(U.uW,w);gl.drawArrays(gl.TRIANGLES,0,3)}
+ secs.forEach((e,i)=>{const o=cl(1-Math.abs(s-i)*3.4);e.style.visibility=o>.01?'visible':'hidden';e.style.clipPath=o<.995?`circle(${o*o*115}% at 22% 55%)`:'none'});
+ const n=Math.round(s);if(n!==cur){cur=n;btn.forEach((b,i)=>b.setAttribute('aria-current',i===n));try{history.replaceState(null,'','#'+names[n])}catch(e){}}
+ if(!Q&&raw<.5){if(raw>.026)slow++;else if(raw<.0185)fast++;if(slow>18&&scale>.42){scale=Math.max(.42,scale*.84);size();slow=fast=0}if(fast>400){slow=0;fast=0}}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.__hole={jump(v){s=to=v;last=0},point(x,y){mx=x*2-1;my=1-y*2;sx=mx;sy=my;W=uv(x*innerWidth,y*innerHeight)},get s(){return s}};
+}
+</script>
+</body>
+</html>
